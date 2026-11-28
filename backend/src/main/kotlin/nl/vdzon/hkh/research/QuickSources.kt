@@ -16,6 +16,39 @@ object QuickSources {
     const val COMPACT_SUMMARY_CHARS = 300
     const val COMPACT_PASSAGES = 2
     const val COMPACT_WINDOW_CHARS = 220
+    /** Zoveel tekens uit de verkorte samenvatting van een stuk gaan mee: de alinea's die bij de vraag passen. */
+    const val DIGEST_CHARS = 1_200
+    const val COMPACT_DIGEST_CHARS = 500
+    /** Bij een stuk dat in zijn titel over het onderwerp gaat mag er meer van de verkorte samenvatting mee. */
+    const val SUBJECT_DIGEST_CHARS = 4_000
+    const val COMPACT_SUBJECT_DIGEST_CHARS = 2_000
+
+    /** Of de verkorte samenvatting van een herverwerkt stuk meegaat naast de fragmenten uit de tekst (uit te zetten voor een vergelijking). */
+    enum class DigestUse { OFF, WITH_FRAGMENTS }
+
+    /**
+     * De alinea's uit de verkorte samenvatting die het best bij de vraag passen, in de volgorde van
+     * het stuk, tot [maxChars]. De samenvatting heeft per onderwerp een alinea; de herkomstregel
+     * bovenaan herhaalt de kop en gaat niet mee. Met [fill] (een stuk over het onderwerp zelf) wordt
+     * de ruimte opgevuld met de overige alinea's vanaf het begin. Leeg als geen alinea de termen raakt.
+     */
+    fun digestParagraphs(digest: String, terms: Collection<String>, focus: Collection<String>, wantsYear: Boolean, maxChars: Int, fill: Boolean): List<String> {
+        val paragraphs = digest.split(Regex("\\n\\s*\\n")).map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() && !it.startsWith("Herkomst:") }
+        if (paragraphs.isEmpty()) return emptyList()
+        if (paragraphs.sumOf { it.length } <= maxChars && (fill || paragraphs.any { Passages.score(it, terms, emptyList(), false) > 0 })) return paragraphs
+        val scored = paragraphs.mapIndexed { index, text -> Triple(index, text, Passages.score(text, terms, focus, wantsYear) to Passages.score(text, terms, emptyList(), false)) }
+        val order = scored.filter { it.third.second > 0 }.sortedWith(compareByDescending<Triple<Int, String, Pair<Int, Int>>> { it.third.first }.thenBy { it.first }) +
+            (if (fill) scored.filter { it.third.second == 0 } else emptyList())
+        val chosen = sortedMapOf<Int, String>()
+        var left = maxChars
+        for ((index, text, _) in order) {
+            if (left < 120) break
+            val part = if (text.length <= left) text else text.take(left).substringBeforeLast(' ') + "…"
+            chosen[index] = part
+            left -= part.length
+        }
+        return chosen.values.toList()
+    }
 
     /**
      * De woorden uit een vraag of zoekdoel waarop fragmenten extra scoren: alles van vier letters of
@@ -65,6 +98,7 @@ object QuickSources {
          * bedoeld voor de zoekfunctie van het model, dat zo nodig nog een keer zoekt.
          */
         compact: Boolean = false,
+        digestUse: DigestUse = DigestUse.WITH_FRAGMENTS,
     ): String = buildString {
         // Fragmenten zoeken op de termen en hun varianten, en ook op de losse woorden ervan: "Henk Nielen" vindt ook "burgemeester Nielen".
         val searchTerms = terms.flatMap { listOf(it.term) + it.variants }.flatMap { term -> listOf(term) + term.split(Regex("\\s+")).filter { it.length >= 4 } }.distinct()
@@ -92,10 +126,19 @@ object QuickSources {
                     titleHit && text.length <= wholeLeft -> { appendLine("Volledige tekst: $text"); wholeUsed = text.length }
                     else -> {
                         // Een stuk over het onderwerp zelf dat te lang is om helemaal mee te gaan: het begin, en meer fragmenten.
-                        if (titleHit && !compact) appendLine("Begin van de tekst: ${text.take(HEAD_CHARS).replace(Regex("\\s+"), " ")}…")
+                        // Van een herverwerkt stuk gaan de alinea's uit de verkorte samenvatting mee die bij de vraag passen:
+                        // die dekken de hele tekst en zijn opgeschoond.
+                        val digestChars = if (compact) (if (titleHit) COMPACT_SUBJECT_DIGEST_CHARS else COMPACT_DIGEST_CHARS) else (if (titleHit) SUBJECT_DIGEST_CHARS else DIGEST_CHARS)
+                        val digest = if (digestUse == DigestUse.OFF) emptyList() else digestParagraphs(card.digest, searchTerms, focus, wantsYear, digestChars, fill = titleHit)
+                        if (digest.isNotEmpty()) {
+                            appendLine("Uit de samenvatting van de hele tekst:")
+                            digest.forEach { appendLine("- $it") }
+                        }
+                        if (titleHit && !compact && digest.isEmpty()) appendLine("Begin van de tekst: ${text.take(HEAD_CHARS).replace(Regex("\\s+"), " ")}…")
+                        // De fragmenten blijven er volledig bij: in de proef ging een detail uit het tweede fragment anders verloren.
                         val passages = if (compact) Passages.best(text, searchTerms, focus, wantsYear, COMPACT_PASSAGES, COMPACT_WINDOW_CHARS)
                             else Passages.best(text, searchTerms, focus, wantsYear, if (titleHit) PASSAGES_SUBJECT else PASSAGES)
-                        if (passages.isEmpty()) card.fragments.forEach { appendLine("Fragment: $it") }
+                        if (passages.isEmpty()) { if (digest.isEmpty()) card.fragments.forEach { appendLine("Fragment: $it") } }
                         else passages.forEach { appendLine("Fragment (vanaf teken ${it.offset} van ${text.length}): …${it.text}…") }
                     }
                 }

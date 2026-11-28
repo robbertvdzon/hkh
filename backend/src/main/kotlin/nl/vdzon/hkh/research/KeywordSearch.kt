@@ -41,6 +41,8 @@ data class CandidateCard(
     val imageUrl: String? = null,
     /** Sterke treffer: de term staat in de titel of komt overeen met een trefwoord, niet alleen ergens in de tekst. */
     val strong: Boolean = false,
+    /** Verkorte samenvatting van de hele documenttekst, per onderwerp een alinea; leeg als het stuk niet herverwerkt is. */
+    val digest: String = "",
 )
 
 /** Per zoekterm: welke trefwoordvarianten meededen en hoeveel records er in totaal bij horen. */
@@ -214,17 +216,19 @@ open class KeywordSearchService(private val jdbc: JdbcTemplate) {
             SELECT m.collection, m.ident, k.type, k.normalized
             FROM keyword_mention m JOIN keyword k ON k.id = m.keyword_id
             WHERE (m.collection, m.ident) IN ($placeholders)
-            ORDER BY m.collection, m.ident, k.type, k.normalized
+            ORDER BY m.collection, m.ident, m.occurrences DESC NULLS LAST, k.type, k.normalized
             """.trimIndent(),
             { rs, _ ->
                 val list = keywords.getOrPut(ResearchRef(rs.getString("collection"), rs.getString("ident"))) { mutableListOf() }
-                if (list.size < MAX_KEYWORDS_PER_CARD) list += "${rs.getString("type").lowercase()}: ${rs.getString("normalized")}"
+                // Ingelezen sleutelwoorden hebben geen soort (OTHER); die staan er zonder voorvoegsel, de meest genoemde eerst.
+                val type = rs.getString("type")
+                if (list.size < MAX_KEYWORDS_PER_CARD) list += if (type == KeywordType.OTHER.name) rs.getString("normalized") else "${type.lowercase()}: ${rs.getString("normalized")}"
             },
             *args,
         )
         val cards = jdbc.query(
             """
-            SELECT i.collection, i.ident, i.title, i.year, i.image_url, i.description, c.summary,
+            SELECT i.collection, i.ident, i.title, i.year, i.image_url, i.description, c.summary, c.digest,
                    (coalesce(length(i.document_text), 0) > 0) AS has_text
             FROM collection_item i LEFT JOIN document_card c ON c.collection = i.collection AND c.ident = i.ident AND c.error IS NULL
             WHERE (i.collection, i.ident) IN ($placeholders)
@@ -237,6 +241,7 @@ open class KeywordSearchService(private val jdbc: JdbcTemplate) {
                     ref = ref, title = rs.getString("title").orEmpty(), year = (rs.getObject("year") as Number?)?.toInt(),
                     hasImage = rs.getString("image_url") != null, summary = summary, keywords = keywords[ref].orEmpty(),
                     matchedTerms = emptySet(), score = 0.0, hasText = rs.getBoolean("has_text"), imageUrl = rs.getString("image_url"),
+                    digest = rs.getString("digest").orEmpty(),
                 )
             },
             *args,

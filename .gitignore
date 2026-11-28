@@ -33,3 +33,6 @@ logs/
 
 .changes.patch
 .build-backend.tgz
+
+# Werkmap van de herverwerking (uitvoer per stuk; de bundel staat in backend/src/main/resources)
+tools/herverwerking/werk/

@@ -74,7 +74,10 @@ class DocumentCardRepository(
             VALUES (?, ?, ?, ?, ?, ?, ?, NULL, CURRENT_TIMESTAMP)
             ON CONFLICT (collection, ident) DO UPDATE SET
                 summary = EXCLUDED.summary, has_image = EXCLUDED.has_image, extraction_version = EXCLUDED.extraction_version,
-                model = EXCLUDED.model, source_hash = EXCLUDED.source_hash, error = NULL, created_at = CURRENT_TIMESTAMP
+                model = EXCLUDED.model, source_hash = EXCLUDED.source_hash, error = NULL, created_at = CURRENT_TIMESTAMP,
+                -- Een opnieuw gemaakte kaart hoort niet meer bij de ingelezen herverwerking; die leest zich bij de
+                -- volgende start opnieuw in als de documenttekst nog dezelfde is.
+                digest = '', digest_source = NULL
             """.trimIndent(),
             card.collection, card.ident, card.summary, card.hasImage, card.extractionVersion, card.model, card.sourceHash,
         )
