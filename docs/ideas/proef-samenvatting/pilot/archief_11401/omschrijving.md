@@ -1,0 +1,1 @@
+Krantenartikel uit oktober 1976 over het advies dat het gecombineerde verpleegtehuis van Stichting Heemswijk niet in het Beverwijkse plan Westertuinen komt, en over de mogelijkheid het op de grond van het oude St. Jozefziekenhuis in Heemskerk te bouwen.

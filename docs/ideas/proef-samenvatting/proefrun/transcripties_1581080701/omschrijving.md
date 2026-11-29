@@ -1,0 +1,1 @@
+Transcriptie van een zestiende-eeuwse akte uit 1581 (Heemskerk) over de openbare verkoop bij executie van een akker land, de 'vrije akker' bij Noordorp. De verkoop vond plaats ten behoeve van de schuldeisers van Louris Gijsbertsz en Griete Nielen.

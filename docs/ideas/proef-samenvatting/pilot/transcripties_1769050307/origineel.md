@@ -1,0 +1,10 @@
+Record: transcripties/1769050307
+Titel: Een nog niet beschreven record 1769
+Jaar: None
+Velden: Transcriptie nr.: 1769050307; Jaartal (tbv sortering): 1769
+Beschrijving: 
+
+Documenttekst:
+Folio 185v / 186 Wij Johannes van Coevenhoven Schout tot Heemskerk, Sijmen Sierken en Jan Aker, Schepenen, aldaar oirconde en kennen dat voor ons gekomen en verscheenen is, de voornoemde Gerrit Groenland, dewelke bij deesen bekende verkogt, quijtgescholden en tot een vrijen eijgendomme opgedragen te hebben, aan en ten behoeven van Cornelis Floris[zoon] Twisk, wonende alhier aan duijn, een stuk teelland, leggende binnen deesen Banne, genaamt Benoorden den Ouden Dijk, groot 823 Roeden, belent ten suijden de koper, ten westen de Luttik Ciebeek, ten noorden de Roomse Gemeente tot Heemskerk, en ten oosten het Wentswegje. De gemeene lands lasten en binnenlandse onkosten sijn voor reekening van de koper ingegaan met nieuwe jaar 1769 Van welke verkopinge en opdragte hij comparant bekende al wel en ten vollen vernoegt, voldaan en betaalt te sijn, en dat mette somme van 100.-.- gereet gelt. Stellende daaromme de voornoemde koper in volkomen possessie en eijgendomme van de voors[chreeve] stuk land. Belovende ook deselve ten allen tijden te vrijen en te waaren van alle lasten, pagten, renten, evictien en creditien, daar het selve voor dato deeses eeningsints meede belast, ofte beswaart mogte weesen, alles naar regten van den lande, en costuume van onsen dorpe. Stellende daarvoren ten onderpande specialijk sijn comparants persoon en generalijk alle sijne goederen roerende en onroerende present en toekomende geene uijtgesondert, makende alle deselve subject voor alle regten, regteren en executien. T' oirconde deese bij mij Schout voorn[oem]t besegelt bij ons Schepenen geteekent den 3e meij a[nn]o 1769. // J. v. Coevenhoven // Sijme Sierken // Jan Aker // Solvit den XLe penn[ing] 2.10.-. // Xe v[er]hoog -.5.-. //
+
+1769050307

@@ -1,0 +1,1 @@
+Artikel van Hermien de Bruijn in Heemskring Magazine nr. 32 (2004) over de sloop van bakkerij Schuijt aan de Deutzstraat en vier vondsten daaronder: een benen rammelaar, een majolica schotel, een delftsblauwe schotel en een fragment van een schouwwang.

@@ -1,0 +1,1 @@
+Artikel in Heemskring Magazine (1997) van P.L.M. Diemeer Azn en G.J. Verhoef over onderwijs, onderzoek en voorlichting in de tuinbouw, met name de geschiedenis van de aardbeienteelt in Heemskerk en de proeftuin De Duinstreek van Holland (1943-1964).

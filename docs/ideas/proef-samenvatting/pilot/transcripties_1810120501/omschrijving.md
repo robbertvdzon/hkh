@@ -1,0 +1,1 @@
+Transcriptie van een koopakte van 5 wintermaand (november) 1810: Mr. Andries Adolph Deutz van Assendelft verkoopt in een openbare veiling vier woningen onder een dak bij de Kerkbuurt aan Cornelis Hazes en Cornelis Koedijk voor 550 gulden.

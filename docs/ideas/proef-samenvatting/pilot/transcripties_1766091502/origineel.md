@@ -1,0 +1,10 @@
+Record: transcripties/1766091502
+Titel: Een nog niet beschreven record 1766
+Jaar: None
+Velden: Transcriptie nr.: 1766091502; Jaartal (tbv sortering): 1766
+Beschrijving: 
+
+Documenttekst:
+Folio 111 / 111v Wij Johannes van Coevenhoven Schout tot Heemskerk, Sijmen Sierken en Jan de Wit, Schepenen aldaar, oirconde en kennen dat voor ons gekomen en verscheenen sijn, Arie Wagemaker en Willempie Wagemaker wonende beijde alhier, aan de Oostersij, in qualiteijt als erfgenaamen van Maartje Cornelis Wagemaker, ingevolge der selver testamentaire dispositie gepasseert voor de notaris Aris van der Mieden, en getuijgen, tot Alkmaar, in dato den 3 november 1725, Dewelke bij desen bekenden verkogt, quijtgescholden en tot een vrijen eijgendomme opgedragen te hebben, aan en ten behoeve van Adolf Verweij, wonende meede alhier op Noordorp, een huijs en erf, staande en leggende binnen deesen Banne tot Noordorp voorn[oem]t belent ten oosten de Groote Houtweg, ten suijden en westen de koper en ten noorden de Schouwbeek. De gemeene lands lasten en Binnenlandse onkosten sullen voor reekening van denselven koper ingaan met nieuwe jaar 1767. Vanwelke verkopinge en opdragte sij comparanten bekenden al wel en ten vollen vernoegt, voldaan en betaalt te sijn, en dat mette somme van 360.-.- gereet geld, Stellende daaromme de voornoemde koper in volkomen possessie en eijgendomme van het voors[chreeve] huijs en erf, belovende ook het selve ten allen tijden te vrijen en te waaren, van alle lasten, pagten, renten, evictien en creditien, daar het selve voor dato deezes eeningsints mede belast, ofte beswaart mogte weesen, alles naar regten van den lande, en costuume van onsen dorpe. Stellende daarvoren ten onderpande specialijk haar comparants persoon en generalijk alle haar goederen roerende als onroerende present en toekomende, geene uijtgesondert, makende alle deselve subject voor alle regten, regteren en executien. T' oirconde deeze bij mij Schout voornoemt besegelt bij ons Schepenen geteekent den 15 september a[nn]o 1766. // A. v. Coevenhoven // Sijme Sierken // Jan de Wit // Solvit den XLe penn[ing] 9.-.- // Xe v[er]hoog -.18.- //
+
+1766091502

@@ -1,0 +1,1 @@
+Tijdschriftartikel (Heemskring Magazine, 2010) van Ineke Broekhuizen over Olaf de Ruyter, boerenzoon die in 1946 een tuinderij begon en die door onteigening en verhuizing uitgroeide tot Bloemisterij en Tuincentrum Olaf de Ruyter aan de Duitslandlaan.

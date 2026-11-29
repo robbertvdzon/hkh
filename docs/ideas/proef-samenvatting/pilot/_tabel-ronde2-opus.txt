@@ -1,0 +1,4 @@
+| Variant | Hele archief: plaats 1 | eerste 10 | eerste 50 | Binnen proef: plaats 1 | eerste 3 | Niet gevonden | Ruis | Onderwerpvragen eerste 10 | binnen proef plaats 1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| o2 | 48% | 76% | 88% | 76% | 91% | 8 | 1.7 | 67% | 65% |
+| o2f | 46% | 74% | 82% | 80% | 90% | 13 | 1.2 | 65% | 69% |

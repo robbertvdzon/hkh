@@ -1,0 +1,1 @@
+Artikel in Heemskring Magazine (1991, nr. 5) over de Noordhollandse stolpboerderij Welgelegen op de hoek van de Hoflaan en de Tolweg in Heemskerk, gebouwd in 1876 en vanouds bewoond door de familie Hoogewerf, met de geschiedenis van de modelboerderij en het faillissement in de jaren dertig.

@@ -1,0 +1,1 @@
+Tijdschriftartikel (Heemskring Magazine, 2015) van Kees Smit met persoonlijke herinneringen en voorbeelden van het Heemskerkse dialect van vroeger, zoals "Moehoe, magge we komme?", "veeg je benen" en "skuin".

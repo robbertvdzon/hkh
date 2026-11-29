@@ -1,0 +1,12 @@
+Record: transcripties/1675051301
+Titel: de helft van een thuijntje ofte boomgaert leggende op noordorp inde wildernisse
+Jaar: None
+Velden: Transactiesoort: (Ver-)koopakte; Transcriptie nr.: 1675051301; Prijs of leningsbedrag: een hondert vijftich gulden; Jaartal (tbv sortering): 1675; Koper(s) of geldnemer(s): Leendert Jacobsz Popta meede coopman aldaer; Gegevens ligging of lening: de helft van een thuijntje ofte boomgaert leggende op noordorp inde wildernisse, belent aent oosten de wildernisse, aent suijden ende westen de voornoemde Sr. Popta ende De Vogel aent noorden de kinderen van Aerjan Cornelis Schravema; Verkoper(s) of geldgever(s): Goris Aelberts de Vogel, coopman tot amsterdam; Transactiedatum (dd-mm-jjjj): 13-05-1675
+Beschrijving: 
+
+Documenttekst:
+1032_254_0171 1675 165v
+
+Wij Hessel Jans Bonckenburgh schout tot heemskerck Jan Jansz Schouten ende Claes Lourisz de Jonghe scheepenen aldaer, oirconden ende kennen dat voor ons gecompareert is den E. Goris Aelberts de Vogel, coopman tot amsterdam ende bekende bij dese vercoft quijtgeschouden ende in eijgendomme opgedragen ende overgegeven te hebben aen ende ten behoeve den E. Leendert Jacobsz Popta meede coopman aldaer de helft van een thuijntje ofte boomgaert leggende op noordorp inde wildernisse binnen onse banne soo groot ende cleijn als tselve binnen sijne heijninge gelegen is belent aent oosten de wildernisse, aent suijden ende westen de voornoemde Sr. Popta ende De Vogel aent noorden de kinderen van Aerjan Cornelis Schravema belast met een erffpacht van een stuijver vier penningen jaerelijcxs voor het halve boomgaertje dat jaerelijcxs betaelt moet worden aende heeren eijgenaers vande duijnen op karsavont, van welcke vercoopinge ende opdraghte hij comparant bekende al ende ten vollen vernoecht voldaen ende wel betaelt te sijn met de somme van een hondert vijftich gulden ende daer vande eersten penninck metten laesten ontfang te hebben scheldende mitsdese den voornoemde Sr Popta daer van vrij ende quijt, beloovende voor hem ende sijnen erven de voors halve thuijn te vrijen ende te waeren van alle andere lasten ende opstallen alles nae rechte vande lande ende costume van onse dorpe stelde ende verbonde hij comparant daer vooren sijn persoon ende goederen maeckende de selve alle daer voor subject alle rechten ende rechteren Toirconde etc den 13 maij 1675 bij mij schout ende secretaris HJ Bonckenburch 1675 Claes Lourijs de Jonge
+
+13 maij 1675 1675051301

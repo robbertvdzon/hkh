@@ -1,0 +1,21 @@
+Herkomst: Artikel uit Heemskring Magazine nr. 52 (2014), door Margriet Veken-Hoogewerf. Titel: "Arfa Amsterdamse regenkledingfabriek Van de regen in de drup".
+
+Heemskerk: geschiedenis van loonconfectiebedrijf en regenkledingatelier Arfa (1946-1975), verteld aan de hand van herinneringen van vijf oud-medewerkers.
+
+Oprichting: in 1946 opent Cees de Swart, ondernemer uit Beverwijk (met vrouw Truus Cornelisse een winkel in vakkleding aan de Breestraat), in Heemskerk het atelier Arfa. Gevestigd in het voormalige schoolgebouw aan de Maerelaan (in 1926 verkocht aan de Hervormde gemeente, later 'Ons Gebouw', in de oorlog o.a. distributiekantoor en ziekenhuis). Naam Arfa naar Amsterdam als modestad. Vooral regenmantels ('C'est un Arfa - de regenmantel met allure'), soms partijen jurken of legeroverhemden. Personeel via advertenties; later ook een atelier in Arnhem en een tijd in Heerenveen.
+
+Organisatie en werkwijze: directeur De Swart; mejuffrouw Geijsel (ontwerpster, patroontekenaar, afkomstig van C&A) werd directrice. Snijders (hoofd Elshout), persers (hoofd Cor Beentjes), naaisters, strijksters, kantinejuffrouw, conciërge Cornelisse. Vertegenwoordigers en agenten, showroom aan de Singel in Amsterdam, later in het confectiecentrum. Een jas: ontwerp en proefexemplaar, offerte, stof snijden, dan aan de lopende band (mouwen, manchetten, zakken, kragen, voering, knopen), controle op de paspop, persen. Tijd per onderdeel precies berekend; hard tempo.
+
+Bets Duin (1928): dochter van groenteboer Piet Duin; sinds 11 augustus 1946 in dienst, werd regisseur van de naaiafdeling (werkverdeling, kwaliteit, meisjes aanzetten). Het tempo was zwaar, menig meisje haakte af. Na zeven jaar naar de Wala in Beverwijk; na drie jaar smeekte Elshout haar terug, nog twaalf jaar bij Arfa, daarna chef bij modehuis Torpen. Herinnert uitstapjes, o.a. een busreis naar Berlijn.
+
+Afra Half-Veldhuis (1932): op 14-jarige leeftijd begonnen, f 14,04 per week. Eerst alleen kragen zetten (7 minuten per kraag), kreeg het soms te druk; haar vader sprak met De Swart. Tiny Lodewijks wilde weglopen, De Swart deed de deur op slot, ze klom door het raam. Een dreigende staking viel in het water. Toch een leuke sfeer: radio, meisjes zongen het modinettelied, dansen in de pauze. Na 5 jaar naar een atelier in Uitgeest, later thuiswerk, onder meer voor Arfa.
+
+Cor Beentjes (1927): bekend figuur ('oliebol'), accordeonist, mopper en rijmer, toneelvereniging Vriendenkring. Kwam op 21-jarige leeftijd als perser, omdat stoom zijn astma verlichtte. Stookte de ketels, hield tuin en gebouw bij, was gangmaker bij pauzes, Sinterklaas en uitstapjes. Tien jaar geen loonsverhoging; mocht zijn rijbewijs halen en bestellingen naar o.a. C&A en De Bijenkorf rijden. 25-jarig jubileum in 1973. Na de sluiting twaalf jaar bij de PWN tot de VUT.
+
+An Rumping-Koopman (1930): woonde naast Arfa op Maerelaan 3, vader gemeentebode. Kantinejuffrouw en strijkster, maakte 's avonds schoon; tien jaar met plezier. De Swart was aimabel en sociaal: bezocht haar verloving met een vaas, liet binnen Arfa een woning maken voor zijn zwager Co Cornelisse en later voor het jonge stel Cor en Agnes Bruins.
+
+Coby Bol-Fatels (1944): in 1962 begonnen als strijkster, eerst in de perskamer van Beentjes, later bij de ateliermeisjes. Naaisters werden nog harder aangepakt door juffrouw Geijsel. Herinnert Bets Duin als controleuse. Eens met Elshout naar Arnhem, auto startte niet. In 1965 gestopt wegens huwelijk.
+
+Sluiting: in 1973 overlijdt De Swart; mevrouw Geijsel probeert de zaak draaiende te houden. Jaren 70: confectie-industrie verhuist naar lagelonenlanden; atelier Berghaus in Beverwijk sluit. Arfa kampt met personeelstekort; overname van Berghaus-personeel mislukt door onenigheid met de vakbonden. Minimumjeugdloon en langere leerplicht komen erbij. Tweemaal rijkssteun gevraagd en geweigerd (IJmond-werkloosheid niet hoog). Ontslag per 31 januari 1975; 67 werknemers, onder wie 30 parttimers, op 1 februari op straat.
+
+Afloop: de gemeente kocht het pand voor haar saneringsplannen voor de dorpskom (rijk betaalde 80% mits sloop); het werd gesloopt. Nu staan er winkels.

@@ -1,0 +1,12 @@
+Record: transcripties/1662071101
+Titel: een stucke lants gelegen binnen onse banne genaemt de ruijnackers
+Jaar: None
+Velden: Perceelsgrootte: ontrent een margen; Transactiesoort: Erfpacht; Transcriptie nr.: 1662071101; Prijs of leningsbedrag: twee en dartich carolus guldens van 40 groote vlaems tstuck; Jaartal (tbv sortering): 1662; Koper(s) of geldnemer(s): Reijndert Claesz burger der stede beverwijck; Gegevens ligging of lening: een stucke lants gelegen binnen onse banne genaemt de ruijnackers, belent ten oosten de wijcker wech, ten westen Reijnert Claesz selfs,; Verkoper(s) of geldgever(s): Cornelis Jansz ende Dirck Lourisz Kuijper, armenvoochden; Transactiedatum (dd-mm-jjjj): 11-07-1662
+Beschrijving: 
+
+Documenttekst:
+1032-253 1662 DSC_316 f. 288
+
+Wij Willem Bouwensz vande Maer schout tot Heemskerck Cornelis Cornelisz Stuijfsant ende Cornelis Claesz oirconden ende kennen dat voor ons gecompareert sijn, Cornelis Jansz ende Dirck Lourisz Kuijper, armenvoochden binnen den voors dorpe, ende bekende met consent van voorn schout ende scheepenen voornoemt ontfangen te hebben uijt handen van Reijndert Claesz burger der stede beverwijck, de somme van twee en dartich carolus guldens van 40 groote vlaems tstuck ende dat in volle betaelinge ende affcoopinge, van een opstal ofte erfpacht van 12 stuijvers jaerelijckxs de Armen binnen de voors dorpe jaerelijckxs competeerende van een stucke lants de voorn Reijnert Claesz toebehoorende gelegen binnen onse banne genaemt de ruijnackers, groot ontrent een margen, belent ten oosten de wijcker wech, ten westen Reijnert Claesz selfs, beloovende sij comparanten inde voors qualite geen actie ter saecke voors meerder, opt voors lant te hebben alsoo sij comparanten mitsdese voors 32 gulden eens voor al bekenden voldaen te sijn beloovende tvoors lant nu ende altijt vande voors opstal off erffpacht te vrijen ende te waeren, als men in gelijcke schuldich is onder verbandt van haere parsoonen, ende alle de voors Armen goederen ende innecompsten geene uijtgesondert submitteerende tselve in qualite als booven, tbedwanck van allen rechten ende rechteren alees sonder fraude, toirconde dese bij mij schout voornoemt besegelt ende bij ons scheepenen get. opden elfden julij 1662 Willem Bouwensz vande Maer Cornelis Claesz Cornelis Cornelisz mij present secretaris HJ Bonckenburch
+
+elfden julij 1662 1662071101

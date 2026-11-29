@@ -1,0 +1,1 @@
+Artikel in het Bulletin van de Vereniging Rembrandt (2010) van Hilbert Lootsma over de lotgevallen van beroemde altaarstukken tijdens en na de Beeldenstorm van 1566, met name het Laurentiusaltaar van Maerten van Heemskerck uit Alkmaar, dat sinds 1581 in Zweden is.

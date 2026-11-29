@@ -1,0 +1,1 @@
+Krantenartikel uit Dagblad Kennemerland van 3 december 1976 over de ingebruikname van de nieuwe brandweerkazerne aan de Cornelis Groenlandstraat in Heemskerk. Burgemeester Nielen verrichtte de opening; er waren een defilé van materieel en een expositie.

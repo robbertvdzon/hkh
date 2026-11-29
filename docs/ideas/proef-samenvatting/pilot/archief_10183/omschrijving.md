@@ -1,0 +1,1 @@
+Krantenartikel uit 1971 over de start van de bouwrijpmaak voor een kerkgebouw van het Apostolisch Genootschap op de hoek van de Maerelaan en de Jean Monnetstraat in Heemskerk, en over de plannen voor het omliggende reservegebied.

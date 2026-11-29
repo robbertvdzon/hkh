@@ -1,0 +1,1 @@
+Transcriptie van een adellijke leenbrief van 2 mei 1669: Willem Hendrik, prins van Oranje, verleent een stuk land van 444 roeden in de ban van Heemskerk als erfleen aan Louris Cornelisz, na opdracht door George Fredrick van Renesse.

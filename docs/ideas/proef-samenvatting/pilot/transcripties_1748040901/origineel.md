@@ -1,0 +1,10 @@
+Record: transcripties/1748040901
+Titel: Een nog niet beschreven record 1748
+Jaar: None
+Velden: Transcriptie nr.: 1748040901; Jaartal (tbv sortering): 1748
+Beschrijving: 
+
+Documenttekst:
+Folio 051v/ Wij Johannes van Coevenhoven Schout tot Heemskerk, Jan Bos en Jan van Santen, Scheepenen aldaar, oirconde en kennen dat voor ons gekomen en verscheenen sijn, Pieter Beek en Ariaantje Bouwe Blom, te samen egte luijden, wonende op de Maatweg, de vrouw door de man, tot het navolgende speciaal geauthoriseert en gequalificeert, dewelke bij dezen bekende verkogt quijtgescholden, en tot een vrijen eijgendomme opgedragen te hebben, aan en ten behoeve van Jacob Garbrantszoon Velthuijs, wonende in de Kerkbuurt, een huijs en erff staande en leggende binnen dezen Banne, op 't Hoogdorp, groot het erff 360 Roeden en een stukje land geleegen voor 't huijs genaamt De Hofstee, groot 160 Roeden, belent ten suijden de weduwe Cornelis Wouterman ten noorden de erffgename van Cornelis Seijlemaker ten oosten de wegh en ten westen Jan Louriszoon van Veen is belast met een notwegh van de Agtercroft, vanwelke verkopinge en opdragte sij comparant bekende al wel en ten vollen vernoegt, voldaan en betaalt te sijn, en dat met den somme van 70.-.- gereet gelt, Stellende daaromme den voornoemde koper in volkomen possessie en eijgendomme van het voorschreeve huijs, erff en stukje land. Belovende ook het selve, ten allen tijden te vrijen en te waren van alle lasten, pagten, renten, evictien en creditien, daar deselve voor dato deses eenigsints meede belast ofte beswaart mogte wesen, alles naar regten van den lande en costume van onsen dorpe. Stellende daarvoren ten onderpande specialijk haar constituants perzoon en generalijk alle hare goederen roerende als onroerdende present en toekomende geene uijtgesondert, makende alle deselve subject voor alle regten, regteren en executien. T' oirconde deeze bij mij Schout voornoemt bezeegelt bij ons Schepenen geteekent op den 9 april 1748. J. v. Coevenhoven, Jan Bos, Jan van Sante, Solvit den 40e penning 1.15.-. 1/10 verhooging -.3.8.
+
+1748040901

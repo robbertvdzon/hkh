@@ -1,0 +1,1 @@
+Krantenartikel van 9 januari 1998 over de nieuwbouw van verzorgingshuis Westerheem in Heemskerk met vijf woontorens van zeven tot tien bouwlagen. De omwonenden zijn over het plan van dertig miljoen gulden ingelicht.

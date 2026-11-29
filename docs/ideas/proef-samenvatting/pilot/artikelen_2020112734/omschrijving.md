@@ -1,0 +1,1 @@
+Artikel in Heemskring Magazine (2020) van Piet Dubbelman over de aanleg van riolering in het Heemskerkse tuindersgebied, gestart met een onderzoek in 1976 en afgerond in 1983. Beschrijft voorbereiding, techniek, uitvoering door firma Beentjes en de problemen achteraf.

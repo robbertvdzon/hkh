@@ -1,0 +1,1 @@
+Transcriptie van een koopakte van 1 april 1713 voor schout en schepenen van Heemskerk: Teunisie Aelberts en Louris Jaspersz Schouten verkopen huis, erf en tuin aan Duin (327 roeden) aan Gerrit Cornelisz voor f 300.

@@ -1,0 +1,1 @@
+Artikel in Heemskring Magazine (2002) van Niek Linger over kunstenaar Edlef ter Haar Romeny, dominee-zoon die begin jaren vijftig in Heemskerk woonde. Behandeld worden zijn opdrachten voor het raadhuis (glas-in-loodraam, wandschilderingen), het lot daarvan en zijn terugkeer als 'verloren zoon' in 1984.

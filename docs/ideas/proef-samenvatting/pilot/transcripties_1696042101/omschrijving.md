@@ -1,0 +1,1 @@
+Transcriptie van een koopakte van 21 april 1696 voor schout en schepenen van Heemskerk: huis, erf, boomgaard en land aan de oostzijde, 4085 roeden, verkocht aan Cornelis Braems uit Haarlem voor f 3000.

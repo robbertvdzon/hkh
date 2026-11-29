@@ -1,0 +1,1 @@
+Krantenartikel (Dagblad Kennemerland, 8 april 1987) over de bezwaren van bewoners van de Rijksstraatweg in Heemskerk tegen de geluidswal rond bestemmingsplan De Commandeurs. De gemeente doet een compromisvoorstel, maar de bewoners trekken hun bezwaar niet in.

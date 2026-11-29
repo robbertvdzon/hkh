@@ -1,0 +1,1 @@
+Krantenbericht over de Nico Rozemeijer wandeltocht in Heemskerk op zondag 19 april, een initiatief van Radio Heemskerk ter nagedachtenis aan de gemeentevoorlichter. Het bericht geeft route, start, inschrijving en kosten.

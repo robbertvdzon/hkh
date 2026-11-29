@@ -1,0 +1,1 @@
+Artikel van H.G. Hin en B. Wietsma in Heemskring Magazine nr. 33 (2005), deel 3 van "Op zoek naar oude graven", over het nieuwe kerkhof achter de Laurentiuskerk in Heemskerk: aanleg in 1953-54, priestergraf, ruiming van het oude kerkhof, verzamelgraf, uitbreiding en urnenhof.

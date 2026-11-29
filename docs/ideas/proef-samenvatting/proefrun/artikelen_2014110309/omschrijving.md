@@ -1,0 +1,1 @@
+Tijdschriftartikel (Heemskring 52, 2014) over de regenkledingfabriek Arfa, in 1946 in Heemskerk gestart door Cees de Swart, met herinneringen van oud-medewerkers. Het beschrijft het werk aan de lopende band en de sluiting in 1975.

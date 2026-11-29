@@ -1,0 +1,1 @@
+Artikel in Heemskring Magazine (1989) van Piet Gooijer over de kunstenaar Lucebert, die in 1947 muurschilderingen maakte in het Franciscanessenklooster in Heemskerk, hun verdwijning onder witte verf, de vergeefse pogingen tot herstel in 1989 en zijn grote schilderij in het St. Jozef Ziekenhuis.

@@ -1,0 +1,31 @@
+Herkomst: Artikel uit Heemskring Magazine nr. 48 (2012), door Margriet Veken-Hoogewerf. Titel: "De boekenkast van Heemskerk".
+
+Heemskerk: terugblik op de uitleen van boeken en de vele locaties van de bibliotheek, naar aanleiding van de opening van de bibliotheek in het nieuwe gemeentehuis.
+
+Voorgeschiedenis: ruim een eeuw geleden leesmusea en leeskabinetten (19e eeuw, voor de gegoede burgerij); voor onbemiddelden volksbibliotheken van particulieren (Maatschappij tot Nut van 't Algemeen, Vincentiusverenigingen, parochies). Utrecht opende in 1892 de eerste openbare bibliotheek (leeszaal zonder uitleen).
+
+Katholieke bibliotheek: eerst opgericht door de Rooms-Katholieke Propagandaclub; in 1924 boekenbezit naar de Volksbond (tegen drankmisbruik), uitgebreid met o.a. Conscience, Streuvels, Jules Verne. Vanaf 1933 beheerd door kapelaan P.T.A. Perquin, die haar tot bloei bracht: begon als leesclub van dertien gezinnen, jeugd- en volwassenenboeken ingedeeld volgens de katholieke recensiedienst. Een tijd was er nog een tweede bibliotheek van de Gezellenvereniging.
+
+Locaties katholieke bibliotheek: negen jaar in de jongensschool (meester Gallee, alleen zondag open); 1942 naar kapperszaak van Bekker aan de Deutzstraat (meer lectuurbehoefte in de oorlog, alle dagen open); na de winkelsluitingswet van 1951 zondags dicht; in 1951 naar kruidenierszaak van Theo Beentjes aan de Maerten van Heemskerckstraat. Lenen kostte een dubbeltje (kinderen) of vijftien cent per week, boeken in bruin kaftpapier, twee cent boete per dag. Verboden 'C-boeken' (o.a. seksuele voorlichting, socialist A.M. de Jong) alleen met toestemming van Bekker.
+
+Openbare bibliotheek: ontstond uit het Nut; rond 1950 een schuurtje aan de Kerkweg (Cor Jongejans). Daarvoor van 1936 tot 1942 een particuliere bibliotheek bij Bertus van Rookhuizen aan de Oosterstreng (fietsenwinkel, huishoudelijke artikelen), als aanvulling op zijn inkomen. Hij moest katholiek worden om met Antonia Kossen te trouwen; de pastoor waarschuwde van de kansel tegen zijn bibliotheek en hij liep teleurgesteld de kerk uit. Ook een boekenkast in het winkeltje van Dirk Schipper (Deutzstraat), later naar Bekker.
+
+Twee onder één dak: in 1958 beide bibliotheken in twee garageboxen (4 bij 4 m) aan de Bilderdijkstraat 15; de katholieke werd filiaal van de katholieke leeszaal Beverwijk, de algemene kreeg het Nut-bezit. Filiaalhoofd mevrouw Sormani rekende op één jaar, het werden er zeven; 5000 boeken, geen keuken of toilet. Haar opvolger Hetty Fonville (1962) werkte 40 jaar. Jaarverslag: 'tweelingleeszaal'; meer belangstelling door ploegendiensten, nieuwkomers en geen winkelbibliotheken.
+
+Verhuizingen 1959-1965: de openbare bibliotheek verhuisde 29 en 30 januari 1959 naar Ruysdaelstraat/hoek Jan van Scorelstraat, officiële opening de volgende dag. De katholieke bleef in de garagebox en ging in 1965 naar de Kerkweg, in het nieuwe verenigingsgebouw De Jansheeren (bouwer C. Zonneveld; toneelzaal, café-restaurant), 120 m2. Jaarverslag 1966: groot succes, leden van 972 (1965) naar 1103 (1966). Dagboekje van een medewerkster met anekdotes over leeswensen (lichte boeken, oerwoudboeken, een jongen die Zola wilde lenen).
+
+Reglement van toen: abonnement f 3,50 per jaar (één Nederlandse roman en twee studieboeken/vreemdetalige romans), extra boeken f 0,10, boete f 0,15 per week, boeken in een tas of omslag, assistenten mogen uitleen weigeren, melden bij besmettelijke ziekte.
+
+Fusie: in 1966 fusie van de algemene en katholieke bibliotheek tot Stichting Verenigde Openbare Bibliotheek Beverwijk Heemskerk (directie mw. Van Groenendaal en mej. Eckmann, voorzitter L.A. Pennock). Alles naar de Kerkweg, jeugdafdeling naar de Ruysdaelstraat. Tienduizendste lid: H. Braakhekke.
+
+Kerkweg 1974: na verbouwing en nieuwbouw opende burgemeester Nielen op 7 februari 1974 gemeenschapshuis De Jansheeren, tegelijk met het bejaardendienstencentrum; bibliotheek 600 m2. Wethouder Van Herpen: leden van 884 (1958) naar 4300 (1973), boeken van 4000 naar 25.000, uitleningen van 15.000 naar bijna 192.000; garandeerde het bestaan van de bibliotheek en klaagde over symbolische bijdragen van provincie en rijk.
+
+Nielenplein 1982: verhuizing naar vier winkelpanden (eigenaar J.C. Huipen, huur f 140.000 per jaar), 1310 m2; inspectie ging akkoord maar adviseerde een definitieve ruimte te zoeken.
+
+Veranderingen: van uitleen naar informatiecentrum met studiezaal, grote letterboeken, blindenbibliotheek, boeken rondbrengen bij bejaarden en gehandicapten, contact met buurthuizen en scholen, schrijversbijeenkomsten. Marian van Grevenhof werkt er sinds 1966 en maakte de verhuizingen en automatisering mee; vrijwilligers en toezichthouder Cees de Meester.
+
+Gerrit van Assendelftstraat 1994: in januari 1994 circa 70.000 boeken naar de geautomatiseerde bibliotheek in de voormalige showroom van garage Poelenburg, minder vierkante meters; hartenwens van de gemeente om het Nielenplein te verlevendigen. Kaartenbakken vervangen door computerterminals. In 2002 ging Hetty Bluijssen-Fonville na 40 jaar met pensioen als laatste filiaalhoofd; daarna een locatiemanager.
+
+Oosterwijk/Meerestein: in 1960 een gemeenschappelijk filiaal 'Bifolium' van algemene en katholieke bibliotheek aan de Amstelstraat 44 in Oosterwijk, een opzienbarend besluit vóór de fusie. Twee bibliotheken in één pand met bijna hetzelfde boekenbezit, eigen personeel, administratie en openingstijden (men wilde advies van iemand van de eigen richting); gescheiden tijden vervielen in 1965. Lezers van 90 (1960) naar 1100 (1968). Nieuw onderkomen onder de flat aan de Beneluxlaan, klaar in 1977 (800 m2), geopend op 16 april door wethouder mevrouw Vervelde-Wagenaar; discussie in de gemeenteraad omdat Beverwijk bepaalde en Heemskerk betaalde. Filiaal per 1 juli 2011 opgeheven.
+
+Nu: in 2011 verrees het nieuwe gemeentehuis met de bibliotheek op 2300 m2 (jeugdafdeling, jongerenplek, leescafé, internet), een plek 'voor de eeuwigheid'; verhuizing met een professioneel bedrijf. Daarmee werd een periode afgesloten.

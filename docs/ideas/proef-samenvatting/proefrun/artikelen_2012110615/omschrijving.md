@@ -1,0 +1,1 @@
+Tijdschriftartikel (Heemskring 48, 2012) over de geschiedenis van de bibliotheek in Heemskerk, van de katholieke en openbare bibliotheekjes en hun vele verhuizingen tot de bibliotheek in het nieuwe gemeentehuis. Aanleiding is de opening van die nieuwe bibliotheek.

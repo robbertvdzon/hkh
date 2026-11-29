@@ -1,0 +1,1 @@
+Artikel in Heemskring Magazine (2012, nr. 48) van Jean Roefstra over opgegraven funderingen op het Burgemeester Nielenplein in Heemskerk, gekoppeld aan de commanderij van Sint Jan, en de vraag of daaronder oudere bezittingen van de Tempeliers liggen.

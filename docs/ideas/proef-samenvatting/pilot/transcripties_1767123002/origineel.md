@@ -1,0 +1,10 @@
+Record: transcripties/1767123002
+Titel: Een nog niet beschreven record 1767
+Jaar: None
+Velden: Transcriptie nr.: 1767123002; Jaartal (tbv sortering): 1767
+Beschrijving: 
+
+Documenttekst:
+Folio 136 / 136v Wij Johannes van Coevenhoven Schout tot Heemskerk, Arie van der Moere en Jan Aker, Schepenen aldaar, oirconde en kennen dat voor ons gekomen en verscheenen sijn, Hendrik Dirks[zoon] Molenaar, wonende in de Beverwijk, Dewelke bij deesen bekende verkogt, quijtgescholden en tot een vrijen eijgendomme opgedragen te hebben, aan en ten behoeve van Cornelis Wittebroodt, wonende tot Wummenum, een stuk teelland leggende binnen deesen Banne genaamt Aan de Burrisbeek, groot 812 Roeden, belent ten oosten de Kerkwegh, ten suijden Gerrit Graver ten westen en noorden de voorn[oem]de Burrisbeek gebruikt werdende bij Pieter de Vries, die daar aan nogh twee jaaren huur heeft als de a[nn]o 1768 en 1769 om 11.-.- 's jaars eens geld, welke huur den koper sal moeten preseteeren mits het regt hebbende tot de huurpenningen. De gemeene lands lasten en binnenlandse onkosten sullen voor reekening van denselven koper ingaan met nieuwe jaar 1768. Vanwelke verkopinge en opdragte hij comparant bekende al wel en ten vollen vernoegt, voldaan en betaalt te sijn, en dat mette somme van 95.-.- gereet gelt. Stellende daaromme de voornoemde koper in volkomen possessie en eijgendomme van het voorschreeve stuk land, belovende ook het selve ten allen tijden te vrijen en te waaren van alle lasten, pagten, renten, evictien en creditien, daar het selve voor dato deezes eeningsints meede belast, ofte beswaart mogten weesen, alles naar regten van den lande, en costuume van onsen dorpe. Stellende daarvoren ten onderpande specialijk haar comparantens persoonen en generalijk alle haare goederen roerende en onroerende present en toekomende geene uijtgesondert, makende alle deselve subject voor alle regten, regteren en executien. T' oirconde deese bij mij Schout voornoemt besegelt bij ons Schepenen geteekent den 30e december 1767. // A. v. Coevenhoven // Arie van der Moere // Jan Akker // Solvit den XLe penn[ing] 2.7.8 // Xe v[er]hoog -.4.12 //
+
+1767123002

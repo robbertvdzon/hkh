@@ -1,0 +1,1 @@
+Transcriptie van een akte van 2 april 1680 voor schout en schepenen van Heemskerk. Twee Castricummers dragen het stuk land Duijfven over aan vrouwe Petronella van Wassenaer, vrouwe van Marquette, in ruil voor een stuk land in Uitgeest.

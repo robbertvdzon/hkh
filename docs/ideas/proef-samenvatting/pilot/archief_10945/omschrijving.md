@@ -1,0 +1,1 @@
+Krantenartikel uit 1978 over het plan van Heemskerk om de zomerhuisjes uit het Heemskerkerduin te bundelen in een vakantiepark bij boerderij Admiraal aan de Hondsbosseweg, via bestemmingsplan Hondsbosseweg.

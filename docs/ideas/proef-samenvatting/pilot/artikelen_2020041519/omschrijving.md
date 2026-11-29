@@ -1,0 +1,1 @@
+Tijdschriftartikel (Heemskring Magazine, 2020) van Go Stavenuiter en Gerard Castricum over twee brieven van Aelbrecht van Egmondt uit 1470 en 1487 over het stichten van memories met grond in het Heemskerkse tuindersgebied, en wat die zeggen over de ontginning.

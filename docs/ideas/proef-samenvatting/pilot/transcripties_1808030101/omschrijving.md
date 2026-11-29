@@ -1,0 +1,1 @@
+Transcriptie van een akte van 1 maart 1808 voor schout en schepenen van Heemskerk. Makelaar Christiaan Stumphius verkoopt namens Gijsbert Karel van Hogendorp en Hester Clifford het land de Grooten Mantel aan Pieter de Wildt.

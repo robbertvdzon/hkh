@@ -1,0 +1,1 @@
+Krantenartikel van 3 januari 1978 over het nieuwe verpleegtehuis van Stichting Heemswijk. Het College voor ziekenhuisvoorzieningen stemt in met een locatie in De Waterakkers; goedkeuring van de staatssecretaris en de kosten moeten nog volgen.

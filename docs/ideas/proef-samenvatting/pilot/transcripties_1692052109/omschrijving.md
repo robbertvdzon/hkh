@@ -1,0 +1,1 @@
+Transcriptie van een koopakte van 21 mei 1692 voor schout en schepenen van Heemskerk: weduwe Maartie Arijens verkoopt een stuk land van 350 roeden op de Geest aan Pieter Joosten Verhammen voor f 142-12-0.

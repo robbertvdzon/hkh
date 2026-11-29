@@ -1,0 +1,1 @@
+Krantenartikel (Nieuwsblad de Kennemer, 27 juli 1964) over het uitbreidingsplan voor een regionaal Woonwagencentrum IJmond in Heemskerk, dat door Gedeputeerde Staten is goedgekeurd. Het artikel behandelt de drie bezwaarschriften tegen het plan.

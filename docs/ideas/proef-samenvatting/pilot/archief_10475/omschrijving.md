@@ -1,0 +1,1 @@
+Krantenartikel uit 1962 over het woonwagenkamp aan de Oude Pontweg in Velsen, dat plaats biedt aan maximaal 32 woonwagens. B. en W. willen dat aantal als maximum laten vaststellen omdat het regelmatig wordt overschreden.

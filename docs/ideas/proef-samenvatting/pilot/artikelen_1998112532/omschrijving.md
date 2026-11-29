@@ -1,0 +1,1 @@
+Artikel in Heemskring Magazine (1998) van A.J. en J.E. de Vries over stroperij in de Heemskerkse duinen in de twintigste eeuw: jachtopzieners en stropers, hun trucs, hulpmiddelen en verhalen, vooral over de stropers Hein Pekel en Jaap Bleijendaal.

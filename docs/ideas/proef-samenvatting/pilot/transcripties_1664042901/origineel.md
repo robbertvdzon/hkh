@@ -1,0 +1,12 @@
+Record: transcripties/1664042901
+Titel: een stucke lants gelegen binnen onsen banne genaemt staetscamp
+Jaar: None
+Velden: Perceelsgrootte: ontrent 1130 roeden; Transactiesoort: (Ver-)koopakte; Transcriptie nr.: 1664042901; Prijs of leningsbedrag: 1400-0-0; Jaartal (tbv sortering): 1664; Koper(s) of geldnemer(s): Claes Cornelisz uijt plattehuijs buijrman tot Castricum; Gegevens ligging of lening: belent aent oost hartcamp aent suijden broerscamp aent west de cooper selfs aent noorden --; Verkoper(s) of geldgever(s): Aerjan Jansz de Boer buijrman tot aeckersloot; Transactiedatum (dd-mm-jjjj): 29-04-1664
+Beschrijving: 
+
+Documenttekst:
+1032-253 1664 DSC_355 f. 327
+
+Wij Willem Bouwensz vande Maer schout tot heemskerck Gerrit Gijsbertsz ende Pieter Jooste Verhamme scheepenen aldaer oirconden ende kennen dat voor ons gecompareert is Aerjan Jansz de Boer buijrman tot aeckersloot ende bekende bij dese vercoft quijtgeschonden ende tot vrij eijgen opgedraghen te hebben aen ende ten behoeve van Claes Cornelisz uijt plattehuijs buijrman tot Castricum een stucke lants gelegen binnen onsen banne genaemt staetscamp groot ontrent 1130 roeden (M03.127 half; G24: 38 half) doch bijden hoop belent aent oost hartcamp aent suijden broerscamp aent west de cooper selfs aent noorden -- van welcke vercoopinghe ende opdraghte hij comparant bekende al ende ten vollen vernoecht voldaen ende wel betaelt te sijn mette somme 1400-0-0 stellende daerom den voornoemde Claes Cornelisz in vol- coomen possessie ende eijgendomme vant voors lant beloovende hij comparant voor hem ende sijn erven tselve lant te allen tijde te vrijen ende te waeren van alle lasten ende opstallen daer tselve voor dato deser eenichsints meede belast ende beswaert mochte sijn alles nae rechte vande lande ende costume van onse dorpe stelde ende verbonde hij comparant voor tgeene voors staet sijn parsoon ende geeneralijcke alle sijne goederen roerende ende onroerende present ende toecoomende geene uijt- gesondert maeckende de selve alle daer voor subject alle rechten rechteren ende excecutie Toirconde dese etc opden 29 april 1664 Willem Bouwensz vande Maer schout Gerrit Gijsbertsz Pieter Jooste Verhamme bij mij secretaris HJ Bonckenburch
+
+29 april 1664 1664042901

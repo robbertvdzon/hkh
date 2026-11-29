@@ -1,0 +1,1 @@
+Krantenartikel (Heemskerkse Courant, 12 september 2019) van Simon de Wit over de aanleg in 1969 en het verval van de trimbaan in het Heemskerkse duingebied, met persoonlijke herinneringen van de schrijver.

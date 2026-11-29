@@ -1,0 +1,12 @@
+Record: transcripties/1682072001
+Titel: lants gelegen inde quatient binnen onse banne in de maet ende waelt
+Jaar: None
+Velden: Transactiesoort: (Ver-)koopakte; Transcriptie nr.: 1682072001; Prijs of leningsbedrag: 156-16-0; Jaartal (tbv sortering): 1682; Koper(s) of geldnemer(s): Sijmon Dircxsz Oudendijck outscheepen binnen onse dorpe; Relatie perceel Kadaster: 489 roeden (volgens het morgenboeck ende inde oude brief van opdraght 527 roeden); Gegevens ligging of lening: lants gelegen inde quatient binnen onse banne in de maet ende waelt; Verkoper(s) of geldgever(s): Michiel du Mortiere woonende in 's-Gravenhaghe; Transactiedatum (dd-mm-jjjj): 20-07-1682
+Beschrijving: 
+
+Documenttekst:
+1032_255_0097 1682 f. 099r
+
+Wij Hessel Jansz Bonckenburgh schout tot heemskerck Cornelis Aerjansz Beeck ende Sijbrant Lourisz de Jonge scheepenen aldaer oirconden ende kennen dat voor ons gecompareert is Allert Jansz Bonckenburgh schout tot Wtgeest ende bekende bij desen uijt crachte vande proccuratie op hem gepasseert bijde heere Michiel du Mortiere woonende in 's-Gravenhaghe voor de notaris Hendrick Terbeeck van Coesfelt ende twee getuijgen meede woonende in 's-Gravenhaghe, opden 14 maij 1682 ons verthoont voor gelesen ende desen ten prothocolle geregistreert te cedeeren transporteeren in eijgendomme op te dragen ende over te geven aen ende ten behoeve van Sijmon Dircxsz Oudendijck out- scheepen binnen onse dorpe, 489 roeden lants volgens het morgenboeck ende inde oude brief van opdraght 527 roeden doch bijde hoop met de voet gestooten gelegen inde quatient binnen onse banne in de maet ende waelt inde verleeden jaere gebruijckt bij Lambert Jacobsz belast met thijns anders vrij als bueren ende lenders van welcke vercoopinge ende opdraghte hij comparant bekende al ende ten vollen vernoecht voldaen ende wel betaelt te sijn met de somme van 156-16-0 contant ende gereet gelt ende daer van de eersten penninck metten laesten ontfangen te hebben scheldende mitsdien den voornoemde Sijmons Dircxsz Oudendijck daer van vrij ende quijt beloofde hij comparant tvoors lant te vrijen ende te waeren van alle lasten opstallen ende beswaerenissen hier vooren niet verhaelt alles naer rechte vande lande ende costume van onse dorpe stelde ende verbonde hij daer vooren de persoon ende goederen vande voornoemde heere Michiel du Mortiere uijt crachte vande proccuratie Toirconde etc. den 20 julij 1682 Cornelis Aeriensen Beeck Sijbrant Lourisz de Jonghe bij mij schout ende secretaris HJ Bonckenburgh
+
+20 julij 1682 1682072001

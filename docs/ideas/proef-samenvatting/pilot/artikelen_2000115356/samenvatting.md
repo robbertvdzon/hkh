@@ -1,0 +1,17 @@
+Herkomst: Artikel uit Heemskring Magazine nr. 24 (2000), door de, P.A. Boer. Titel: "Hoogwelgeboren arts en schaker".
+
+Heemskerk, 1889-1890: de adellijke topschaker Dirk van Foreest als dorpsdokter; in de negentiende eeuw viel met schaken geen brood te verdienen, dus was hij op zijn artsenpraktijk aangewezen. Aanleiding is een artikel over de geschiedenis van het schaken in Schaakmagazine (1998).
+
+Sollicitatie: op 26 juli 1889 schreef Van Foreest (28 jaar, kort daarvoor als arts afgestudeerd) de gemeente dat hij de vacature wilde vervullen, acht dagen na het overlijden van zijn voorganger dokter Petrus Franciscus Seignette (ruim 35 jaar arts). Hoe hij van de vacature wist is onduidelijk; mogelijk een tip van de adellijke burgemeester jonkheer Hugo Gevers. Heemskerk had toen nog geen 2000 inwoners.
+
+Dokter Warning: Albertus Joannes Warning uit Uitgeest nam de armenpraktijk tijdelijk waar (f 550 per jaar) en wilde de post, maar niet in Heemskerk wonen. De raad vond het van het grootste belang dat de geneesheer in de gemeente woont en wees hem af. Taken van de geneesheer: lijkschouwing, gratis vaccinatie van kinderen tegen pokken, kosteloze geneeskundige zorg voor de armen. Op 29 augustus vestigde Van Foreest zich op Kerkbuurt 118; een maand later werd hij benoemd.
+
+Schaker: Dirk (geboren 3 mei 1862, opgegroeid in Kruisdorp en Wormerveer, vader hoofd van het postkantoor) won in 1885 (Den Haag), 1886 en 1887 (Utrecht, Amsterdam) de Bondswedstrijd van de Nederlandse Schaakbond, het officieuze Nederlands kampioenschap. Hij studeerde vanaf 1880 medicijnen in Amsterdam en speelde met zijn broer Arnold bij het Verenigd Amsterdams Schaakgenootschap. Als arts speelde hij geen Bondswedstrijden meer, maar wel correspondentiepartijen; in 1891 medeorganisator van het eerste internationale schaaktoernooi in Nederland (hij redigeerde het toernooiboek); van 1893 tot 1896 voorzitter van de Schaakbond.
+
+Artsenpraktijk: weinig bekend. Volgens schoonzoon en collega J. Baart de la Faille trof hij primitieve toestanden en hoge kraamvrouwensterfte, die hij in korte tijd bedwong; hij profileerde zich op bevalling en hygiëne.
+
+Vertrek: hij vroeg ontslag per 1 december 1890 en vertrok op 17 december naar Oosthuizen, waar hij verloskundige werd en tot 1928 arts bleef. Reden: lage vergoeding en betaling grotendeels in natura (producten van tuinbouw en veeteelt). Na zijn vertrek kwam op voorstel van Gevers een gemeentetoelage van driehonderd gulden voor de gemeentearts; pas op 4 april 1895 werd C.P. Langeveld als opvolger benoemd.
+
+Huwelijk: Dirk trouwde op 27 februari 1890 in Witmarsum met Titia Agatha van Ringh (geboren 1860 in Pingjum, dochter van een heel- en vroedmeester, kort Duits gestudeerd in Groningen, dienstbode in Amsterdam). Hij liet het huis Kerkbuurt 118 verbouwen en liet de bedsteden slopen, mogelijk uit medische opvattingen over frisse lucht. Eerste kind Engelina Arnoldina werd op 11 december 1890 in Heemskerk geboren.
+
+Later leven: in 1928 vertrok hij naar Bussum en speelde bij het Bussums Schaak Genootschap. In 1942 kreeg hij een receptie van de Schaakbond voor zijn tachtigste verjaardag; in 1945 verscheen een biografie van Lodewijk Prins ('nestor der Nederlandse schakers'). Max Euwe schreef dat hij met meer praktijk tot de wereldtop had behoord. In 1952 speelde hij mee in het veteranentoernooi in Wijk aan Zee. Hij overleed op 24 februari 1956 in Den Haag en is in stilte begraven in Oosthuizen naast zijn in 1922 overleden vrouw.

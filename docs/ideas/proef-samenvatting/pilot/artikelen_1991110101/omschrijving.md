@@ -1,0 +1,1 @@
+Openingsartikel van voorzitter H.G. Hin in Heemskring Magazine nr. 6 (1991) over de publicaties van de Historische Kring Heemskerk, met aandacht voor de eerste boekuitgave "Honderd jaar Laurentius in Heemskerk", op 25 mei 1991 aangeboden aan bisschop Bomers van Haarlem.

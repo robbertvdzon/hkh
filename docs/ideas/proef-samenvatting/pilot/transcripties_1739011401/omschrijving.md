@@ -1,0 +1,1 @@
+Transcriptie van een akte uit Alkmaar, Haarlem en elders van 14 januari 1739. Schuldeisers van de overleden Heemskerkse meelmolenaar Huijgh Janz van Velzen stemmen in met het te gelde maken van zijn boedel.

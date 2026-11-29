@@ -1,0 +1,12 @@
+Record: transcripties/1685051203
+Titel: een huijs met sijn erff ende thuijn staende aen duijn
+Jaar: None
+Velden: Perceelsgrootte: volgens tmorgenboeck 306 roeden; Transactiesoort: (Ver-)koopakte; Transcriptie nr.: 1685051203; Prijs of leningsbedrag: 535 guldens; Jaartal (tbv sortering): 1685; Koper(s) of geldnemer(s): Louris Cornelisz onse buerman aen duijn; Gegevens ligging of lening: een huijs met sijn erff ende thuijn staende ende gelegen binnen onse dorpe aen duijn; Verkoper(s) of geldgever(s): Louris Jacobsz oudtscheepen woonende binnen onse dorpe aen duijn incl. minderjarige kinderen; Transactiedatum (dd-mm-jjjj): 12-05-1685
+Beschrijving: 
+
+Documenttekst:
+1032_255_0136 1685 f. 137v
+
+Wij Hessel Jansz Bonckenburgh schout tot heemskerck, Claes Sijmons Morsch ende mr. Cornelis Keijns scheepenen aldaer oirconden ende kennen dat voor ons gecompareert sijn Louris Jacobsz oudtscheepen woonende binnen onse dorpe aen duijn voor hem selfs ende Pieter Sijmonsz meede out- scheepen aldaer als voocht vande minderjaerighe kinderen vande voornoemde Louris Jacobsz dien hij verweckt heeft bij Anna Jans sijne overleeden huijsvrouwe ende bekende bij dese inde voors qualiteijten vercoft quijtgeschouden in eijgendomme opgedraghen ende overgegeven te hebben aen ende ten behoeve van Louris Cornelisz onse buerman aen duijn voornoemt een huijs met sijn erff ende thuijn staende ende gelegen binnen onse dorpe aen duijn voornoemt groot volgens tmorgenboeck 306 roeden belent ten oosten ende noorden de voorwech ten westen de wildernisse, ende ten suijden Jacob Willems belast met twee stuij erffpacht, ende thijns, van welcke vercopinge ende opdraghte sij comparanten bekenden al ende ten vollen vernoecht voldaen ende wel betaelt te sijn met de somme 535 guldens contant ende gereet gelt ende daer vanden eersten penning metten laesten ontfangen te hebben scheldende mitsdien den voornoemde Louris Cornelisz daer van vrij ende quijt beloofden sij comparanten tselve huijs erff ende thuijn te vrijen ende te waeren van alle lasten opstallen ende beswaerenisse alles naer rechte vande lande ende costume van onse dorpe stelde ende verbonde sij daer vooren ten onderpande haere persoonen ende goederen maeckende de selve alle daer voor subject alle rechten ende rechteren Toirconde etc. den 12 maij 1685 dit merck is bij Claes Sijmonsz Morsch selfs gestelt Cornelis Keijns bij mij schout ende secretaris HJ Bonckenburgh 1685
+
+12 maij 1685 1685051203

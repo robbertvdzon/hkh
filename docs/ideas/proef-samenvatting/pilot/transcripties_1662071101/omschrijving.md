@@ -1,0 +1,1 @@
+Schepenakte van Heemskerk van 11 juli 1662: de armenvoogden ontvangen 32 carolusgulden als aflossing van een erfpacht van 12 stuivers per jaar op een stuk land in de Ruijnackers, eigendom van Reijndert Claesz uit Beverwijk.

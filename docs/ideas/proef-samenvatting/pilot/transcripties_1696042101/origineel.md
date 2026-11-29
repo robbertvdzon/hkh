@@ -1,0 +1,14 @@
+Record: transcripties/1696042101
+Titel: Een nog niet beschreven record 1696
+Jaar: None
+Velden: Transcriptie nr.: 1696042101; Jaartal (tbv sortering): 1696; Transactiedatum (dd-mm-jjjj): 21-04-1696
+Beschrijving: 
+
+Documenttekst:
+1032_256_0124 folio 104v 1696
+
+Wij Adriaen van Coevenhoven schout tot eemskerck, Dirck Jansz Paessche ende Jacob Jansz Heijnst- man schepenen aldaer, oirconde en kennen, dat voor ons gecomen, ende verschenen is, Mevrouwe Maria Oda vander Steen, soo voor haer selve alsmede innestaende ende de rato caverende voor haren lieve man, de heer Johan Harmen Hulsius welcke beijde procuratie en als last hebbende van Jonckheer Pieter Wilhem van Cuijck van Mierop ge- passeert in Cleve den 15 meij 1695, welcke Jonckheer Pieter Wilhem van Cuijck van Mierop doorde de ed. hove van hollandt is gestelt ende geauthori- seert tot voogt over sijne nogh minderjarige broeders genaemt Jr. Godefroij Anthonij, en Jean Lourijs van Cuijck van Mierop, volgens de aut- horisatie van dato den 2 meij 1695, welcke alhier ten prothocolle nevens de procuratie bovengenoemt sijn geregistreert, welcke comparante in qualite voors, volgens de octroije vande ed. gr. mog. de heeren staten van hollant ende westvrieslant in dato den 18 maert 1694 op haer verleent, en daer van aende heer cooper copie autenthijcq overgevende, bekende verkogt quijtgescholden en tot vrijen eijgen opgedragen te hebben aen en ten behoeve van de heer Cornelis Braems woonende tot haerlem, de huijsinge erff en bogaert, staende ende gelegen binnen desen banne aende oostersij, Item een een stuckelants leggende binnen desen banne mede aende oostersij inde noortbroeck, genaemt Pater van Sijls weijtie, ende de weijt van Calslager, groot te (G19: 15) samen 4085 roeden, belent ten westen Cornelis Morsch, ten oosten en suijden Bartholomieus Heemskerck, ten noorden de heer coper van welcke verkopinge en opdragte bekende al wel ende ten vollen voldaen en betaelt te sijn, en dat met een somme van f 3000-0-0 gereet gelt, Stellende daeromme den voornoemde heer cooper in volcomen possessie en eijgendomme vant voors huijs, erf, en landt, belovende oock het selve ten allen tijden te vrijen ende waren van alle lasten, pagten, renten, evictien, ende creditien, daert selve voor dato deses eenigh- sints mede belast ofte beswaert mogte wesen, alles naer reghten vande lande, ende cos- tume van onse dorpe, onder verbandt als naer reghten, T'oirconde dese bij mij schoudt voornoemt besegelt, en bij ons sche- penen geteeckent, den 21 april 1696, AV Coevenhoven 1696 Dirck Jansz Paessen Jacob Jansen Heijnstman mij present secretaris JV Coevenhoven
+
+21 april 1696,
+
+1696042101

@@ -1,0 +1,1 @@
+Krantenverslag (Dagblad Kennemerland, 30 mei 1975) van een Heemskerkse raadsvergadering. De raad stemde met kleine meerderheid in met de plannen van St. Agnes voor een bejaardenflat aan het Europaplein; PvdA en PPR wilden geen tweede Polanenflat. Ook de koopflats aan de Beneluxlaan en de Humanitas-flat komen aan bod.

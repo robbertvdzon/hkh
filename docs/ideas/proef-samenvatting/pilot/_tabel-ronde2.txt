@@ -1,0 +1,6 @@
+| Variant | Hele archief: plaats 1 | eerste 10 | eerste 50 | Binnen proef: plaats 1 | eerste 3 | Niet gevonden | Ruis | Onderwerpvragen eerste 10 | binnen proef plaats 1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| oud | 36% | 68% | 81% | 80% | 90% | 13 | 0.7 | 57% | 70% |
+| v1 | 50% | 78% | 90% | 74% | 91% | 6 | 2.7 | 69% | 63% |
+| s2 | 46% | 76% | 89% | 73% | 92% | 6 | 1.9 | 67% | 61% |
+| s2f | 46% | 74% | 82% | 80% | 92% | 12 | 1.2 | 65% | 68% |

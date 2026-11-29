@@ -1,0 +1,1 @@
+Tijdschriftartikel (Heemskring Magazine, 2014) van Marjo Hoogewerf over het leven van rooms-katholieke misdienaars in Heemskerk, naar herinneringen van onder anderen Joop en Gerard van Velsen en andere oud-misdienaars.

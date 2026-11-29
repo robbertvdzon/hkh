@@ -1,0 +1,1 @@
+Krantenartikel (Dagblad Kennemerland, 11 april 1980) over de oplevering van de eerste premie-koopwoningen in het plan Meerestein in Heemskerk, door de Stichting Eigen Woningbezit Noord-Holland. Met toespraken over betaalbare woningbouw en de woningbouwplannen voor de komende jaren.

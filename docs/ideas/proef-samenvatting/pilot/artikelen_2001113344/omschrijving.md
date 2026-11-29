@@ -1,0 +1,1 @@
+Artikel met stamboom in Heemskring Magazine nr. 26 (2001) over de familie Aardenburg, van stamvader Cornelis Aardenburg (ca. 1675) tot de vijf takken in Heemskerk, Beverwijk en Wijk aan Zee en Duin, met verhalen over beroepen en familieleden.

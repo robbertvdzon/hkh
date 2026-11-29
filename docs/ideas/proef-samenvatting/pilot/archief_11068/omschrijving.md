@@ -1,0 +1,1 @@
+Krantenartikel uit december 1979 over plan Neksloot aan de Maerelaan in Heemskerk: de commissie ruimtelijke ordening wil meer sociale bouw, waardoor de PvdA-versie van het plan alsnog ter discussie komt.

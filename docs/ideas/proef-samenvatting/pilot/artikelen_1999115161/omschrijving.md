@@ -1,0 +1,1 @@
+Artikel in Heemskring Magazine (1999, nr. 22) van Piet Diemeer over honderd jaar Rabobank in Heemskerk: van de Coöperatieve Boerenleenbank in 1898 via de katholiek-neutrale splitsing en de twee banken naast elkaar tot de fusie in 1974 en de bank van 1999.

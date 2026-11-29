@@ -1,0 +1,1 @@
+Dubbel krantenartikel uit Dagblad Kennemerland van 27 november 1973 over een vechtpartij tussen bewoners van het woonwagenkamp en de directeur van het Arbeidsbureau in Beverwijk, en over het gesprek daarna tussen burgemeester Nielen en woonwagenbewoners in Heemskerk over de winterregeling.

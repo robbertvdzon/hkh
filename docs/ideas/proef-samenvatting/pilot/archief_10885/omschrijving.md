@@ -1,0 +1,1 @@
+Krantenartikel uit januari 1979 over een verbitterde brief van de Werkgroep Europaplein aan het Heemskerkse gemeentebestuur: de inbreng van de bewoners is in het ontwerpbestemmingsplan nagenoeg genegeerd.

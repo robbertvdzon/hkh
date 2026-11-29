@@ -1,0 +1,1 @@
+Artikel in de Heemskerkse Courant (23 juni 2020) van Simon de Wit over de bunkers aan de Noordermaatweg in Heemskerk, restanten van de Tweede Wereldoorlog-verdedigingswerken rond het Forteiland bij IJmuiden.

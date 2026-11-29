@@ -1,0 +1,1 @@
+Transcriptie van een akte uit 1575 voor schout en schepenen van Heemskerk over de verkoop van een jaarlijkse losrente van zes caroli-gulden door Jan Pietersz uit Hoogdorp aan het weeskind Ariaen Meynerts, met als onderpand een kroft land.

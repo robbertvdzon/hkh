@@ -1,0 +1,1 @@
+Krantenartikel uit juni 1967 over een begroetingsavond voor ongeveer vijftig nieuwe inwoners uit Oosterwijk en Zuidbroek, waar burgemeester Nielen sprak over de groei van Heemskerk en de isolatie van die wijken.

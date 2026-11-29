@@ -1,0 +1,1 @@
+Transcriptie van een verkoopakte uit 1675 voor schout en schepenen van Heemskerk: Goris Aelberts de Vogel verkoopt de helft van een tuintje of boomgaard in de wildernis op Noordorp aan Leendert Jacobsz Popta voor 150 gulden.

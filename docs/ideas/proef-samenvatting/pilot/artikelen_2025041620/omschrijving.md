@@ -1,0 +1,1 @@
+Fragment van een artikel in Heemskring Magazine (2025) van Jan Butter over een luchtgevecht boven Heemskerk op 25 juli 1943, waarbij een Duitse Messerschmitt achter kasteel Marquette neerstortte en de piloot met zijn parachute ontkwam.

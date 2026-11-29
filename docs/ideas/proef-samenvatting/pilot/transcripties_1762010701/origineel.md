@@ -1,0 +1,10 @@
+Record: transcripties/1762010701
+Titel: Een nog niet beschreven record 1762
+Jaar: None
+Velden: Transcriptie nr.: 1762010701; Jaartal (tbv sortering): 1762
+Beschrijving: 
+
+Documenttekst:
+Folio 011 Wij Johannes van Coevenhoven, Schout tot Heemskerk, Jan de Wit en Cornelis Knaap, Schepenen aldaar, oirconde en kennen dat voor ons gekomen en verscheenen sijn, Aris Hendriks[zoon] Fraaijman en Jannitje Joppen Post te samen eghteluijden wonende tot Wijk op Zee, de vrouw door de man tot het navolgende speciaal geauthoriseert en gequalificeert, dewelke bij deezen bekende, verkogt, quijtgescholden, en tot een vrijen eijgendomme opgedragen te hebben, aan en ten behoeven van Pieter Kaasenbroot, wonende aan Heemskerduijn, een stuk weijland leggende binnen deezen banne genaamt Klaas Korssen Ven, groot 893 Roeden, belent ten oosten de Groot Cie, ten westen Cornelis Ariens[zoon], ten zuijden Jacob Henneman en ten noorden de koper, de revenuen en lasten sijn voor reekening van dezelve koper ingegaan met nieuwe jaar 1762, Vanwelke verkopinge en opdragte sij comparanten bekenden al wel en ten vollen vernoegt, voldaan en betaalt te sijn, en dat mette somme van 275-.- gereet geld, Stellende daaromme de voornoemde koper in volkomen possessie en eijgendomme van het voorschreeve stuk land, belovende ook het selve ten allen tijden te vrijen en te waaren, van alle lasten, pagten, renten, evictien en creditien, daar het selve voor dato deezes eningsints mede belast, ofte beswaart mogte weezen, alles naar regten van den lande, en costuume van onsen dorpe. Stellende daarvoren ten onderpande specialijk zijn comparantens persoonen en generalijk alle haare goederen, roerende en onroerende present en toekomende, geene uijtgesondert, makende alle dezelve subject voor alle regten, regteren en executien. T' oirconde deeze bij mij Schout voornoemt beseegelt bij ons Schepenen geteekent den 7den januarij a[nn]o 1762 //A. v. Coevenhoven // Jan de Wit // Cornelis Knaep // Solvit den XLe penn[ing] 6.17.8 // Xe v[er]hoog -.13.12 //
+
+1762010701

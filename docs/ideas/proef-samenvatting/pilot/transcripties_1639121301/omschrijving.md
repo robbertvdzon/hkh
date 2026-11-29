@@ -1,0 +1,1 @@
+Transcriptie van een akte van 13 december 1639 voor schout en schepenen van Heemskerk. Weesmeesters, voogden en erfgenamen van Sijmon Lambertsz verkopen een croft teelland, de Bollants croft, aan Lourens Lourensz de Jonge.

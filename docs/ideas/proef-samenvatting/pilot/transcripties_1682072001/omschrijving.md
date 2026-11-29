@@ -1,0 +1,1 @@
+Transcriptie van een verkoopakte uit 1682 voor schout en schepenen van Heemskerk: land in de Quatient (in de Maat en Waalt) wordt namens Michiel du Mortiere uit Den Haag verkocht aan oud-schepen Sijmon Dircxsz Oudendijck.

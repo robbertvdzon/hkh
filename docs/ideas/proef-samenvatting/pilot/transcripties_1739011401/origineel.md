@@ -1,0 +1,14 @@
+Record: transcripties/1739011401
+Titel: Een nog niet beschreven record 1739
+Jaar: None
+Velden: Transcriptie nr.: 1739011401; Jaartal (tbv sortering): 1739
+Beschrijving: 
+
+Documenttekst:
+1032_259_230 folio 228r 1739
+
+Copie qualificatie
+
+Alsoo Huijgh Janz van Velzen, in sijn leven meelmolenaar tot Heemskerk, dezer werelt is komen te overlijden, en desselfs boedel en nalaten schap volgens het te kennen geven van sijn wed. en de voogden over sijn minderjarige voordogter is belast en beswaart met veele en verscheijden schulden en lasten, in soo verre selfs dat mogelijk de gem. boedel en de geheele nalatenschap niet soude kunnen toerijcken ende daar op gem. wed. en voogden aan ons crediteuren en schult eijsschers van deselve Huijgh Janz van Velzen hadde voorgestelt en versogt omme den selven boedel en nalatenschap ten besten, soo van haar luijden als deselve crediteuren te mogen beneficeeren en te redden, gelijk blijkt bij deze haare meede onderteekeningh, zoo verklaren wij ondergeschreven (behoudens nogtans een ijeder van ons sodanigh regt van preferentie, als die op den selven boedel soude mogen hebben) te consenteren en toe te staan, dat den boedel en nalatenschap van hem Huijgh van Velzen op het profijtlijkst van sijn gemeene crediteuren en ten besten van sijn weduwe en nagelaten voordogter werden gered ende tot gelde gemaakt, stellende en authoriserende ten dien eijnde bij dezen den E.E. Pieter Kistemaker, wonende tot Uijtgeest en Louris Groenland, wonende tot Heemskerk, die ook voogden over de meergemelte sijn minderjarige dogter sijn, omme deselve nalatenschap te aanvaarden ende de capitale soo van vaste als losse goederen te verkopen ende tot gelde te maken midsgaders verder dien aangaande alles meer te doen wat tot reddingh en effenmakingh der selver behoren zal, mids van de voorsz gedane verrigtingen behoor lijke verantwoordingh doende, en de suijvere over schietende penningen als dan aan een ieder van ons, nadat de geprefereerde schulden en lasten sullen sijn betaalt, werden uijtgerijkt ende voldaan, en wel met elks portie na rato van ijeders aghterwe sen, alzoo bij forme van concurentie, waarmede wij ondergeschreven dan ook genoegen sullen nemen sonder oijt van de voorsz gequalificeerdens iets meer ingevalle dien boedel te kort mogte komen ofte niet kende toerijken te sullen eijsschen veel min desselfs wed. en dogter voor het overige te sullen aanspreken ofte moejelijk vallen, als van alle verdere pretentien afstaande onder verband als na regten en ter bevestiging van dien, hebben wij deze onderteekent in Alkmaar, Haarlem en elders, desen 14. Januarij anno 1739 en volgende dagen. Onder stond (en was geteeckent) Pieter Claasz Kistemaker L.Groenlant J.d.Graaff, als voogt over 't kint van Cornelis Hooghuijs het merk gestelt van Harmen Schraag D.V.Schuijlenburgh Bosveldt A.W.Heijdendaal Anna Jans Schar Leendert Jan Schar het merk gestelt bij Corn.Schoorl
+
+14. Januarij anno 1739 1739011401

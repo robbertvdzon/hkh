@@ -1,0 +1,1 @@
+Transcriptie van een akte van 3 oktober 1634 voor schout en schepenen van Heemskerk: Huijbert Jansz uit Alkmaar verkoopt het stuk land Hessels Camp in de Noortbroeck aan Dirck Egbertsz, met een kustingbrief over 1800 gulden.

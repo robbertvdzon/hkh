@@ -1,0 +1,1 @@
+Transcriptie van een koopakte van 9 april 1748 voor schout en schepenen van Heemskerk: Pieter Beek en Ariaantje Bouwe Blom verkopen huis, erf en het land De Hofstee op 't Hoogdorp aan Jacob Garbrantszoon Velthuijs voor 70 gulden.

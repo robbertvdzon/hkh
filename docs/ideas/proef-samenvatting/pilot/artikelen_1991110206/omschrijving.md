@@ -1,0 +1,1 @@
+Artikel in Heemskring Magazine (1991) van R.J.J. Zonneveld over de vraag of alle echte Heemskerkers familie van elkaar zijn, uitgewerkt aan de families Zonneveld en Rijke, de twee opa's van de schrijver, met kwartierstaten. Afgesloten met een lijst van schenkingen aan de Historische Kring.

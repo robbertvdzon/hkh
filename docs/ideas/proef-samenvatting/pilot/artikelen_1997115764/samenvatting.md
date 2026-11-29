@@ -1,0 +1,39 @@
+Herkomst: Artikel uit Heemskring Magazine nr. 18 (1997), door Piet;Verhoef, G.J. Diemeer Azn. Titel: "Onderwijs, onderzoek en voorlichting in de tuinbouw".
+
+Heemskerk en omgeving: kennisoverdracht in de tuinbouw door de eeuwen heen, de Heemskerkse aardbeienteelt, tuinbouwonderwijs en de proeftuin De Duinstreek van Holland (1943-1964) aan de Rijksstraatweg op de grens Heemskerk-Beverwijk. Verhoef was van 1951 tot 1961 chef van de proeftuin.
+
+Oudste onderwijs: vader leert zoon tijdens het dagelijkse werk (praktijkonderwijs). Tuinbouw kwam in het kustgebied al in de Middeleeuwen op door klimaat, geestgronden en dichte bevolking. In Heemskerk pas midden vorige eeuw; het dorp werd van enkele honderden vee- en akkerbouwers een tuindersdorp met enkele duizenden inwoners. Traditionele kennis bleek rond 1900 niet meer voldoende; behoefte aan specialistisch onderwijs, onderzoek en voorlichting.
+
+Kennis uit voorname tuinen: kloosters en kastelen met groente- en kruidentuinen waren in de late Middeleeuwen centra van nieuwe kennis; monniken wisselden kennis uit. Vanaf de zestiende eeuw nieuwe gewassen uit andere continenten (aardappel, mais, tomaat, paprika). In de zeventiende eeuw waren de tuinen van buitenplaatsen de eerste plaatsen voor nieuwe gewassen; warmoezeniers kweekten ook aardbeien en asperge, soms internationaal bekend (Amager voor Kopenhagen, Guernsey voor Londen).
+
+Van buitenplaats naar beroepstuinbouw: vanaf eind achttiende eeuw sloopten of verkochten bezitters hun buitenplaatsen door zware belastingen; warmoezeniers begonnen voor zichzelf, pachtten in de Franse Tijd tuinen en venten in steden zoals Amsterdam. Rond Beverwijk was al vanaf de zeventiende eeuw tuinbouw op de geestgronden (de ventende Wijkerboertjes).
+
+Tuinbouw in Heemskerk: in tweede helft negentiende eeuw groeiden afzetmogelijkheden (crisis in landbouw, industrie, betere vaar- en spoorwegen). In 1840 slechts twee beroepstuinders bij ongeveer achthonderd inwoners. Daarna snelle toename, akkers werden opgedeeld.
+
+Aardbeien: jarenlang het meest geteelde product (naast peulvruchten, bonen, aardappelen), tweederde van de grond, export naar Duitsland en Engeland voor jam. Rond 1900: Heemskerk 103 ha, Velsen 82, Wijk aan Zee en Duin 73, Heiloo 8, Beverwijk 5. Meest geteeld ras Jucunda (Amazone), in 1875 door kleermaker Jan Beentjes geïntroduceerd; kon vijftien tot twintig jaar produceren.
+
+Aardbeienziekten: bodemparasieten ('kanker') veroorzaakten problemen; remedie eerst diepspitten en wisselbouw. In de jaren twintig nieuwe rassen geïmporteerd, zoals Oberschlezien (Moulin Rouge, 'Molleroezen', naam van veiling Beverwijks Export in de Rode Molen). Proefveldjes, bodemontsmetting, selectie tegen virusziekten; in 1938 Commissie voor Wetenschappelijk Aardbeienonderzoek. Mevr. dr. C.H. Klinkenberg en mevr. ir. H.G. Kronenberg (Wageningen), de 'aardbeienmeiden', leverden een belangrijke bijdrage.
+
+Nieuwe teelten: spinazie, peen, snijbonen; tuinbouw onder glas rond 1925 (pioniers Muyen, Vendel, Welagen, Dokter). Van 1928 tot 1931 Provinciaal Demonstratiebedrijf voor de Glastuinbouw aan de Rijksstraatweg (bedrijfsleider N. Passchier). Begin jaren vijftig veel verrolbare kassen, vier tot vijf gewassen per jaar, later bloementeelt (tulpen, narcissen, irissen, chrysanten, nerinen).
+
+Kennisuitwisseling en ziektebestrijding: op de veiling en bij het 'tuinen' op zondag na de late kerk. Bestrijding eerst door vangen en doodknijpen van rupsen, teerplank tegen aardvlooien, later de rugpulverisator.
+
+Voorlichting: in 1937 Rijkstuinbouwconsulentschap Amsterdam (ir. G.W. van der Helm, A.J. Verkleij, rayonassistenten) met kosteloze voorlichting; ook coöperaties en standsorganisaties.
+
+Tuinbouwonderwijs: na de crisis van 1929 teeltvergunning voor bloembollen, nieuwelingen alleen met diploma van tuinbouwschool. In 1931 geopend: Rooms-Katholieke Middelbare Tuinbouwschool in Beverwijk (Kees Delfsweg/Baanstraat, directeur ir. H.B. Bunnemeijer), weinig belangstelling, werd tuinbouwwinterschool (directeur B.A. Machielse); in de oorlog gesloten omdat NSB-gezinde leraren geweigerd werden. Na de oorlog lagere tuinbouwschool aan de Prinsessenlaan in Beverwijk (Groene Kikkerschool, directeur J.E. van der Pol); in 1967 samengegaan met landbouwwinterschool Egmond, nu Clusiuscollege in Castricum.
+
+Cursussen: in de jaren vijftig tuinbouwwintercursussen in Heemskerk (Sint Jozefschool), vooral voor oudere kwekers die het diploma voor de teeltvergunning nodig hadden. Daarna tuinbouwvakscholen (één dag per week in de winter). In de jaren zestig schakelcursussen (96 lesuren) naar bloementeelt.
+
+Oprichting proeftuin: eind jaren dertig besluit tot centrale proeftuin, initiatief veilingen met de Rijkstuinbouwvoorlichtingsdienst; in 1940 vereniging Proeftuin De Duinstreek van Holland. In 1945 1891 leden uit veilingen (o.a. Beverwijk Kennemerland 664, Beverwijk B.E.T. 333, Rijnsburg 275, Katwijk 236). Contributie naar veilingomzet, gemiddeld f 1,70, plus rijkssubsidie. Ir. G.W. van der Helm directeur; tuinchef met vier vaste medewerkers.
+
+Aanleg en locatie: in 1943 perceel van 1,5 ha in productie aan de Rijksstraatweg (waar nu de Kraaijenhoflaan is), naast zadelmakerij Stubenitsky. Bomen gerooid, terrein geëgaliseerd met lorries op smalspoor (in 1943 tijdens luchtgevechten bood een omgekeerde lorry bescherming), zestien hoeken van 8 are, drainage tegen het natte terrein. Eerste teelt onder dubbele bak: storm kostte dertig ramen. Kantoor eerst boven de zadelmakerij; rond 1950 kantoor en schuur gebouwd, later door brand (waarschijnlijk zelfontbranding) verloren.
+
+Onderzoek: bepaald door vragen uit de praktijk (tuinders, zaadhandelaren tegen vergoeding, andere proefstations). Beoordeling van nieuwigheden zoals bestrijdingsmiddelen, bemesting, zwart plastic tegen onkruid; eigen experimenten zoals vervroeging van spitskool, zomerbietjes en sperciebonen.
+
+Aardbeienonderzoek: in 1945 28 rassen vergeleken; Talisman, Siletz, Senga Sengana beproefd; opbrengst 36 tot 167 kg per are. Ziektevrij NAK-gekeurd plantmateriaal, vermeerderd door firma Henselmans in Obdam. Vruchtrot bestreden door spuiten. Eenjarige teelt en wisselbouw gaven minder ziekten. Eind jaren vijftig nam de aardbeienteelt af (ziekten, overstap naar bloemen, verdwijnende tuingrond): in de proeftuin 1950 drie van zestien percelen aardbeien, 1960 twee.
+
+Ander onderzoek: rassen bij bloemkool, prei, spinazie, sla (met proefstation Alkmaar), chrysanten, komkommer. Grondontsmetting tegen bodemaaltjes en bodemmoeheid; afrikaantjes tegen aaltjes. Sinds 1949 vergelijking organische mest: stalmest het best, 1000 kg per 100 m2 voldoende. In 1958 verrolbare kas van 800 m2 met onderzoek naar kosten en opbrengsten; eternietbuizen mislukten. Lichtmetingen: vervuild glas liet soms 20% minder licht door; gasuitstoot van de industrie schaadde gladiolen (onderzoek 1956-1957, kalkbespuiting beperkte schade; later voortgezet op de proeftuin van Hoogovens aan de Strengweg). In 1951 landelijk verdampingsonderzoek.
+
+Bezoek en dienstverlening: veel excursies van scholen en studieclubs; in 1960 ongeveer 750 bezoekers (o.a. 72 uit Frankrijk), 350 verzoeken om advies, 319 watermonsters onderzocht, op 31 bedrijven waterpassing. Tuinbouwvakscholen gebruikten de tuin voor praktijklessen en examens. Jaarverslag naar elk lid, lezingen op veilingen, artikelen in vakliteratuur.
+
+Sluiting: door uitbreiding van dorpen en industrie nam het aantal tuinderijen af; in 1960 nog 60% van de oorspronkelijke leden, dus minder contributie en rijkssubsidie; in 1964 moest de proeftuin ophouden. Landelijke proefstations zijn nu van belang (Lelystad, Naaldwijk, Aalsmeer, Lisse); grotere mobiliteit droeg waarschijnlijk bij aan de opheffing; ook zaadhandel en demonstratietuinen (Summer Garden Enkhuizen). Nog steeds spreken kwekers hun leedwezen uit over de sluiting.
