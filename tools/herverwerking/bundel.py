@@ -37,6 +37,9 @@ def kaal(s):
 def lees(pad):
     return pad.read_text().strip() if pad.exists() else ""
 
+# Stukken die na bekijken toch goed zijn (bijvoorbeeld zwaar verminkte OCR, waar het model de woorden
+# terecht heeft hersteld en ze dus niet letterlijk in de tekst staan): één mapnaam per regel.
+toegestaan = set(lees(werk / "toegestaan.txt").split())
 index = json.loads((werk / "index.json").read_text())
 goed, afgekeurd, totaal = [], [], {"tekens": 0, "samenvatting": 0, "sleutelwoorden": 0, "niet_gevonden": 0}
 for stuk in index:
@@ -63,6 +66,8 @@ for stuk in index:
         geteld.append([w, n])
     nul = [w for w, n in geteld if n == 0]
     if woorden and len(nul) > max(3, 0.25 * len(woorden)): redenen.append(f"{len(nul)} van {len(woorden)} sleutelwoorden staan niet in de tekst")
+    if redenen and stuk["name"] in toegestaan and not any(r.startswith("geen") for r in redenen):
+        redenen = []
     if redenen:
         afgekeurd.append({"name": stuk["name"], "redenen": redenen})
         continue
