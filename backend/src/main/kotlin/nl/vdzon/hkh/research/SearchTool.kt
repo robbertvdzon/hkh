@@ -22,7 +22,15 @@ class ToolSearchReply(val text: String, val searchNumber: Int, val found: Search
  * De zoekacties komen via HTTP binnen terwijl de pijplijn op het model wacht, vandaar de
  * synchronisatie.
  */
-class SearchToolSession(val maxSearches: Int = DEFAULT_MAX_SEARCHES) {
+class SearchToolSession(
+    val maxSearches: Int = DEFAULT_MAX_SEARCHES,
+    /**
+     * De vraag van de bezoeker. Het model verwoordt zijn zoekdoel elke keer anders ("bouwgeschiedenis
+     * van de kerk" voor "sinds wanneer staat de kerk er"); de vraag zelf telt daarom altijd mee bij de
+     * keuze van fragmenten en alinea's.
+     */
+    val question: String = "",
+) {
     private val numbers = LinkedHashMap<ResearchRef, Int>()
     private val cards = LinkedHashMap<ResearchRef, CandidateCard>()
     private val termReports = mutableListOf<TermReport>()
@@ -83,8 +91,8 @@ class ArchiveSearchTool(private val search: KeywordSearchService, private val do
         val texts = documents.load(registered.take(RANKED).map { it.second }.filter { it.hasText }.map { it.ref }).associateBy { it.ref }
         // Binnen de gevonden stukken gaan de stukken voor die het best bij het zoekdoel passen: een artikel
         // waarin "in 1891 gebouwd" staat vóór een concertrecensie die alleen de naam van de kerk noemt.
-        val focus = QuickSources.focusWords(request.goal, terms)
-        val wantsYear = QuickSources.asksWhen(request.goal)
+        val focus = QuickSources.focusWords(request.goal + " " + session.question, terms)
+        val wantsYear = QuickSources.asksWhen(request.goal) || QuickSources.asksWhen(session.question)
         val ranked = registered.take(RANKED).mapIndexed { index, entry -> Triple(entry, QuickSources.relevance(entry.second, texts[entry.second.ref], found.terms, focus, wantsYear), index) }
             .sortedWith(compareByDescending<Triple<Pair<Int, CandidateCard>, Int, Int>> { it.second }.thenBy { it.third })
             .map { it.first }

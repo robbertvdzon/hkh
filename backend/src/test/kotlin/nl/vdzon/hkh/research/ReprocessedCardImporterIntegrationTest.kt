@@ -106,6 +106,17 @@ class ReprocessedCardImporterIntegrationTest(
         assertEquals(listOf("Heemskerk, scholen in de nieuwe wijk."), QuickSources.digestParagraphs(digest, listOf("Laurentiuskerk"), emptyList(), false, 150, fill = true))
     }
 
+    @Test
+    fun `a digest paragraph about the term goes before an earlier one that only mentions it`() {
+        val route = "Herkomst: Routeboekje.\n\nOpzet: wandeling langs het Huldtoneel, kasteel Marquette, het raadhuis, de St. Laurentiuskerk en de oude toren.\n\n" +
+            "Slot Assumburg: adellijk verblijf.\n\nSt. Laurentiuskerk: gebouwd naar ontwerp van J.H. Tonnaer, ter vervanging van een waterstaatskerk."
+        // Ook als het zoekdoel niet naar een jaartal vraagt en er maar ruimte is voor één alinea.
+        assertEquals(
+            listOf("St. Laurentiuskerk: gebouwd naar ontwerp van J.H. Tonnaer, ter vervanging van een waterstaatskerk."),
+            QuickSources.digestParagraphs(route, listOf("Laurentiuskerk", "St. Laurentiuskerk"), listOf("bouwgeschiedenis"), false, 150, fill = false),
+        )
+    }
+
     companion object {
         @Container
         @ServiceConnection

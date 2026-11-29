@@ -22,6 +22,9 @@ object QuickSources {
     /** Bij een stuk dat in zijn titel over het onderwerp gaat mag er meer van de verkorte samenvatting mee. */
     const val SUBJECT_DIGEST_CHARS = 4_000
     const val COMPACT_SUBJECT_DIGEST_CHARS = 2_000
+    /** Zoveel tekens aan het begin van een alinea gelden als haar onderwerp; een zoekterm daarin telt als twee treffers extra. */
+    private const val SUBJECT_LABEL_CHARS = 80
+    private const val SUBJECT_BONUS = 6
 
     /** Of de verkorte samenvatting van een herverwerkt stuk meegaat naast de fragmenten uit de tekst (uit te zetten voor een vergelijking). */
     enum class DigestUse { OFF, WITH_FRAGMENTS }
@@ -36,7 +39,14 @@ object QuickSources {
         val paragraphs = digest.split(Regex("\\n\\s*\\n")).map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() && !it.startsWith("Herkomst:") }
         if (paragraphs.isEmpty()) return emptyList()
         if (paragraphs.sumOf { it.length } <= maxChars && (fill || paragraphs.any { Passages.score(it, terms, emptyList(), false) > 0 })) return paragraphs
-        val scored = paragraphs.mapIndexed { index, text -> Triple(index, text, Passages.score(text, terms, focus, wantsYear) to Passages.score(text, terms, emptyList(), false)) }
+        // Elke alinea begint met haar onderwerp ("St. Laurentiuskerk: gebouwd 1890-1891 ..."). Een alinea die over
+        // de zoekterm gaat telt zwaarder dan een die de term alleen noemt, zoals een opsomming van wandelpunten.
+        val subjects = terms.map { it.trim().lowercase() }.filter { it.length >= 4 }
+        val scored = paragraphs.mapIndexed { index, text ->
+            val subject = text.substringBefore(':', "").take(SUBJECT_LABEL_CHARS).lowercase()
+            val aboutTerm = subject.isNotEmpty() && subjects.any { subject.contains(it) }
+            Triple(index, text, Passages.score(text, terms, focus, wantsYear) + (if (aboutTerm) SUBJECT_BONUS else 0) to Passages.score(text, terms, emptyList(), false))
+        }
         val order = scored.filter { it.third.second > 0 }.sortedWith(compareByDescending<Triple<Int, String, Pair<Int, Int>>> { it.third.first }.thenBy { it.first }) +
             (if (fill) scored.filter { it.third.second == 0 } else emptyList())
         val chosen = sortedMapOf<Int, String>()

@@ -519,7 +519,7 @@ class AiSearchService(
                 if (isShortAnswer(expands)) pipeline.article(input, selection, previous, listener) else pipeline.expand(input, selection, previous, listener)
             } else if (input.shortFirst && modelSettings.modelSearches() && searchTool != null && !turn.controlToken.isNullOrBlank()) {
                 // Het model zoekt zelf: de zoekfunctie staat open zolang deze modelaanroep loopt.
-                val session = SearchToolSession()
+                val session = SearchToolSession(question = input.question)
                 activeTools[turn.id] = ActiveTool(session, listener)
                 try {
                     pipeline.researchWithTool(input, session, "${publicOrigin.trimEnd('/')}/api/ai-search/research/${turn.id}/${turn.controlToken}/search", listener)
