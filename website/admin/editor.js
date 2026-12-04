@@ -198,6 +198,7 @@ async function openSection(s) {
       );
       list.append(line);
     }
+    if (!list.childElementCount) list.append(el("p", filter.value ? "Geen titels gevonden. Probeer een ander zoekwoord." : "Hier staan nog geen items."));
   }
   filter.oninput = show;
   show();
@@ -300,6 +301,7 @@ function edit(s, row) {
       title.focus();
       throw Error("Vul eerst een titel in.");
     }
+    statusLine.textContent = publish ? "De website wordt gepubliceerd…" : "Uw wijziging wordt opgeslagen…";
     const slug =
       p.slug ||
       title.value
@@ -430,7 +432,8 @@ async function photos(row) {
   file.accept = "image/*";
   screen.append(label);
   screen.append(
-    action("Selectie publiceren", async () => {
+    action("Wijzigingen publiceren", async () => {
+      statusLine.textContent = "Uw homepage wordt gepubliceerd…";
       for (const f of file.files)
         selected.push(await fileUpload(f, "homepage"));
       await api("/api/redactie/items/homepage", {
@@ -444,7 +447,7 @@ async function photos(row) {
         publish: true,
       });
       await openSection("homepage");
-      statusLine.textContent = "De fotoselectie is gepubliceerd.";
+      statusLine.textContent = "De homepage is gepubliceerd.";
     }),
   );
 }
@@ -460,14 +463,14 @@ async function inbox(s) {
       el(
         "p",
         [
-          row.slug,
+          row.title || row.slug,
           row.status,
           d.email,
           d.school,
           d.address,
           d.postcode,
           d.city,
-          d.count && d.count + " personen",
+          d.count && d.count + (d.count === 1 ? " persoon" : " personen"),
         ]
           .filter(Boolean)
           .join(" · "),
@@ -495,6 +498,7 @@ async function inbox(s) {
               status: next,
             });
             await inbox(s);
+            statusLine.textContent = "De status is bijgewerkt.";
           },
           "secondary",
         ),

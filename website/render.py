@@ -2,6 +2,7 @@ import json
 import re
 import shutil
 from datetime import datetime
+from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
@@ -59,6 +60,8 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
     media = read("media") if (ROOT / "content/media.json").exists() else {}
+    assets = {p.name: "/assets/" + p.name + "?v=" + sha256(p.read_bytes()).hexdigest()[:12]
+              for p in (ROOT / "assets").iterdir() if p.suffix in (".js", ".css")}
     internal = {p["slug"]: href(p) for p in pages}
 
     def local(value):
@@ -103,6 +106,7 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             env.get_template(template + ".html").render(
                 settings=settings,
                 sections=SECTIONS,
+                assets=assets,
                 today=now,
                 href=href,
                 local=local,
@@ -136,8 +140,6 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
     ]:
         groups = sorted({p.get(key) for p in by[section] if p.get(key)})
         for label in groups:
-            from hashlib import sha256
-
             path = section + "/" + key + "-" + sha256(label.encode()).hexdigest()[:10]
             write(
                 path,
@@ -150,8 +152,6 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
     for section, items in by.items():
         categories = []
         if section in ("geheugen", "ontdek"):
-            from hashlib import sha256
-
             for key in ("category", "area") if section == "geheugen" else ("category",):
                 categories.extend(
                     (

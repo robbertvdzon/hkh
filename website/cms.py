@@ -368,7 +368,11 @@ def submissions(section):
         require(c, section)
         return jsonify(
             c.execute(
-                "select id,kind,slug,details,status,created_at from web_submission where section=%s order by id desc",
+                """select s.id,s.kind,s.slug,s.details,s.status,s.created_at,
+                          coalesce(p.published->>'title',p.draft->>'title') as title
+                   from web_submission s left join web_page p on p.slug=s.slug
+                       and p.section=case s.kind when 'inschrijving' then 'agenda' else s.kind end
+                   where s.section=%s order by s.id desc""",
                 (section,),
             ).fetchall()
         )
@@ -472,7 +476,7 @@ def submit():
         ).fetchone()
         if old:
             return confirmation(
-                old["status"], receipt if old["kind"] == "inschrijving" else None
+                old["status"], receipt if old["kind"] == "inschrijving" else None, old["kind"]
             )
         slug = clean(data.get("slug", ""), 180)
         details = {
@@ -539,16 +543,16 @@ def submit():
                 key,
             ),
         )
-        return confirmation(status, cancel)
+        return confirmation(status, cancel, kind)
 
 
-def confirmation(status, cancel):
+def confirmation(status, cancel, kind):
     return jsonify(
         message={
             "ingeschreven": "Uw inschrijving is opgeslagen.",
             "wachtlijst": "U staat op de wachtlijst.",
             "afgemeld": "Deze inschrijving is afgemeld.",
-        }.get(status, "Uw aanvraag is ontvangen."),
+        }.get(status, {"contact": "Uw bericht is ontvangen.", "lid-worden": "Uw aanmelding is ontvangen door de ledenadministratie.", "educatie": "Uw aanvraag is ontvangen door de werkgroep Educatie."}.get(kind, "Uw aanvraag is ontvangen.")),
         cancel=cancel,
     )
 

@@ -4,12 +4,13 @@
 <a href="/archief/" id="ai-mode">Vraag het archief</a>
 <a href="/archief/?zoeken=handmatig" id="manual-mode">Handmatig zoeken</a>
 </div>
+<noscript><p>Schakel JavaScript in om het archief te doorzoeken.</p></noscript>
 <section id="research">
 <h1>Vraag het archief</h1>
 <p>Wat wilt u weten over de geschiedenis van Heemskerk? De AI doorzoekt de collectie en schrijft een antwoord met bronnen. Dit kan enkele minuten duren.</p>
 <form id="ask" class="sheet"><label for="question">Uw archiefvraag</label>
-<input id="question" name="question" required minlength="3" maxlength="1000" placeholder="Wat is er bekend over de Kerklaan?">
-<button>Vraag stellen</button></form>
+<input id="question" required minlength="3" maxlength="1000" placeholder="Wat is er bekend over de Kerklaan?">
+<button disabled>Vraag stellen</button></form>
 <details id="history"><summary>Mijn archiefvragen</summary><div id="account"></div><div id="sessions"></div></details>
 </section>
 <section id="manual" hidden><h1>Handmatig zoeken</h1>
@@ -32,4 +33,4 @@
 <ol class="steps"></ol><div class="preview"></div>
 <p class="research-help">U kunt deze pagina sluiten. Bij ‘Mijn archiefvragen’ kunt u het onderzoek weer openen.</p>
 </section></template></div>
-<script src="/assets/archive.js" defer></script>{% endblock %}
+<script src="{{ assets['archive.js'] }}" defer></script>{% endblock %}

@@ -4,4 +4,4 @@
 {% if kind=='inschrijving' %}<label>Aantal personen<input type="number" min="1" max="10" value="1" name="count" required></label>{% endif %}
 {% if kind=='educatie' %}<label>School en groep<input required name="school" maxlength="200"></label>{% endif %}
 <label>{{ 'Uw bericht' if kind=='contact' else 'Toelichting (optioneel)' }}<textarea name="message" rows="4" maxlength="3000" {{ 'required' if kind=='contact' }}></textarea></label>{% endif %}
-<button>{{ 'Aanmelding annuleren' if kind=='afmelden' else 'Versturen' }}</button><output aria-live="polite"></output></form><script src="/assets/forms.js" defer></script>
+<button>{{ 'Aanmelding annuleren' if kind=='afmelden' else 'Versturen' }}</button><output aria-live="polite"></output></form><script src="{{ assets['forms.js'] }}" defer></script>

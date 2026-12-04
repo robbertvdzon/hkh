@@ -207,7 +207,7 @@ async function follow(session, sequence) {
 
 questionForm.onsubmit = async event => {
   event.preventDefault();
-  const field = questionForm.elements.question;
+  const field = document.querySelector("#question");
   const question = field.value.trim();
   if (question.length < 3) {
     field.setCustomValidity("Schrijf een vraag van ten minste drie tekens.");
@@ -231,7 +231,8 @@ questionForm.onsubmit = async event => {
     button.disabled = false;
   }
 };
-questionForm.elements.question.oninput = event => event.target.setCustomValidity("");
+questionForm.querySelector("button").disabled = false;
+document.querySelector("#question").oninput = event => event.target.setCustomValidity("");
 archive.onsubmit = async event => {
   event.preventDefault();
   if (archive.elements.from.value && archive.elements.to.value && +archive.elements.from.value > +archive.elements.to.value) {
