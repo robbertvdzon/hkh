@@ -513,3 +513,6 @@ label.field {
   object-fit: cover;
   border-radius: 3px;
 }
+.reading a {
+  overflow-wrap: anywhere;
+}
