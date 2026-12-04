@@ -8,6 +8,7 @@ spec:
       containers:
       - name: backend
         env:
+        - {name: HKH_PUBLIC_ORIGIN, value: "https://hkh-acceptance.vdzonsoftware.nl"}
         - {name: HKH_PREVIEW_ENABLED, value: "false"}
         - {name: HKH_PREVIEW_MARKER, value: ""}
         - {name: HKH_AI_SEARCH_FIXTURE_ENABLED, value: "false"}

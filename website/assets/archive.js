@@ -92,6 +92,9 @@ document.querySelector(manualMode ? "#manual-mode" : "#ai-mode").setAttribute("a
 function showPreview(preview, box) {
   if (!preview || box.childElementCount) return;
   box.append(element("h3", "Eerste treffers"), element("p", preview.total + " archiefstukken gevonden. De AI beoordeelt nu welke bij uw vraag passen."));
+  const collections = {beeldbank: "Beeldbank", archief: "Documenten", artikelen: "Artikelen", library: "Bibliotheek", bidprent: "Bidprentjes", objecten: "Objecten", transcripties: "Transcripties"};
+  const counts = Object.entries(preview.perCollection || {}).map(([key, n]) => (collections[key] || key) + " (" + n + ")");
+  if (counts.length) box.append(element("p", counts.join(" · ")));
   if (preview.terms?.length) box.append(element("small", "Gezocht op " + preview.terms.join(", ")));
   const list = element("ul");
   for (const hit of preview.hits) {
@@ -117,6 +120,7 @@ async function follow(session, sequence) {
   results.replaceChildren(document.querySelector("#investigation").content.cloneNode(true));
   results.querySelector(".asked").textContent = session.turns.at(-1).question;
   results.focus();
+  results.scrollIntoView({block: "start"});
   const phase = results.querySelector(".phase");
   const progress = results.querySelector("progress");
   const steps = results.querySelector(".steps");
@@ -154,6 +158,8 @@ async function follow(session, sequence) {
       }
       const pdf = element("button", "Download antwoord als PDF");
       pdf.onclick = async () => {
+        pdf.disabled = true;
+        pdf.textContent = "PDF wordt gemaakt…";
         try {
           const token = sessionStorage.getItem("archief-account");
           const r = await fetch(
@@ -174,9 +180,28 @@ async function follow(session, sequence) {
           setTimeout(() => URL.revokeObjectURL(url), 60000);
         } catch {
           results.append(element("p", "Downloaden is niet gelukt."));
+        } finally {
+          pdf.disabled = false;
+          pdf.textContent = "Download antwoord als PDF";
         }
       };
       results.append(content, pdf);
+      if (turn.moreAvailable) {
+        const expand = element("button", "Volledig antwoord uitwerken");
+        expand.className = "secondary";
+        if (turn.moreSummary) results.append(element("p", turn.moreSummary));
+        results.append(expand);
+        expand.onclick = async () => {
+          expand.disabled = true;
+          try {
+            const updated = await request(path + "/turns/" + encodeURIComponent(turn.id) + "/expand", { method: "POST" });
+            if (sequence === following) await follow(updated, ++following);
+          } catch (error) {
+            results.append(element("p", error.message));
+            expand.disabled = false;
+          }
+        };
+      }
       return;
     }
     if (["CANCELLED", "FAILED", "SUCCEEDED"].includes(turn.status)) {
