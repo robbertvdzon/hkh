@@ -590,3 +590,6 @@ body:has(.archive-page) { background: #f8f5ed; }
 .staff-research article { padding: 1rem 0; border-top: 1px solid #c9cfc5; }
 .staff-research article a { font-size: 1.18rem; font-weight: bold; }
 .staff-research blockquote { margin: .8rem 0; padding-left: 1rem; border-left: 3px solid #b5c5b7; white-space: pre-line; }
+
+.staff-research section > h2 { font-size: clamp(1.55rem, 3vw, 2rem); margin: 1.25rem 0; }
+.staff-research section > h3 { margin-top: 1.5rem; }

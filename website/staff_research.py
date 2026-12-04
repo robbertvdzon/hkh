@@ -171,8 +171,8 @@ SCHEMA = object_schema(
 def batch(c, job):
     rows = c.execute(
         """select nr,title,body,last_part,collection,ident from web_research_text
-        where job=%s and nr>%s order by nr limit 60""",
-        (job["id"], job["cursor_no"]),
+        where job=%s and nr>%s order by nr limit %s""",
+        (job["id"], job["cursor_no"], job["batch_limit"]),
     ).fetchall()
     picked, size = [], 0
     for row in rows:
@@ -279,12 +279,18 @@ def finish_round(c, job):
             "update web_research set state='done',message=%s where id=%s",
             (message, job["id"]),
         )
+        # Completed studies retain the sources cited in their findings.
+        c.execute(
+            """delete from web_research_text t where t.job=%s and not exists
+            (select 1 from web_research_hit h where h.job=t.job and h.nr=t.nr)""",
+            (job["id"],),
+        )
 
 
 def next_job(c):
     # This dedicated worker connection holds a session-level lock across requests/commits.
     return c.execute("""select * from web_research where state in ('active','stopping')
-        order by (state='stopping') desc,created limit 1""").fetchone()
+        order by (state='stopping') desc,(runtime_id is not null) desc,last_batch_at,created limit 1""").fetchone()
 
 
 def tick(c, job):
@@ -303,7 +309,7 @@ def tick(c, job):
                 if error.response.status_code not in (404, 409):
                     raise
         c.execute(
-            "update web_research set state='stopped',runtime_id=null,attempt=attempt+1 where id=%s",
+            "update web_research set state='stopped',message='',runtime_id=null,attempt=attempt+1 where id=%s",
             (job_id,),
         )
     elif not rows:
@@ -314,11 +320,20 @@ def tick(c, job):
             finish_round(c, job)
     elif not rid:
         rid = str(uuid.UUID(runtime("POST", "", json=payload(job, rows))["id"]))
-        c.execute("update web_research set runtime_id=%s where id=%s", (rid, job_id))
+        c.execute(
+            "update web_research set runtime_id=%s,message=%s where id=%s",
+            (rid, "De volgende groep teksten staat klaar bij de AI-dienst.", job_id),
+        )
     else:
         status = runtime("GET", f"/{rid}")["status"]
         if status in ("FAILED", "CANCELLED"):
             raise ValueError("unsuccessful runtime job")
+        if status == "RUNNING":
+            message = f"De AI leest nu een groep van {len(rows)} tekstfragmenten."
+            if job["message"] != message:
+                c.execute(
+                    "update web_research set message=%s where id=%s", (message, job_id)
+                )
         if status == "SUCCEEDED":
             hits = validate(runtime("GET", f"/{rid}/result")["result"], rows)
             current = c.execute(
@@ -347,7 +362,7 @@ def tick(c, job):
                         )
                 c.execute(
                     """update web_research set cursor_no=%s,reviewed=reviewed+%s,
-                    runtime_id=null,attempt=0,message='' where id=%s""",
+                    runtime_id=null,attempt=0,message='',last_batch_at=now(),batch_limit=least(60,batch_limit+5) where id=%s""",
                     (rows[-1]["nr"], sum(r["last_part"] for r in rows), job_id),
                 )
     c.commit()
@@ -373,7 +388,7 @@ def record_error(c, job, error):
     invalid_output = (
         isinstance(error, (KeyError, ValueError, TypeError)) and job["runtime_id"]
     )
-    retry = bool(invalid_output and job["attempt"] == 0)
+    retry = bool(invalid_output and job["batch_limit"] > 4)
     message = (
         "De AI controleert deze groep teksten opnieuw."
         if retry
@@ -381,8 +396,13 @@ def record_error(c, job, error):
     )
     c.execute(
         """update web_research set state=case when state='stopping' then 'stopped' else %s end,
-        runtime_id=null, attempt=attempt+1, message=%s where id=%s""",
-        ("active" if retry else "paused", message, job["id"]),
+        runtime_id=null, attempt=attempt+1, batch_limit=%s, last_batch_at=now(), message=%s where id=%s""",
+        (
+            "active" if retry else "paused",
+            max(4, job["batch_limit"] // 2) if retry else job["batch_limit"],
+            message,
+            job["id"],
+        ),
     )
     c.commit()
 

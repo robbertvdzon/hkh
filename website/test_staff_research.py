@@ -6,11 +6,10 @@ import uuid
 from contextlib import contextmanager
 from unittest.mock import patch
 
-from flask import Flask, abort
-from psycopg import sql
-
 import cms
 import staff_research as research
+from flask import Flask, abort
+from psycopg import sql
 
 
 class StaffResearch(unittest.TestCase):
@@ -138,6 +137,27 @@ class StaffResearch(unittest.TestCase):
                 self.assertEqual(final["findings"][0]["ident"], "1")
                 self.assertIn("Lindenweg", final["round_leads"])
                 self.assertIn("Lindenweg", captured[-1]["input"]["instruction"])
+
+    def test_employee_access(self):
+        with self.db() as c, cms.app.test_request_context():
+            c.execute(
+                "insert into web_permission values('researcher@example.invalid', array['onderzoek'])"
+            )
+            for email, roles, allowed in [
+                ("researcher@example.invalid", [], True),
+                ("beheer@example.invalid", ["ADMIN"], True),
+                ("bezoeker@example.invalid", [], False),
+            ]:
+                with patch.object(
+                    cms, "identity", return_value={"email": email, "roles": roles}
+                ):
+                    if allowed:
+                        self.assertEqual(cms.staff_email(c), email)
+                    else:
+                        from werkzeug.exceptions import Forbidden
+
+                        with self.assertRaises(Forbidden):
+                            cms.staff_email(c)
 
     def test_incomplete_or_unsubstantiated_result(self):
         rows = [{"nr": 1, "body": "Een echte tekst."}]

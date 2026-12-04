@@ -443,12 +443,14 @@ def public_cors(response):
     response.headers["Cache-Control"] = "no-store"
     origin = request.headers.get("Origin")
     allowed = os.environ.get("HKH_PUBLIC_WEB_ORIGINS", "").split(",")
-    if request.path == "/api/redactie/formulieren" and origin and origin in allowed:
+    public_form = request.path == "/api/redactie/formulieren"
+    research_api = request.path == staff_research.ROOT or request.path.startswith(staff_research.ROOT + "/")
+    if (public_form or research_api) and origin and origin in allowed:
         response.headers.update(
             {
                 "Access-Control-Allow-Origin": origin,
-                "Access-Control-Allow-Methods": "POST, OPTIONS",
-                "Access-Control-Allow-Headers": "Content-Type",
+                "Access-Control-Allow-Methods": "GET, POST, OPTIONS" if research_api else "POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type, Authorization" if research_api else "Content-Type",
             }
         )
         response.vary.add("Origin")

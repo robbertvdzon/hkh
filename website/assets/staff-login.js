@@ -22,8 +22,22 @@
       throw Error(result.error || "Het archief is tijdelijk niet bereikbaar.");
     return result;
   }
-  if (sessionStorage.getItem(key)) {
+  const logout = document.querySelector("#staff-logout");
+  logout.onclick = async () => {
+    logout.disabled = true;
+    try {
+      await api("/api/auth/logout", {});
+    } finally {
+      sessionStorage.removeItem(key);
+      location.reload();
+    }
+  };
+  async function showResearch() {
+    logout.hidden = false;
     await mountStaffResearch(panel, api, location.origin);
+  }
+  if (sessionStorage.getItem(key)) {
+    await showResearch();
     return;
   }
   const login = document.createElement("div");
@@ -43,7 +57,7 @@
         try {
           const user = await api("/api/auth/google", { idToken: credential });
           sessionStorage.setItem(key, user.token);
-          await mountStaffResearch(panel, api, location.origin);
+          await showResearch();
         } catch (error) {
           login.textContent = error.message;
         }

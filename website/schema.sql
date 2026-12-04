@@ -41,3 +41,6 @@ CREATE TABLE IF NOT EXISTS web_research_lead (
  job uuid NOT NULL REFERENCES web_research ON DELETE CASCADE,
  lead text NOT NULL, round_no integer NOT NULL, PRIMARY KEY(job,lead)
 );
+
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS last_batch_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS batch_limit integer NOT NULL DEFAULT 60;
