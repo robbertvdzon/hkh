@@ -516,3 +516,9 @@ label.field {
 .reading a {
   overflow-wrap: anywhere;
 }
+.reading h1,
+.reading h2,
+.card h3 {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
