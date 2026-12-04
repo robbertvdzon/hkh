@@ -9,10 +9,10 @@ resources:
 images:
 - name: hkh-html-web
   newName: ghcr.io/robbertvdzon/hkh-frontend
-  newTag: html-96836d8e71aa83e326ee95ae77eb32b5a9fbb332
+  newTag: html-5229ef2d6be337534eeffd7bc41fa3b358baa559
 - name: hkh-html-cms
   newName: ghcr.io/robbertvdzon/hkh-backend
-  newTag: html-96836d8e71aa83e326ee95ae77eb32b5a9fbb332
+  newTag: html-5229ef2d6be337534eeffd7bc41fa3b358baa559
 patches:
 - target: {kind: Route, name: frontend}
   patch: |-
