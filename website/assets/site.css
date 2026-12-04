@@ -572,3 +572,13 @@ body:has(.archive-page) { background: #f8f5ed; }
   hyphens: auto;
   overflow-wrap: anywhere;
 }
+
+.home-intro { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: clamp(24px, 5vw, 72px); }
+.home-intro .ask-card { margin: 0; background: white; border: 1px solid var(--line); border-radius: 12px; }
+.home-intro .ask-card label { font: 500 1.55rem/1.2 Baskerville, Georgia, serif; }
+.home-intro .ask-card button { width: 100%; }
+.home-intro .ask-card a { display: inline-block; margin-top: .75rem; }
+.home-intro output:empty { display: none; }
+@media (max-width: 720px) {
+  .home-intro { grid-template-columns: 1fr; gap: 20px; }
+}

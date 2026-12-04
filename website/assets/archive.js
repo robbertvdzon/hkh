@@ -26,25 +26,6 @@ function mediaUrl(value) {
   }
   return apiUrl(value);
 }
-async function request(path, options) {
-  const token = sessionStorage.getItem("archief-account");
-  const headers = { ...options?.headers };
-  if (token) headers.Authorization = "Bearer " + token;
-  const r = await fetch(apiUrl(path), {
-    credentials: "include",
-    ...options,
-    headers,
-  }).catch(() => {
-    throw Error(
-      "Het archief is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
-    );
-  });
-  if (!r.ok)
-    throw Error(
-      "Het archief is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
-    );
-  return await r.json();
-}
 async function search(query, page = 0) {
   const sequence = ++following;
   results.textContent = "De collectie wordt doorzocht…";
@@ -346,11 +327,7 @@ questionForm.onsubmit = async (event) => {
   button.disabled = true;
   results.textContent = "Uw onderzoek wordt gestart…";
   try {
-    const session = await request("/api/ai-search/sessions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
-    });
+    const session = await startArchiveQuestion(question);
     if (historyPanel.open) listSessions();
     await follow(session, sequence);
   } catch (error) {
@@ -634,3 +611,16 @@ document.querySelector("#add-filter").onclick = () => {
     paintFilters();
   }
 };
+
+async function resumeHomepageQuestion() {
+  const match = /^#onderzoek=([a-f0-9-]{36})$/i.exec(location.hash);
+  if (!match) return;
+  const sequence = ++following;
+  results.textContent = "Uw onderzoek wordt geopend…";
+  try {
+    await follow(await request("/api/ai-search/sessions/" + match[1]), sequence);
+  } catch (error) {
+    if (sequence === following) results.textContent = error.message;
+  }
+}
+resumeHomepageQuestion();
