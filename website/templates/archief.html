@@ -1,12 +1,35 @@
 {% extends 'base.html' %}{% block main %}
-<div class="reading band"><h1>Archief</h1>
-<form id="archive" class="sheet"><label>Wat wilt u weten over Heemskerk?<input name="q" maxlength="1000" placeholder="Een straat, naam of onderwerp"></label>
+<div class="reading band archive-page">
+<div class="archive-modes" aria-label="Zoekwijze">
+<a href="/archief/" id="ai-mode">Vraag het archief</a>
+<a href="/archief/?zoeken=handmatig" id="manual-mode">Handmatig zoeken</a>
+</div>
+<section id="research">
+<h1>Vraag het archief</h1>
+<p>Wat wilt u weten over de geschiedenis van Heemskerk? De AI doorzoekt de collectie en schrijft een antwoord met bronnen. Dit kan enkele minuten duren.</p>
+<form id="ask" class="sheet"><label for="question">Uw archiefvraag</label>
+<input id="question" name="question" required minlength="3" maxlength="1000" placeholder="Wat is er bekend over de Kerklaan?">
+<button>Vraag stellen</button></form>
+<details id="history"><summary>Mijn archiefvragen</summary><div id="account"></div><div id="sessions"></div></details>
+</section>
+<section id="manual" hidden><h1>Handmatig zoeken</h1>
+<form id="archive" class="sheet"><label>Zoekwoord<input name="q" maxlength="1000" placeholder="Een straat, naam of onderwerp"></label>
 <details><summary>Uitgebreid zoeken</summary>
 <label>Collectie<select name="collection"><option value="">Alle collecties</option>{% for key,name in [('archief','Krantenknipsels en documenten'),('beeldbank','Beeldbank'),('library','Bibliotheek'),('bidprent','Bidprentjes'),('artikelen','Heemskring-artikelen'),('objecten','Objecten'),('transcripties','Transcripties')] %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
 <div id="facet-controls" hidden><label>Filter op<select id="facet-key"></select></label><label>Zoek een filterwaarde<input id="facet-query" placeholder="Typ om te zoeken" autocomplete="off"></label><label>Filterwaarde<select id="facet-value"></select></label><button type="button" class="secondary" id="add-filter">Filter toepassen</button></div><div id="filters"></div>
 <div class="toolbar"><label>Vanaf jaar<input name="from" type="number" min="1" max="2100"></label><label>Tot en met jaar<input name="to" type="number" min="1" max="2100"></label></div>
 <label>Zoekwijze<select name="mode"><option value="web">Gewoon zoeken</option><option value="and">Alle woorden</option><option value="or">Een van de woorden</option><option value="phrase">Exact deze tekst</option></select></label>
 <label>Sorteren op<select name="sort"><option value="relevance">Relevantie</option><option value="title">Titel</option><option value="newest">Nieuwste eerst</option><option value="oldest">Oudste eerst</option><option value="number">Inventarisnummer</option></select></label>
-</details><div class="toolbar"><button value="search">Zoek in de collectie</button><button class="secondary" value="ai">Vraag het archief met AI</button></div></form>
-<details id="history"><summary>Mijn archiefvragen</summary><div id="account"></div><div id="sessions"></div></details><div id="results" aria-live="polite"></div></div>
+</details><button>Zoek in de collectie</button></form></section>
+<div id="results" tabindex="-1"></div>
+<template id="investigation">
+<h2>Archiefonderzoek</h2><p class="asked"></p>
+<p class="ai-note">Dit antwoord wordt met AI samengesteld. Controleer belangrijke gegevens in de oorspronkelijke bronnen.</p>
+<section class="research-card">
+<strong class="phase" role="status"></strong>
+<progress max="100" aria-label="Voortgang van het onderzoek"></progress>
+<div class="research-actions"><span class="elapsed"></span><button class="secondary stop">Stoppen</button></div>
+<ol class="steps"></ol><div class="preview"></div>
+<p class="research-help">U kunt deze pagina sluiten. Bij ‘Mijn archiefvragen’ kunt u het onderzoek weer openen.</p>
+</section></template></div>
 <script src="/assets/archive.js" defer></script>{% endblock %}

@@ -7,6 +7,7 @@ form.addEventListener("submit", async (event) => {
   const button = form.querySelector("button"),
     status = form.querySelector("output");
   button.disabled = true;
+  status.textContent = "Uw formulier wordt verstuurd…";
   const data = Object.fromEntries(new FormData(form));
   Object.assign(data, {
     receipt,

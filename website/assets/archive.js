@@ -13,7 +13,7 @@ async function request(path, options) {
     credentials: "include",
     ...options,
     headers,
-  });
+  }).catch(() => { throw Error("Het archief is tijdelijk niet bereikbaar. Probeer het later opnieuw."); });
   if (!r.ok)
     throw Error(
       "Het archief is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
@@ -21,13 +21,18 @@ async function request(path, options) {
   return await r.json();
 }
 async function search(query, page = 0) {
+  const sequence = ++following;
+  results.textContent = "De collectie wordt doorzocht…";
   const params = new URLSearchParams(new FormData(archive));
   for (const [key, value] of [...params]) if (!value) params.delete(key);
   for (const entry of activeFilters) params.append("filter", entry);
   params.set("q", query);
   params.set("page", String(page));
   const data = await request("/api/collections/search?" + params);
-  results.replaceChildren(element("h2", data.total + " resultaten"));
+  if (sequence !== following) return;
+  results.replaceChildren(element("h2", data.total === 1 ? "1 resultaat" : data.total + " resultaten"));
+  if (!data.total) results.append(element("p", "Probeer een ander zoekwoord of gebruik minder filters."));
+  results.focus();
   for (const item of data.items) {
     const row = document.createElement("details");
     row.append(
@@ -77,21 +82,62 @@ async function search(query, page = 0) {
     results.append(button);
   }
 }
-async function ask(question) {
-  let session = await request("/api/ai-search/sessions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question }),
-  });
-  return follow(session);
-}
 let following = 0;
-async function follow(session) {
-  const sequence = ++following;
+const questionForm = document.querySelector("#ask");
+const manualMode = new URLSearchParams(location.search).get("zoeken") === "handmatig";
+document.querySelector("#research").hidden = manualMode;
+document.querySelector("#manual").hidden = !manualMode;
+document.querySelector(manualMode ? "#manual-mode" : "#ai-mode").setAttribute("aria-current", "page");
+
+function showPreview(preview, box) {
+  if (!preview || box.childElementCount) return;
+  box.append(element("h3", "Eerste treffers"), element("p", preview.total + " archiefstukken gevonden. De AI beoordeelt nu welke bij uw vraag passen."));
+  if (preview.terms?.length) box.append(element("small", "Gezocht op " + preview.terms.join(", ")));
+  const list = element("ul");
+  for (const hit of preview.hits) {
+    const row = element("li");
+    if (hit.imageUrl) {
+      const img = element("img");
+      img.alt = "";
+      img.src = apiUrl(hit.imageUrl);
+      row.append(img);
+    }
+    const label = element("div");
+    label.append(element("strong", hit.title || hit.ident));
+    if (hit.year || hit.snippet) label.append(element("small", [hit.year, hit.snippet].filter(Boolean).join(" · ")));
+    row.append(label);
+    list.append(row);
+  }
+  box.append(list);
+}
+
+async function follow(session, sequence) {
+  if (sequence !== following) return;
+  const path = "/api/ai-search/sessions/" + encodeURIComponent(session.id);
+  results.replaceChildren(document.querySelector("#investigation").content.cloneNode(true));
+  results.querySelector(".asked").textContent = session.turns.at(-1).question;
+  results.focus();
+  const phase = results.querySelector(".phase");
+  const progress = results.querySelector("progress");
+  const steps = results.querySelector(".steps");
+  const elapsed = results.querySelector(".elapsed");
+  const preview = results.querySelector(".preview");
+  const stop = results.querySelector(".stop");
+  stop.onclick = async () => {
+    stop.disabled = true;
+    try {
+      const cancelled = await request(path + "/cancel", { method: "POST" });
+      if (sequence === following) await follow(cancelled, ++following);
+    } catch {
+      phase.textContent = "Stoppen is niet gelukt. Probeer het opnieuw.";
+      stop.disabled = false;
+    }
+  };
+  let failures = 0;
   while (sequence === following) {
     const turn = session.turns.at(-1);
     if (turn.answerHtml) {
-      results.replaceChildren(element("h2", turn.title || "Antwoord"));
+      results.replaceChildren(element("h2", turn.title || "Antwoord"), element("p", turn.question), element("p", "Dit antwoord is met AI samengesteld. Raadpleeg de bronnen om gegevens te controleren."));
       const content = document.createElement("div");
       content.innerHTML = turn.answerHtml;
       if (turn.sourcesHtml) {
@@ -133,39 +179,75 @@ async function follow(session) {
       results.append(content, pdf);
       return;
     }
-    if (turn.errorMessage || ["FAILED", "CANCELLED"].includes(turn.status))
-      throw Error(turn.errorMessage || "Het onderzoek is gestopt.");
-    results.textContent =
-      turn.progressMessage || "Het archief onderzoekt uw vraag…";
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-    session = await request(
-      "/api/ai-search/sessions/" + encodeURIComponent(session.id),
-    );
+    if (["CANCELLED", "FAILED", "SUCCEEDED"].includes(turn.status)) {
+      phase.textContent = turn.status === "CANCELLED" ? "Het onderzoek is gestopt." : turn.errorMessage || "Er is geen antwoord beschikbaar. Probeer uw vraag opnieuw te stellen.";
+      results.querySelector(".research-card").replaceChildren(phase);
+      return;
+    }
+    const message = turn.progressMessage || "De onderzoeker leest uw vraag…";
+    if (phase.textContent !== message) phase.textContent = message;
+    if (turn.progressPercent != null) progress.value = turn.progressPercent;
+    elapsed.textContent = "Al " + turn.durationSeconds + " seconden bezig" + (turn.progressPercent == null ? "" : " · " + turn.progressPercent + "%");
+    steps.replaceChildren(...(turn.steps || []).map(step => element("li", step.text)));
+    showPreview(turn.preview, preview);
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    if (sequence !== following) return;
+    try {
+      session = await request(path);
+      failures = 0;
+    } catch {
+      if (sequence !== following) return;
+      if (++failures >= 3) {
+        results.replaceChildren(element("p", "De verbinding is verbroken. Open het onderzoek later opnieuw via Mijn archiefvragen."));
+        return;
+      }
+    }
   }
 }
-archive.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const buttons = archive.querySelectorAll("button");
-  buttons.forEach((b) => (b.disabled = true));
-  results.textContent = "Even geduld…";
+
+questionForm.onsubmit = async event => {
+  event.preventDefault();
+  const field = questionForm.elements.question;
+  const question = field.value.trim();
+  if (question.length < 3) {
+    field.setCustomValidity("Schrijf een vraag van ten minste drie tekens.");
+    field.reportValidity();
+    return;
+  }
+  const sequence = ++following;
+  const button = questionForm.querySelector("button");
+  button.disabled = true;
+  results.textContent = "Uw onderzoek wordt gestart…";
   try {
-    const q = archive.elements.q.value.trim();
-    if (e.submitter?.value === "ai") {
-      if (q.length < 3) throw Error("Typ eerst uw vraag.");
-      await ask(q);
-    } else {
-      following++;
-      await search(q);
-    }
+    const session = await request("/api/ai-search/sessions", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    if (historyPanel.open) listSessions();
+    await follow(session, sequence);
+  } catch (error) {
+    if (sequence === following) results.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+questionForm.elements.question.oninput = event => event.target.setCustomValidity("");
+archive.onsubmit = async event => {
+  event.preventDefault();
+  if (archive.elements.from.value && archive.elements.to.value && +archive.elements.from.value > +archive.elements.to.value) {
+    results.textContent = "Het eindjaar moet gelijk zijn aan of na het beginjaar liggen.";
+    results.focus();
+    return;
+  }
+  try {
+    await search(archive.elements.q.value.trim());
   } catch (error) {
     results.textContent = error.message;
-  } finally {
-    buttons.forEach((b) => (b.disabled = false));
   }
-});
-
+};
 async function openObject() {
   if (!location.hash.startsWith("#/objecten/")) return;
+  const sequence = ++following;
   const path = location.hash.slice(2).split("?")[0].split("/");
   if (path.length !== 3) return;
   try {
@@ -176,6 +258,7 @@ async function openObject() {
           .map((s) => encodeURIComponent(decodeURIComponent(s)))
           .join("/"),
     );
+    if (sequence !== following) return;
     results.replaceChildren(
       element("h2", p.title || p.ident),
       element("p", p.description || ""),
@@ -216,10 +299,11 @@ async function listSessions() {
       b.className = "secondary";
       b.onclick = async () => {
         try {
+          const sequence = ++following;
           await follow(
             await request(
               "/api/ai-search/sessions/" + encodeURIComponent(row.id),
-            ),
+            ), sequence,
           );
           results.scrollIntoView();
         } catch (e) {
