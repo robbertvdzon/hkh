@@ -383,20 +383,70 @@ label.field {
   background: var(--sage);
 }
 
-.archive-modes {
+.site-header {
+  background: #192c28;
+}
+.site-header .brand { color: #fffaf1; }
+.site-header .brand img { width: clamp(62px, 8.5vw, 108px); }
+.site-header .brand small {
+  color: #d3ded7;
+  font-size: .7rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.site-header .mast { padding-block: 14px; }
+.site-header .join {
+  color: #193b30;
+  background: #fffdf6;
+  border-color: transparent;
+  border-radius: 2rem;
+}
+.site-header nav { background: #244539; }
+body:has(.archive-page) { background: #f8f5ed; }
+#research h1 {
+  margin: 0 auto .4em;
+  max-width: 22ch;
+  font-size: clamp(2.15rem, 3.8vw, 3.1rem);
+  text-align: center;
+}
+.archive-intro {
+  max-width: 62ch;
+  margin: 0 auto;
+  color: #4a574d;
+  text-align: center;
+}
+#ask button { width: 100%; }
+#ask input { border-radius: 6px; padding: 12px; }
+.archive-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.5rem;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 2rem;
+  align-items: baseline;
+  gap: .6rem 1.8rem;
+  margin-top: 1rem;
 }
-.archive-modes a {
-  padding: 0.5rem 0;
-  text-decoration: none;
+.archive-tools #history { margin: 0; }
+.archive-tools summary { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.archive-tools:has(details[open]) { display: grid; }
+.example-questions { text-align: center; }
+.example-questions p { margin: .75rem 0 .4rem; color: #4a574d; }
+.example-questions button {
+  background: transparent;
+  border: 0;
+  color: var(--green);
+  font-weight: 400;
+  font-size: .95rem;
+  padding: .5rem .75rem;
+  text-decoration: underline;
+  text-decoration-color: #9cafa2;
+  text-underline-offset: 4px;
 }
-.archive-modes [aria-current] {
-  border-bottom: 3px solid var(--green);
-  font-weight: 650;
+.example-questions button:hover { background: var(--sage); }
+@media (max-width: 720px) {
+  .site-header .brand small { display: none; }
+  .site-header .brand { gap: 12px; }
+  #research h1, .archive-intro { text-align: left; }
+  .example-questions { text-align: left; }
+  .example-questions button { display: block; text-align: left; padding-left: 0; }
 }
 .archive-page .sheet,
 .research-card {

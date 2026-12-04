@@ -130,9 +130,14 @@ const manualMode =
   new URLSearchParams(location.search).get("zoeken") === "handmatig";
 document.querySelector("#research").hidden = manualMode;
 document.querySelector("#manual").hidden = !manualMode;
-document
-  .querySelector(manualMode ? "#manual-mode" : "#ai-mode")
-  .setAttribute("aria-current", "page");
+for (const example of document.querySelectorAll(".example-questions button")) {
+  example.onclick = () => {
+    const field = document.querySelector("#question");
+    field.value = example.textContent.trim();
+    field.setCustomValidity("");
+    field.focus();
+  };
+}
 
 function showPreview(preview, box) {
   if (!preview) return;

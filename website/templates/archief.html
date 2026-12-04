@@ -1,19 +1,23 @@
 {% extends 'base.html' %}{% block main %}
 <div class="reading band archive-page">
-<div class="archive-modes" aria-label="Zoekwijze">
-<a href="/archief/" id="ai-mode">Vraag het archief</a>
-<a href="/archief/?zoeken=handmatig" id="manual-mode">Handmatig zoeken</a>
-</div>
 <noscript><p>Schakel JavaScript in om het archief te doorzoeken.</p></noscript>
 <section id="research">
-<h1>Vraag het archief</h1>
-<p>Wat wilt u weten over de geschiedenis van Heemskerk? De AI doorzoekt de collectie en schrijft een antwoord met bronnen. Dit kan enkele minuten duren.</p>
-<form id="ask" class="sheet"><label for="question">Uw archiefvraag</label>
-<input id="question" required minlength="3" maxlength="1000" placeholder="Wat is er bekend over de Kerklaan?">
+<h1>Stel een vraag over de geschiedenis van Heemskerk</h1>
+<p class="archive-intro">De AI doorzoekt de foto’s, documenten en verhalen uit het HKH-archief. U krijgt een antwoord met bronnen. Het onderzoek kan enkele minuten duren.</p>
+<div class="sheet ask-card">
+<form id="ask">
+<input id="question" aria-label="Uw archiefvraag" required minlength="3" maxlength="1000" placeholder="Bijvoorbeeld: wie was burgemeester Nielen?">
 <button disabled>Vraag stellen</button></form>
-<details id="history"><summary>Mijn archiefvragen</summary><div id="account"></div><div id="sessions"></div></details>
-</section>
-<section id="manual" hidden><h1>Handmatig zoeken</h1>
+<div class="archive-tools"><a href="/archief/?zoeken=handmatig">Handmatig zoeken</a>
+<details id="history"><summary>Mijn archiefvragen</summary><div id="account"></div><div id="sessions"></div></details></div>
+</div>
+<div class="example-questions">
+<p>Probeer bijvoorbeeld</p>
+{% for question in ['Wat is er bekend over de aardbeienteelt in Heemskerk?', 'Wie woonden er rond 1900 aan de Kerkweg?', 'Wat gebeurde er in Heemskerk tijdens de Tweede Wereldoorlog?'] %}
+<button type="button">{{ question }}</button>
+{% endfor %}
+</div></section>
+<section id="manual" hidden><a class="crumb" href="/archief/">← Vraag het archief</a><h1>Handmatig zoeken</h1>
 <form id="archive" class="sheet"><label>Zoekwoord<input name="q" maxlength="1000" placeholder="Een straat, naam of onderwerp"></label>
 <details><summary>Uitgebreid zoeken</summary>
 <label>Collectie<select name="collection"><option value="">Alle collecties</option>{% for key,name in [('archief','Krantenknipsels en documenten'),('beeldbank','Beeldbank'),('library','Bibliotheek'),('bidprent','Bidprentjes'),('artikelen','Heemskring-artikelen'),('objecten','Objecten'),('transcripties','Transcripties')] %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
