@@ -2452,7 +2452,8 @@
           }
         ]
       }
-    ]
+    ],
+    "registration": false
   },
   {
     "section": "agenda",
@@ -2651,28 +2652,9 @@
         "kind": "text",
         "text": "Een middag van ontmoeting in de decembersfeer. Met koffie, thee en wat lekkers.",
         "links": []
-      },
-      {
-        "kind": "text",
-        "text": "Tijd: Vrijdag 4 december 14.00 uur Locatie: Historisch Huis HKH, A.Verherentstraat Heemskerk",
-        "links": []
-      },
-      {
-        "kind": "text",
-        "text": "Opgeven bij opgeven@historischekringheemskerk.nl . max. 25 mensen.",
-        "links": [
-          {
-            "title": "opgeven@historischekringheemskerk.nl",
-            "href": "mailto:opgeven@historischekringheemskerk.nl"
-          }
-        ]
-      },
-      {
-        "kind": "text",
-        "text": "LET OP : Uw opgave is pas definitief als u een bevestiging heeft gekregen. Geen bevestiging gehad, neem dan opnieuw mailcontact op met het opgeef mailadres.",
-        "links": []
       }
-    ]
+    ],
+    "capacity": 25
   },
   {
     "section": "agenda",
@@ -2680,7 +2662,7 @@
     "title": "Te gast bij Jos Niesten",
     "date": "2026-12-15T19:30:00",
     "end": "2026-12-15T21:30:00",
-    "location": "",
+    "location": "Zuiderwentweg 5A, Heemskerk",
     "image": "https://www.historischekringheemskerk.nl/wp-content/uploads/2026/11/18773.jpg",
     "blocks": [
       {
@@ -2702,28 +2684,9 @@
         "kind": "text",
         "text": "Een avond van Heemskerkerduinse gezelligheid bij Jos Niesten aan de Zuiderwentweg 5A.",
         "links": []
-      },
-      {
-        "kind": "text",
-        "text": "Tijd: Dinsdag 15 december 19.30 uur Locatie: Zuiderwentweg 5A",
-        "links": []
-      },
-      {
-        "kind": "text",
-        "text": "Opgeven bij opgeven@historischekringheemskerk.nl . max. : 70 mensen",
-        "links": [
-          {
-            "title": "opgeven@historischekringheemskerk.nl",
-            "href": "mailto:opgeven@historischekringheemskerk.nl"
-          }
-        ]
-      },
-      {
-        "kind": "text",
-        "text": "LET OP : Uw opgave is pas definitief als u een bevestiging heeft gekregen. Geen bevestiging gehad, neem dan opnieuw mailcontact op met het opgeef mailadres.",
-        "links": []
       }
-    ]
+    ],
+    "capacity": 70
   },
   {
     "section": "agenda",
@@ -2741,40 +2704,11 @@
       },
       {
         "kind": "text",
-        "text": "En wel op vrijdag 18 december om 14.00 uur en op dinsdag 19 januari om 19.30 uur.",
-        "links": []
-      },
-      {
-        "kind": "text",
         "text": "Jan Nijman, de bekende horeacaman van café-restaurant Nijman, vertelt alles over 3 generaties caféhouders. Van danswoede in 1937 tot het succes en het ontstaan van de biertent tijdens de volksfeesten. Jan neemt ons mee in de sfeer van de dorpscafés Halfweg en Flora en tot slot het café-restaurant en Jansheeren die hij 20 jaar succesvol runde met zijn vrouw Henny aan de Kerkweg. Jan Nijman is een vat vol boeiende verhalen!",
         "links": []
-      },
-      {
-        "kind": "text",
-        "text": "Tijd: Vrijdag 18 december 14.00 uur en dinsdag 19 januari 2027 19.30 uur Locatie: Historisch Huis HKH, A. Verherentstraat",
-        "links": []
-      },
-      {
-        "kind": "text",
-        "text": "Opgeven bij opgeven@historischekringheemskerk.nl .",
-        "links": [
-          {
-            "title": "opgeven@historischekringheemskerk.nl",
-            "href": "mailto:opgeven@historischekringheemskerk.nl"
-          }
-        ]
-      },
-      {
-        "kind": "text",
-        "text": "max. 25 mensen per dagdeel. Bij opgeven aangeven vrijdag 18 december of dinsdag 19 januari.",
-        "links": []
-      },
-      {
-        "kind": "text",
-        "text": "LET OP : Uw opgave is pas definitief als u een bevestiging heeft gekregen. Geen bevestiging gehad, neem dan opnieuw mailcontact op met het opgeef mailadres.",
-        "links": []
       }
-    ]
+    ],
+    "capacity": 25
   },
   {
     "section": "agenda",
@@ -2792,39 +2726,10 @@
       },
       {
         "kind": "text",
-        "text": "En wel op vrijdag 18 december om 14.00 uur en op dinsdag 19 januari om 19.30 uur.",
-        "links": []
-      },
-      {
-        "kind": "text",
         "text": "Jan Nijman, de bekende horeacaman van café-restaurant Nijman, vertelt alles over 3 generaties caféhouders. Van danswoede in 1937 tot het succes en het ontstaan van de biertent tijdens de volksfeesten. Jan neemt ons mee in de sfeer van de dorpscafés Halfweg en Flora en tot slot het café-restaurant en Jansheeren die hij 20 jaar succesvol runde met zijn vrouw Henny aan de Kerkweg. Jan Nijman is een vat vol boeiende verhalen!",
         "links": []
-      },
-      {
-        "kind": "text",
-        "text": "Tijd: Vrijdag 18 december 14.00 uur en dinsdag 19 januari 2027 19.30 uur Locatie: Historisch Huis HKH, A. Verherentstraat",
-        "links": []
-      },
-      {
-        "kind": "text",
-        "text": "Opgeven bij opgeven@historischekringheemskerk.nl .",
-        "links": [
-          {
-            "title": "opgeven@historischekringheemskerk.nl",
-            "href": "mailto:opgeven@historischekringheemskerk.nl"
-          }
-        ]
-      },
-      {
-        "kind": "text",
-        "text": "max. 25 mensen per dagdeel. Bij opgeven aangeven vrijdag 18 december of dinsdag 19 januari.",
-        "links": []
-      },
-      {
-        "kind": "text",
-        "text": "LET OP : Uw opgave is pas definitief als u een bevestiging heeft gekregen. Geen bevestiging gehad, neem dan opnieuw mailcontact op met het opgeef mailadres.",
-        "links": []
       }
-    ]
+    ],
+    "capacity": 25
   }
 ]

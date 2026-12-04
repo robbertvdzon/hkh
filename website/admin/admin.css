@@ -138,3 +138,5 @@ button[hidden] {
 .tech pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; }
 .tech summary { cursor: pointer; }
 .tech img { max-width: 100%; height: auto; }
+.editor input.inline { width: auto; margin: 0 .6rem 0 0; vertical-align: middle; }
+.row strong + span.hint { display: block; }

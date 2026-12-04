@@ -283,6 +283,10 @@ def save(section):
                         bad("Controleer de datum.")
             if section == "agenda" and not p.get("date"):
                 bad("Kies een datum.")
+            if section in ("agenda","educatie") and "registration" in body:
+                if not isinstance(body["registration"], bool):
+                    bad("Controleer de keuze voor het formulier.")
+                p["registration"] = body["registration"]
             if "capacity" in body:
                 cap = body["capacity"]
                 if not isinstance(cap, int) or not 0 <= cap <= 100000:
@@ -563,6 +567,8 @@ def submit():
             ).fetchone()
             if not page or not page["published"]:
                 abort(404)
+            if page["published"].get("registration") is False:
+                bad("U kunt zich voor dit onderdeel niet aanmelden.")
         if kind == "inschrijving":
             p = page["published"]
             if (p.get("end") or p["date"])[:10] < datetime.now(

@@ -60,7 +60,13 @@ async function search(query, page = 0) {
       thumb.src = mediaUrl(photo);
       summary.append(thumb);
     }
-    summary.append(title);
+    const description = (item.documentSnippet || item.description || "").trim();
+    const text = element("span");
+    const collection = {archief:"Document", beeldbank:"Foto", library:"Bibliotheek", bidprent:"Bidprentje", artikelen:"Artikel", objecten:"Object", transcripties:"Transcriptie"};
+    text.append(element("small", [collection[item.collection] || item.collection, item.year, "nr. " + item.ident].filter(Boolean).join(" · ")), title);
+    if (description && description !== title.textContent) text.append(element("span", description.length > 150 ? description.slice(0,147) + "…" : description));
+    text.className = "record-caption";
+    summary.append(text);
     summary.className = "record-summary";
     row.append(summary, element("p", item.description || ""));
     row.addEventListener("toggle", async () => {
@@ -470,7 +476,8 @@ async function listSessions() {
     sessionList.textContent = e.message;
   }
 }
-function accountButton() {
+async function accountButton() {
+  await sharedSessionReady;
   updateAccountLink();
   const signedIn = Boolean(sessionStorage.getItem("archief-account"));
   document.querySelector("#account-intro").textContent = signedIn
@@ -484,7 +491,7 @@ function accountButton() {
       try {
         await request("/api/auth/logout", { method: "POST" });
       } catch {}
-      sessionStorage.removeItem("archief-account");
+      endSession();
       accountButton();
       listSessions();
     };

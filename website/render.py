@@ -22,7 +22,8 @@ HOME_DEFAULTS = {
     "heading": "Ontdek de geschiedenis van Heemskerk",
     "intro": "Verhalen uit het dorp, bijzondere archiefstukken en activiteiten van de Historische Kring.",
     "address": "A. Verherentstraat 5/2a · 1961 GD Heemskerk",
-    "opening": "Historisch Huis · maandag 14.00–16.00 uur",
+    "opening": "Maandag en de eerste en derde vrijdag van de maand, 14.00–16.00 uur",
+    "phone": "(0251) 25 26 58",
     "fee": "€ 18,75 per jaar",
 }
 MONTHS = "januari februari maart april mei juni juli augustus september oktober november december".split()
@@ -78,6 +79,12 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             "historischekringheemskerk.nl",
         ):
             slug = source.path.rstrip("/").split("/")[-1]
+            aliases = {
+                "evenementen": "/agenda/",
+                "lid-worden-van-de-historische-kring-heemskerk": "/lid-worden/",
+            }
+            if slug in aliases:
+                return aliases[slug]
             if slug in internal:
                 return internal[slug]
         if value.startswith("/") and not value.startswith("//"):
@@ -118,6 +125,14 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
         )
 
     by = {section: [] for section in SECTIONS}
+    castles = sorted(
+        (
+            p
+            for p in pages
+            if p["section"] == "ontdek" and p["slug"].startswith("kastelen-")
+        ),
+        key=lambda p: p["title"],
+    )
     for page in pages:
         section = page["section"]
         if section not in by or not re.fullmatch(r"[\w%-]+", page["slug"]):
@@ -127,6 +142,7 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             section + "/" + page["slug"],
             "detail",
             page=page,
+            castles=castles,
             section=section,
             title=page["title"],
         )
@@ -141,7 +157,9 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
         ("ontdek", "category"),
         ("geheugen", "area"),
     ]:
-        groups = sorted({p.get(key) for p in by[section] if p.get(key)})
+        groups = sorted(
+            {p.get(key) for p in by[section] if p.get(key) and p.get(key) != "."}
+        )
         for label in groups:
             path = section + "/" + key + "-" + sha256(label.encode()).hexdigest()[:10]
             write(
@@ -152,6 +170,17 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
                 items=[p for p in by[section] if p.get(key) == label],
                 past=[],
             )
+    # Keep the previous URL for bookmarks. Its four stories remain in their normal topic lists.
+    without_area = [p for p in by["geheugen"] if p.get("area") in (None, "", ".")]
+    if without_area:
+        write(
+            "geheugen/area-" + sha256(b".").hexdigest()[:10],
+            "index",
+            section="geheugen",
+            title="Verhalen zonder buurtvermelding",
+            items=without_area,
+            past=[],
+        )
     for section, items in by.items():
         categories = []
         if section in ("geheugen", "ontdek"):
@@ -167,7 +196,9 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
                         + sha256(label.encode()).hexdigest()[:10]
                         + "/",
                     )
-                    for label in sorted({p.get(key) for p in items if p.get(key)})
+                    for label in sorted(
+                        {p.get(key) for p in items if p.get(key) and p.get(key) != "."}
+                    )
                 )
         write(
             section,
@@ -195,7 +226,12 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
         news=by["nieuws"][:3],
     )
     write("zoeken", "archief", section="archief", title="Zoekscherm", search_only=True)
-    write("archief/medewerkers", "medewerkers", section="archief", title="Verdiepend archiefonderzoek")
+    write(
+        "archief/medewerkers",
+        "medewerkers",
+        section="archief",
+        title="Verdiepend archiefonderzoek",
+    )
     for section, title in [
         ("contact", "Contact"),
         ("lid-worden", "Lid worden"),

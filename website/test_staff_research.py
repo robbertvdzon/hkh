@@ -139,12 +139,69 @@ class StaffResearch(unittest.TestCase):
                 self.assertIn("Lindenweg", final["round_leads"])
                 self.assertIn("Lindenweg", captured[-1]["input"]["instruction"])
 
+    def test_article_from_saved_findings_and_invalid_reference(self):
+        started = self.client.post(research.ROOT, json={"question": "Lindenweg"}).json
+        url = research.ROOT + "/" + started["id"]
+        self.assertEqual(self.client.post(url + "/article").status_code, 400)
+        with self.db() as c:
+            c.execute(
+                """insert into web_research_hit(job,collection,ident,nr,round_no,quote,reason)
+                select job,collection,ident,nr,1,'Lindenweg','Woonplaats' from web_research_text
+                where job=%s and ident='1'""",
+                (started["id"],),
+            )
+            c.commit()
+            row = c.execute(
+                "select nr from web_research_hit where job=%s", (started["id"],)
+            ).fetchone()
+            for nr, state in [(99999, "failed"), (row["nr"], "ready")]:
+                self.assertEqual(self.client.post(url + "/article").status_code, 200)
+                with patch.object(
+                    research,
+                    "runtime",
+                    side_effect=[
+                        {"id": str(uuid.uuid4())},
+                        {"status": "SUCCEEDED"},
+                        {
+                            "result": {
+                                "titel": "De kweker",
+                                "alineas": [
+                                    {
+                                        "tekst": "De kweker woonde aan de Lindenweg.",
+                                        "bronnen": [nr],
+                                    }
+                                ],
+                            }
+                        },
+                    ],
+                ):
+                    research.article_step(c)
+                    research.article_step(c)
+                data = self.client.get(url).json
+                self.assertEqual(data["report_state"], state)
+            self.assertTrue(data["report"]["preliminary"])
+            self.assertEqual(data["report"]["sources"][0]["ident"], "1")
+
+    def test_passage_numbers_retain_source_words(self):
+        text = "Lange tekst. " * 120 + "x" * 800 + " einde"
+        self.assertEqual(
+            " ".join(" ".join(research.passages(text)).split()), " ".join(text.split())
+        )
+        row = {"nr": 7, "body": text}
+        hit = {"nr": 7, "passage": 2, "reason": "Toelichting", "lead": ""}
+        self.assertEqual(
+            research.validate({"reviewed": [7], "hits": [hit]}, [row])[0][1],
+            research.passages(text)[1],
+        )
+
     def test_employee_access(self):
         with self.db() as c, cms.app.test_request_context():
             c.execute(
                 "insert into web_permission values('researcher@example.invalid', array['onderzoek'])"
             )
-            c.execute("insert into web_permission values('redacteur@example.invalid', array['agenda'])")
+            c.execute(
+                "insert into web_permission values('redacteur@example.invalid', array['agenda'])"
+            )
             for email, roles, allowed in [
                 ("redacteur@example.invalid", [], False),
                 ("researcher@example.invalid", [], True),
@@ -160,7 +217,6 @@ class StaffResearch(unittest.TestCase):
                                 cms.require(c, "onderzoek")
                         self.assertEqual(cms.staff_email(c), email)
                     else:
-
                         with self.assertRaises(Forbidden):
                             cms.staff_email(c)
 

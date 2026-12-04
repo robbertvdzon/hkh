@@ -16,7 +16,8 @@ const names = {
 const screen = document.querySelector("#screen"),
   statusLine = document.querySelector("#status"),
   trail = document.querySelector("#trail");
-const sessionKey = "hkh-redactie-sessie";
+let editorChanged = false;
+window.addEventListener("beforeunload", e => { if (editorChanged) { e.preventDefault(); e.returnValue = ""; } });
 let config, permissions;
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -44,7 +45,11 @@ function view(title, back) {
   screen.replaceChildren();
   trail.replaceChildren();
   statusLine.textContent = "";
-  if (back) trail.append(action("← Terug", back, "plain"));
+  if (back) trail.append(action("← Terug", () => {
+    if (editorChanged && !confirm("Uw wijzigingen zijn nog niet opgeslagen. Wilt u ze weggooien en teruggaan?")) return;
+    editorChanged = false;
+    return back();
+  }, "plain"));
 }
 async function api(path, body, method) {
   const token = sessionStorage.getItem(sessionKey);
@@ -200,6 +205,7 @@ async function openSection(s) {
       const text = el("div");
       text.append(
         el("strong", row.draft.title),
+        ...(s === "agenda" && row.draft.date ? [el("span",new Date(row.draft.date).toLocaleString("nl-NL",{dateStyle:"long",timeStyle:"short"}),"hint")] : []),
         el(
           "div",
           row.gewijzigd ? "Concept" : row.online ? "Gepubliceerd" : "Nieuw",
@@ -226,6 +232,8 @@ function edit(s, row) {
   const p = structuredClone(row.draft);
   view(p.title || "Nieuw item", () => openSection(s));
   const form = el("div", undefined, "editor");
+  form.addEventListener("input", () => { editorChanged = true; });
+  form.addEventListener("change", () => { editorChanged = true; });
   screen.append(form);
   const [titleLabel, title] = input("Titel", p.title);
   form.append(titleLabel);
@@ -253,7 +261,15 @@ function edit(s, row) {
       form.append(label);
     }
   }
-  const [photoLabel, photo] = input("Hoofdfoto vervangen", "", "file");
+  if (["agenda","educatie"].includes(s)) {
+    const [label, field] = input(s === "agenda" ? "Toon het inschrijfformulier" : "Dit lesprogramma kan worden aangevraagd", "", "checkbox");
+    field.className = "inline";
+    label.prepend(field);
+    field.checked = p.registration !== false;
+    fields.registration = field;
+    form.append(label);
+  }
+  const [photoLabel, photo] = input(p.image ? "Hoofdfoto vervangen" : "Hoofdfoto kiezen", "", "file");
   photo.accept = "image/*";
   form.append(photoLabel);
   const readArticle = articleEditor(form, p.blocks || []);
@@ -288,7 +304,7 @@ function edit(s, row) {
       withdraw,
     };
     for (const [k, f] of Object.entries(fields))
-      data[k] = k === "capacity" ? Number(f.value) : f.value;
+      data[k] = k === "capacity" ? Number(f.value) : k === "registration" ? f.checked : f.value;
     if (pdf.files.length) {
       const file = pdf.files[0];
       data.blocks.push({
@@ -299,6 +315,7 @@ function edit(s, row) {
     }
     if (photo.files.length) data.image = await fileUpload(photo.files[0], s);
     await api("/api/redactie/items/" + s, data);
+    editorChanged = false;
     await openSection(s);
     statusLine.textContent = withdraw
       ? "De pagina is teruggezet naar concept."
@@ -333,12 +350,15 @@ async function photos(row) {
   const inputs = {},
     settings = { ...config.home, ...row.draft.settings };
   const form = el("div", undefined, "editor");
+  form.addEventListener("input", () => { editorChanged = true; });
+  form.addEventListener("change", () => { editorChanged = true; });
   screen.append(form);
   for (const [key, text] of Object.entries({
     heading: "Titel van de homepage",
     intro: "Inleiding",
     address: "Adres",
     opening: "Openingstijden",
+    phone: "Telefoonnummer",
     fee: "Contributie",
   })) {
     const [label, field] = input(text, settings[key]);
@@ -361,6 +381,7 @@ async function photos(row) {
         action(
           "Uit selectie halen",
           () => {
+            editorChanged = true;
             selected.splice(i, 1);
             refresh();
           },
@@ -394,6 +415,7 @@ async function photos(row) {
   }
   refresh();
   const [label, file] = input("Foto’s toevoegen", "", "file");
+  file.onchange = () => { editorChanged = true; };
   file.multiple = true;
   file.accept = "image/*";
   screen.append(label);
@@ -412,6 +434,7 @@ async function photos(row) {
         version: row.version,
         publish: true,
       });
+      editorChanged = false;
       await openSection("homepage");
       statusLine.textContent = "De homepage is gepubliceerd.";
     }),
@@ -515,6 +538,7 @@ async function access() {
     );
 }
 async function start() {
+  await sharedSessionReady;
   config = await (await fetch("/admin/config.json")).json();
   if (sessionStorage.getItem(sessionKey)) {
     try {
@@ -553,10 +577,12 @@ async function start() {
   document.head.append(googleScript);
 }
 document.querySelector("#logout").onclick = async () => {
+  if (editorChanged && !confirm("U heeft niet-opgeslagen wijzigingen. Toch uitloggen?")) return;
+  editorChanged = false;
   try {
     await api("/api/auth/logout", {});
   } finally {
-    sessionStorage.removeItem(sessionKey);
+    endSession();
     location.reload();
   }
 };

@@ -9,24 +9,29 @@ if (location.pathname === "/" && location.hash.startsWith("#/objecten/")) {
 
 let accountCheck = 0;
 async function updateAccountLink() {
+  await sharedSessionReady;
+  for (const link of document.querySelectorAll("[data-admin-link]")) link.href = apiUrl("/admin/");
   const check = ++accountCheck;
   const link = document.querySelector(".account-link");
   if (link)
     link.textContent = sessionStorage.getItem("archief-account")
       ? "Mijn account"
       : "Inloggen";
-  const links = document.querySelectorAll("[data-staff-link]");
+  const links = document.querySelectorAll("[data-staff-link],[data-editor-link]");
   for (const item of links) item.hidden = true;
   const token = sessionStorage.getItem("archief-account");
   if (!links.length || !token) return;
   try {
-    const response = await fetch(apiUrl("/api/redactie/onderzoek/toegang"), {
+    const response = await fetch(apiUrl("/api/redactie/account"), {
       headers: {Authorization: "Bearer " + token}, cache: "no-store",
     });
-    if (response.ok && (await response.json()).isStaff && check === accountCheck && token === sessionStorage.getItem("archief-account")) {
-      for (const item of links) item.hidden = false;
+    if (response.ok) {
+      const account = await response.json();
+      if (check !== accountCheck || token !== sessionStorage.getItem("archief-account")) return;
+      for (const item of links) item.hidden = item.hasAttribute("data-staff-link") ? !account.isStaff : !account.sections.some(s => s !== "onderzoek");
     }
   } catch { /* The public archive also works when membership cannot be checked. */ }
 }
+window.addEventListener("hkh-account", updateAccountLink);
 window.addEventListener("pageshow", updateAccountLink);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) updateAccountLink(); });

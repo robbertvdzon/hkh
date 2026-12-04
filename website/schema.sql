@@ -44,3 +44,18 @@ CREATE TABLE IF NOT EXISTS web_research_lead (
 
 ALTER TABLE web_research ADD COLUMN IF NOT EXISTS last_batch_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE web_research ADD COLUMN IF NOT EXISTS batch_limit integer NOT NULL DEFAULT 60;
+
+-- Groups submitted ahead of the committed cursor survive a worker restart.
+CREATE TABLE IF NOT EXISTS web_research_pending (
+ job uuid NOT NULL REFERENCES web_research ON DELETE CASCADE,
+ first_nr int NOT NULL, last_nr int NOT NULL, runtime_id text NOT NULL,
+ PRIMARY KEY (job,first_nr)
+);
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS timed_records integer NOT NULL DEFAULT 0;
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS active_seconds double precision NOT NULL DEFAULT 0;
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS report jsonb;
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS report_state text NOT NULL DEFAULT '';
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS report_runtime text;
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS report_attempt int NOT NULL DEFAULT 0;
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS report_sources jsonb;
+ALTER TABLE web_research ADD COLUMN IF NOT EXISTS generation integer NOT NULL DEFAULT 0;

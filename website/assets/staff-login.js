@@ -1,4 +1,5 @@
 (async () => {
+  await sharedSessionReady;
   const panel = document.querySelector("#staff");
   const key = "archief-account";
   async function api(path, body) {
@@ -28,7 +29,7 @@
     try {
       await api("/api/auth/logout", {});
     } finally {
-      sessionStorage.removeItem(key);
+      endSession();
       location.reload();
     }
   };

@@ -606,3 +606,12 @@ footer .mode-switch { justify-content: flex-start; align-items: center; flex-wra
 .mode-switch a[aria-current] { background: #fffdf6; color: #173c2c; }
 .mode-switch a:focus-visible { outline-offset: -4px; }
 [data-staff-link][hidden] { display: none; }
+
+.site-header .header-search { color: white; text-underline-offset: .22em; }
+.topic-filter { margin: 0 0 1.4rem; }
+.topic-filter summary { padding: .6rem 0; }
+.castle-map { width: 100%; height: clamp(18rem, 55vh, 30rem); border: 1px solid var(--line); }
+.record-caption { display: inline-grid; gap: .22rem; vertical-align: middle; max-width: calc(100% - 6rem); }
+.record-caption small, .record-caption span:last-child:not(:nth-child(2)) { font-weight: normal; }
+@media (max-width: 720px) { .home-intro .ask-card { order: -1; } .site-header .header-search { white-space: nowrap; } }
+[data-editor-link][hidden] { display: none; }

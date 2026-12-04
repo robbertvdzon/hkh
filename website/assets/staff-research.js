@@ -58,7 +58,7 @@ async function mountStaffResearch(panel, api, publicOrigin) {
       label,
       node(
         "p",
-        "Dit kan uren duren. U kunt de pagina sluiten en later hier terugkomen.",
+        "Het volledige onderzoek kan uren tot dagen duren. Zodra er vondsten zijn, kunt u alvast een artikel laten schrijven. U kunt de pagina sluiten en later hier terugkomen.",
       ),
       start,
     );
@@ -117,7 +117,9 @@ async function mountStaffResearch(panel, api, publicOrigin) {
     const pages = node("div");
     pages.className = "toolbar";
     card.append(status, progress, hints, controls);
-    detail.append(back, heading, card, hitsTitle, findings, pages);
+    const article = node("section");
+    let lastArticle = "";
+    detail.append(back, heading, card, article, hitsTitle, findings, pages);
     inner.replaceChildren(detail);
     notice.textContent = "Onderzoek ophalen…";
     let last = "",
@@ -144,6 +146,9 @@ async function mountStaffResearch(panel, api, publicOrigin) {
         progress.value = job.reviewed;
         hints.textContent = [
           job.message,
+          job.state === "active" && job.remaining_seconds > 0
+            ? "Geschatte resterende tijd voor deze ronde: ongeveer " + (job.remaining_seconds >= 7200 ? Math.ceil(job.remaining_seconds / 3600) + " uur." : Math.ceil(job.remaining_seconds / 60) + " minuten.")
+            : "",
           job.round_leads.length
             ? "Aanwijzingen voor deze ronde: " + job.round_leads.join(", ")
             : "",
@@ -218,7 +223,38 @@ async function mountStaffResearch(panel, api, publicOrigin) {
             );
           last = version;
         }
-        poll = ["active", "stopping"].includes(job.state);
+        const writing = ["queued","writing"].includes(job.report_state);
+        const articleVersion = JSON.stringify([job.state,job.report_state,job.report,Boolean(job.hits)]);
+        if (lastArticle !== articleVersion) {
+          lastArticle = articleVersion;
+          article.replaceChildren();
+          if (job.report) {
+            const report = job.report;
+            article.append(node("h3",report.preliminary ? "Voorlopig artikel" : "Artikel"),node("h2",report.titel));
+            const sources = new Map(report.sources.map((s,i) => [s.nr,{...s,label:i+1}]));
+            for (const paragraph of report.alineas) {
+              const p = node("p",paragraph.tekst);
+              for (const n of new Set(paragraph.bronnen)) {
+                const source = sources.get(n);
+                if (!source) continue;
+                const a = node("a"," [" + source.label + "]");
+                a.href = new URL("/archief/#/objecten/"+encodeURIComponent(source.collection)+"/"+encodeURIComponent(source.ident),publicOrigin);
+                a.title = source.title;
+                a.target = "_blank"; a.rel = "noopener";
+                p.append(a);
+              }
+              article.append(p);
+            }
+            article.append(node("small",sources.size + (sources.size === 1 ? " bron gebruikt" : " bronnen gebruikt")));
+          }
+          if (writing) article.append(node("p","De AI schrijft het artikel met de gevonden bronnen…"));
+          if (job.report_state === "failed") article.append(node("p","Het schrijven is onderbroken. Uw vondsten zijn bewaard."));
+          if (!writing && job.hits && (!job.report || job.report.preliminary)) article.append(button(job.report ? "Artikel bijwerken met de huidige vondsten" : "Schrijf een artikel met de huidige vondsten", async () => {
+            await api(base+"/"+id+"/article",{});
+            await open(id,offset);
+          }));
+        }
+        poll = writing || ["active", "stopping"].includes(job.state);
       } catch (error) {
         if (turn === generation && detail.isConnected)
           notice.textContent =
