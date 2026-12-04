@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: html-agent-runtime
+  namespace: hkh-acceptance
+spec:
+  encryptedData:
+    token: AgCmI7dR38D33U7VZ2AKCtUqlvCXzOTlS1j9jBtY+s6dwznaRMYWScF1EWUNiyqPPo5qkTQ6LqC9cJ4Q99XI9tAC03oGDnIxkYLfIl88AiEgAAt8gOws0KnlyRHHV+Qxzk/aoKLWWqGDjq+PnswKqjEGhgi9JN8FyTEQ1CJPz5AmQJbIAvgReOYJubeHiM2hHe4Io1LSMsSXpPKFbItS1hSKiCrVvvB/h7MkT5E5Llkuqw0wgRMHAgc5rE67pXTG4RLDKWkQ+TW7/5YDa/cO0/hUzDOoO/bCUimiVsL4YPPu/XezjZEt5zwkt37cIc2RL5zVY9UYpddKBcndAKxExogmjR3lBJ+bPiGeFFnWlYj96YPkOXj0tE24xSsX1NNL/GKCLWlvG7qUQ4EOWmNRJnU5Tkuo7NieEdzPSU0zcv472gLVCUJqlJ36qNJKovJESWml1o52m81rjFbbMd/YD0vZaBplv+xSk+2UrCcVHTTyGG4lUfQDZ0MkL8hvTzJfVGqH1AB8Mnm65bB+o5aAUAZ2UymcGUekH23D4U+CbvpdZhc7rt1tVpBZv5HdjBHqtoWUTNAEHtToaH30oF1v/TCJjM0g2GN5sMdvM0eQaiROgBERZwFL3hv7Xl1vOAxcvg9dfze2rJRGkZcfyL0iOn7eamcYWG/OSCaoR9wdQSz+gs8ziMKz6IlGbENcghXRJpI/SDeeTkfRcD5TDc4K0poIQVwVrgsYvJ5PCJigJ7Y6P60GHIqrCr7BzJ21RNIfAFW9vREF96vqfovd+8NveAmD
+  template:
+    metadata:
+      name: html-agent-runtime
+      namespace: hkh-acceptance

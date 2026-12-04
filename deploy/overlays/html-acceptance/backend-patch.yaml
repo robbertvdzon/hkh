@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  template:
+    spec:
+      containers:
+      - name: backend
+        env:
+        - {name: HKH_PREVIEW_ENABLED, value: "false"}
+        - {name: HKH_PREVIEW_MARKER, value: ""}
+        - {name: HKH_AI_SEARCH_FIXTURE_ENABLED, value: "false"}
+        - name: HKH_AGENT_RUNTIME_TOKEN
+          valueFrom: {secretKeyRef: {name: html-agent-runtime, key: token}}

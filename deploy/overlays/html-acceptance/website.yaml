@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: website-publicaties}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redactie}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: hkh-redactie}}
+  template:
+    metadata: {labels: {app: hkh-redactie, postgres.vdzonsoftware.nl/client: "true"}}
+    spec:
+      containers:
+      - name: cms
+        image: hkh-html-cms
+        ports: [{containerPort: 8080}]
+        readinessProbe: {tcpSocket: {port: 8080}, periodSeconds: 4}
+        resources: {requests: {cpu: 25m, memory: 80Mi}, limits: {memory: 384Mi}}
+        env:
+        - {name: HKH_DATABASE_URL, valueFrom: {secretKeyRef: {name: central-postgres, key: url}}}
+        - {name: HKH_DATABASE_USER, valueFrom: {secretKeyRef: {name: central-postgres, key: username}}}
+        - {name: HKH_DATABASE_PASSWORD, valueFrom: {secretKeyRef: {name: central-postgres, key: password}}}
+        volumeMounts:
+        - {name: data, mountPath: /data}
+        - {name: ca, mountPath: /etc/postgres-ca, readOnly: true}
+      volumes:
+      - {name: data, persistentVolumeClaim: {claimName: website-publicaties}}
+      - name: ca
+        secret: {secretName: central-postgres, items: [{key: ca.crt, path: ca.crt}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: redactie}
+spec: {selector: {app: hkh-redactie}, ports: [{name: http, port: 8080, targetPort: 8080}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: website}
+spec:
+  selector: {matchLabels: {app: hkh-website}}
+  template:
+    metadata: {labels: {app: hkh-website}}
+    spec:
+      containers:
+      - name: web
+        image: hkh-html-web
+        ports: [{containerPort: 8080},{containerPort: 8081}]
+        resources: {requests: {cpu: 20m, memory: 24Mi}, limits: {memory: 100Mi}}
+        readinessProbe: {httpGet: {path: /, port: 8080}, periodSeconds: 4}
+        volumeMounts: [{name: data, mountPath: /data, readOnly: true}]
+      volumes:
+      - {name: data, persistentVolumeClaim: {claimName: website-publicaties}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: website}
+spec: {selector: {app: hkh-website}, ports: [{name: http, port: 8080, targetPort: 8080},{name: beheer, port: 8081, targetPort: 8081}]}

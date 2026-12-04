@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% from 'cards.html' import cards %}{% block main %}<div class="wrap band"><a href="/" class="crumb">Home</a><h1>{{ title }}</h1>{{ cards(items,href,local) }}{% if section=='agenda' and past %}<details><summary>Eerdere activiteiten</summary>{{ cards(past,href,local) }}</details>{% endif %}</div>{% endblock %}

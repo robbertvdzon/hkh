@@ -1,0 +1,62 @@
+import json
+import re
+import shutil
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+ROOT=Path(__file__).resolve().parent
+SECTIONS={'agenda':'Agenda','nieuws':'Nieuws','ontdek':'Ontdek Heemskerk','geheugen':'Geheugen van Heemskerk','archief':'Archief','educatie':'Educatie','vereniging':'Vereniging'}
+MONTHS='januari februari maart april mei juni juli augustus september oktober november december'.split()
+env=Environment(loader=FileSystemLoader(ROOT/'templates'),autoescape=select_autoescape())
+def date_label(value):
+    if not value: return ''
+    d=datetime.fromisoformat(value)
+    return f'{d.day} {MONTHS[d.month-1]} {d.year}'
+env.filters['datum']=date_label
+def read(name):
+    return json.loads((ROOT/'content'/f'{name}.json').read_text())
+def seed():
+    archive=read('archive')
+    pages={(p['section'],p['slug']):p for p in archive['records']+read('current')}
+    return list(pages.values()),archive['photos']
+def href(p):
+    return '/'+p['section']+'/'+p['slug']+'/'
+def build(dest, pages, photos, upload_dir=None):
+    dest=Path(dest)
+    dest.mkdir(parents=True,exist_ok=True)
+    media=read('media') if (ROOT/'content/media.json').exists() else {}
+    def local(value):
+        if not value: return ''
+        if value in media: return media[value]
+        if value.startswith('/') and not value.startswith('//'): return value
+        return value if urlsplit(value).scheme in ('https','http','mailto','tel') else ''
+    for folder in ('assets','media'):
+        if (ROOT/folder).is_dir(): shutil.copytree(ROOT/folder,dest/folder,dirs_exist_ok=True)
+    if upload_dir and Path(upload_dir).exists(): shutil.copytree(upload_dir,dest/'uploads',dirs_exist_ok=True)
+    now=datetime.now(ZoneInfo('Europe/Amsterdam')).date().isoformat()
+    def write(path, template, **ctx):
+        target=dest/path/'index.html'
+        target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_text(env.get_template(template+'.html').render(sections=SECTIONS,today=now,href=href,local=local,**ctx))
+    by={section:[] for section in SECTIONS}
+    for page in pages:
+        section=page['section']
+        if section not in by or not re.fullmatch(r'[\w%-]+',page['slug']): raise ValueError('Ongeldig pagina-adres')
+        by[section].append(page)
+        write(section+'/'+page['slug'],'detail',page=page,section=section,title=page['title'])
+    by['nieuws'].sort(key=lambda p:p.get('date',''),reverse=True)
+    by['agenda'].sort(key=lambda p:p.get('date',''))
+    future=[p for p in by['agenda'] if (p.get('end') or p.get('date',''))[:10]>=now]
+    past=[p for p in reversed(by['agenda']) if p not in future]
+    for section,items in by.items():
+        write(section,'archief' if section=='archief' else 'index',section=section,title=SECTIONS[section],items=future if section=='agenda' else items,past=past)
+    write('','home',section='',title='',photos=[local(p) for p in photos],agenda=future[:3],news=by['nieuws'][:3])
+    for section,title in [('contact','Contact'),('lid-worden','Lid worden'),('afmelden','Afmelden')]:
+        write(section,'form',title=title,section=section)
+if __name__=='__main__':
+    import sys
+    build(sys.argv[1],*seed())
+
