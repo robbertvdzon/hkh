@@ -418,3 +418,8 @@ label.field {
 #results .preview img { width: 50px; height: 50px; object-fit: cover; border-radius: 4px; }
 .preview small { display: block; }
 .research-help { margin-bottom: 0; }
+
+#sessions button { display: block; text-align: left; }
+#sessions button small { display: block; font-weight: 400; }
+.steps li::marker { content: "✓  "; color: var(--green); }
+.steps li:last-child::marker { content: "→  "; }

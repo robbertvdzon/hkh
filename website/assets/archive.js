@@ -90,7 +90,11 @@ document.querySelector("#manual").hidden = !manualMode;
 document.querySelector(manualMode ? "#manual-mode" : "#ai-mode").setAttribute("aria-current", "page");
 
 function showPreview(preview, box) {
-  if (!preview || box.childElementCount) return;
+  if (!preview) return;
+  const version = JSON.stringify(preview);
+  if (box.dataset.preview === version) return;
+  box.dataset.preview = version;
+  box.replaceChildren();
   box.append(element("h3", "Eerste treffers"), element("p", preview.total + " archiefstukken gevonden. De AI beoordeelt nu welke bij uw vraag passen."));
   const collections = {beeldbank: "Beeldbank", archief: "Documenten", artikelen: "Artikelen", library: "Bibliotheek", bidprent: "Bidprentjes", objecten: "Objecten", transcripties: "Transcripties"};
   const counts = Object.entries(preview.perCollection || {}).map(([key, n]) => (collections[key] || key) + " (" + n + ")");
@@ -321,7 +325,9 @@ async function listSessions() {
     if (!rows.length)
       sessionList.append(element("p", "U heeft nog geen archiefvragen."));
     for (const row of rows) {
-      const b = element("button", row.title || row.question);
+      const b = element("button", row.question || row.title);
+      const state = {SUCCEEDED: "Antwoord klaar", CANCELLED: "Gestopt", FAILED: "Onderzoek mislukt"}[row.status] || "Onderzoek loopt";
+      b.append(element("small", state + " · " + new Date(row.createdAt).toLocaleString("nl-NL", {dateStyle: "short", timeStyle: "short"})));
       b.className = "secondary";
       b.onclick = async () => {
         try {
@@ -454,22 +460,31 @@ async function loadValues() {
     facet: fieldSelect.value,
     facetQuery: fragment.value,
   });
-  valueSelect.replaceChildren();
+  const add = document.querySelector("#add-filter");
+  function prompt(text) {
+    const option = element("option", text);
+    option.value = "";
+    valueSelect.replaceChildren(option);
+    add.disabled = true;
+  }
+  prompt("Filterwaarden ophalen…");
   if (!fieldSelect.value) return;
   try {
     const facet = await request("/api/collections/facets?" + params);
     if (version !== facetRequest) return;
+    if (!facet.values.length) {
+      prompt("Geen waarden gevonden");
+      return;
+    }
+    valueSelect.replaceChildren();
+    add.disabled = false;
     for (const entry of facet.values) {
       const option = element("option", entry.value + " (" + entry.count + ")");
       option.value = entry.value;
       valueSelect.append(option);
     }
   } catch {
-    if (version === facetRequest) {
-      const o = element("option", "Waarden niet beschikbaar");
-      o.value = "";
-      valueSelect.append(o);
-    }
+    if (version === facetRequest) prompt("Waarden niet beschikbaar");
   }
 }
 collectionSelect.onchange = () => {
