@@ -9,6 +9,7 @@ const names = {
   inschrijvingen: "Inschrijvingen",
   contact: "Contactberichten",
   "lid-worden": "Lidmaatschappen",
+  onderzoek: "Archiefonderzoek (ook zonder redactierechten)",
   toegang: "Toegang geven",
   techniek: "Technisch beheer",
 };
@@ -93,6 +94,13 @@ async function dashboard() {
       );
   }
   screen.append(quick);
+  const research = action("Verdiepend archiefonderzoek", () => {
+    view("Verdiepend archiefonderzoek", dashboard);
+    const panel = el("div", undefined, "staff-research");
+    screen.append(panel);
+    mountStaffResearch(panel, (path, body) => api(path, body), config.publicOrigin);
+  }, "secondary");
+  quick.append(research);
   const groups = [
     [
       "Website bijwerken",

@@ -19,6 +19,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
+import staff_research
 from render import ROOT, SECTIONS, HOME_DEFAULTS, build, seed
 
 app = Flask(__name__)
@@ -101,28 +102,42 @@ def initialize():
         publish_files(conn)
 
 
-def rights(conn):
+def identity():
     bearer = request.headers.get("Authorization", "")
     if not bearer.startswith("Bearer "):
         abort(401)
     try:
-        identity = requests.get(
+        response = requests.get(
             os.environ.get("HKH_BACKEND", "http://backend:8080") + "/api/auth/me",
             headers={"Authorization": bearer},
             timeout=6,
         )
     except requests.RequestException:
         abort(503)
-    if identity.status_code != 200:
-        abort(401 if identity.status_code in (401, 403) else 503)
-    user = identity.json()
+    if response.status_code != 200:
+        abort(401 if response.status_code in (401, 403) else 503)
+    return response.json()
+
+
+def rights(conn, user=None):
+    user = user if user is not None else identity()
     if "ADMIN" in user.get("roles", []):
-        return SECTIONS_EDIT + ["toegang", "techniek"]
+        return SECTIONS_EDIT + ["onderzoek", "toegang", "techniek"]
     row = conn.execute(
         "select sections from web_permission where email=%s",
         (user["email"].strip().lower(),),
     ).fetchone()
     return row["sections"] if row else []
+
+
+def staff_email(conn):
+    user = identity()
+    if not rights(conn, user):
+        abort(403)
+    return user["email"].strip().lower()
+
+
+staff_research.register(app, db, staff_email)
 
 
 def require(conn, section):
@@ -352,7 +367,7 @@ def permissions():
             bad("Vul een e-mailadres in.")
         sections = data.get("sections", [])
         if not isinstance(sections, list) or any(
-            s not in SECTIONS_EDIT for s in sections
+            s not in SECTIONS_EDIT + ["onderzoek"] for s in sections
         ):
             bad("Onbekend onderdeel.")
         c.execute(

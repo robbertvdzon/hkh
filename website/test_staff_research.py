@@ -1,0 +1,159 @@
+"""Local PostgreSQL integration checks for round coverage, permissions and durable progress."""
+
+import os
+import unittest
+import uuid
+from contextlib import contextmanager
+from unittest.mock import patch
+
+from flask import Flask, abort
+from psycopg import sql
+
+import cms
+import staff_research as research
+
+
+class StaffResearch(unittest.TestCase):
+    def setUp(self):
+        if not os.getenv("HKH_DATABASE_URL", "").startswith("postgresql://127.0.0.1:"):
+            self.skipTest("Requires local PostgreSQL")
+        self.schema = "staff_test_" + uuid.uuid4().hex
+        with cms.db() as c:
+            c.execute(sql.SQL("create schema {}").format(sql.Identifier(self.schema)))
+        self.addCleanup(self.cleanup)
+        with self.db() as c:
+            c.execute((cms.ROOT / "schema.sql").read_text())
+            c.execute("""create table collection_item (id int,collection text,ident text,title text,
+                description text,year int,fields jsonb, document_text text,image_url text);
+                create table document_card(collection text,ident text,summary text);
+                create table app_setting(key text,value text);
+                insert into collection_item select n,'boek',n::text,'Bron '||n,
+                case when n=1 then 'De kweker woonde aan de Lindenweg.' else 'Een tekst over het dorp.' end,
+                1930,'{}',case when n=61 then repeat('a',13000) end,'https://voorbeeld.invalid/scan.png'
+                from generate_series(1,61) n""")
+        app = Flask(__name__)
+        self.owner = "a@example.invalid"
+
+        def access(c):
+            if not self.owner:
+                abort(403)
+            return self.owner
+
+        research.register(app, self.db, access)
+        self.client = app.test_client()
+
+    @contextmanager
+    def db(self):
+        with cms.db() as c:
+            c.execute(
+                sql.SQL("set search_path to {}").format(sql.Identifier(self.schema))
+            )
+            yield c
+
+    def cleanup(self):
+        with cms.db() as c:
+            c.execute(
+                sql.SQL("drop schema {} cascade").format(sql.Identifier(self.schema))
+            )
+
+    def test_rounds_sources_and_resume(self):
+        root = research.ROOT
+        response = self.client.post(root, json={"question": "Waar woonden de kwekers?"})
+        self.assertEqual(response.status_code, 201)
+        url = root + "/" + response.json["id"]
+        self.assertEqual(
+            self.client.post(root, json={"question": "Waar woonden de kwekers?"}).json,
+            response.json,
+        )
+        self.assertEqual(
+            self.client.post(root, json={"question": "Ander onderzoek"}).status_code,
+            409,
+        )
+        self.owner = "b@example.invalid"
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url + "/stop").status_code, 404)
+        self.assertEqual(self.client.get(root).json, [])
+        self.owner = None
+        self.assertEqual(
+            self.client.post(root, json={"question": "Onbevoegd"}).status_code, 403
+        )
+        self.owner = "a@example.invalid"
+        with self.db() as c:
+
+            def tick():
+                research.tick(c, research.next_job(c))
+
+            captured = []
+            runtime_id = str(uuid.uuid4())
+
+            def runtime(method, path, **kwargs):
+                if not path:
+                    captured.append(kwargs["json"])
+                    return {"id": runtime_id}
+                if path.endswith("cancel"):
+                    return {}
+                if path.endswith("result"):
+                    rows = research.batch(c, research.next_job(c))
+                    hits = (
+                        [
+                            {
+                                "nr": 1,
+                                "quote": "De kweker woonde aan de Lindenweg.",
+                                "reason": "Woonplaats",
+                                "lead": "Lindenweg",
+                            }
+                        ]
+                        if rows[0]["nr"] == 1
+                        else []
+                    )
+                    return {
+                        "result": {"reviewed": [r["nr"] for r in rows], "hits": hits}
+                    }
+                return {"status": "SUCCEEDED"}
+
+            with patch.object(research, "runtime", side_effect=runtime):
+                tick()
+                self.assertNotIn("scan.png", str(captured))
+                self.assertEqual(self.client.get(url).json["reviewed"], 0)
+                tick()
+                self.assertEqual(self.client.get(url).json["reviewed"], 60)
+                tick()
+                self.client.post(url + "/stop")
+                tick()
+                self.assertEqual(self.client.get(url).json["state"], "stopped")
+                self.client.post(url + "/resume")
+                for _ in range(12):
+                    tick()
+                final = self.client.get(url).json
+                self.assertEqual(
+                    (
+                        final["state"],
+                        final["round_no"],
+                        final["total"],
+                        final["reviewed"],
+                        final["hits"],
+                    ),
+                    ("done", 2, 61, 61, 1),
+                )
+                self.assertEqual(final["findings"][0]["ident"], "1")
+                self.assertIn("Lindenweg", final["round_leads"])
+                self.assertIn("Lindenweg", captured[-1]["input"]["instruction"])
+
+    def test_incomplete_or_unsubstantiated_result(self):
+        rows = [{"nr": 1, "body": "Een echte tekst."}]
+        with self.assertRaises(ValueError):
+            research.validate({"reviewed": [], "hits": []}, rows)
+        with self.assertRaises(ValueError):
+            research.validate(
+                {
+                    "reviewed": [1],
+                    "hits": [
+                        {"nr": 1, "quote": "Verzonnen", "reason": "Ja", "lead": ""}
+                    ],
+                },
+                rows,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -15,3 +15,29 @@ CREATE TABLE IF NOT EXISTS web_submission (
 
 ALTER TABLE web_submission ADD COLUMN IF NOT EXISTS request_hash text;
 CREATE UNIQUE INDEX IF NOT EXISTS web_submission_request ON web_submission(request_hash);
+
+CREATE TABLE IF NOT EXISTS web_research (
+ id uuid PRIMARY KEY, owner_email text NOT NULL, question text NOT NULL,
+ created timestamptz NOT NULL DEFAULT now(), state text NOT NULL DEFAULT 'active',
+ round_no integer NOT NULL DEFAULT 1, cursor_no integer NOT NULL DEFAULT 0,
+ reviewed integer NOT NULL DEFAULT 0, total integer NOT NULL DEFAULT 0,
+ round_leads text[] NOT NULL DEFAULT '{}', used_leads text[] NOT NULL DEFAULT '{}',
+ runtime_id text, attempt integer NOT NULL DEFAULT 0, execution jsonb NOT NULL,
+ message text NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS web_research_active ON web_research(owner_email) WHERE state='active';
+CREATE INDEX IF NOT EXISTS web_research_history ON web_research(owner_email,created DESC);
+CREATE TABLE IF NOT EXISTS web_research_text (
+ job uuid NOT NULL REFERENCES web_research ON DELETE CASCADE, nr integer NOT NULL,
+ collection text NOT NULL, ident text NOT NULL, title text NOT NULL, body text NOT NULL,
+ last_part boolean NOT NULL, PRIMARY KEY(job,nr)
+);
+CREATE TABLE IF NOT EXISTS web_research_hit (
+ job uuid NOT NULL REFERENCES web_research ON DELETE CASCADE, collection text NOT NULL, ident text NOT NULL,
+ nr integer NOT NULL, round_no integer NOT NULL, quote text NOT NULL, reason text NOT NULL,
+ PRIMARY KEY(job,collection,ident), FOREIGN KEY(job,nr) REFERENCES web_research_text(job,nr)
+);
+CREATE TABLE IF NOT EXISTS web_research_lead (
+ job uuid NOT NULL REFERENCES web_research ON DELETE CASCADE,
+ lead text NOT NULL, round_no integer NOT NULL, PRIMARY KEY(job,lead)
+);

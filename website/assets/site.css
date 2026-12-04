@@ -582,3 +582,11 @@ body:has(.archive-page) { background: #f8f5ed; }
 @media (max-width: 720px) {
   .home-intro { grid-template-columns: 1fr; gap: 20px; }
 }
+
+.staff-research { max-width: 48rem; }
+.staff-research form { margin: 1.5rem 0 2rem; }
+.staff-research .staff-job { display: block; width: 100%; text-align: left; margin-bottom: .6rem; }
+.staff-research small { display: block; font-weight: normal; }
+.staff-research article { padding: 1rem 0; border-top: 1px solid #c9cfc5; }
+.staff-research article a { font-size: 1.18rem; font-weight: bold; }
+.staff-research blockquote { margin: .8rem 0; padding-left: 1rem; border-left: 3px solid #b5c5b7; white-space: pre-line; }

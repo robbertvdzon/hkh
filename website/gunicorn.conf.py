@@ -1,5 +1,6 @@
 """Refresh the static calendar after midnight in Heemskerk."""
 
+import os
 import threading
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -25,3 +26,9 @@ def post_worker_init(worker):
                     worker.log.exception("Agenda bijwerken mislukt")
 
     threading.Thread(target=refresh_calendar, daemon=True).start()
+
+    if os.getenv("HKH_AGENT_RUNTIME_TOKEN"):
+        from cms import db
+        from staff_research import work
+
+        threading.Thread(target=work, args=(db,), daemon=True).start()
