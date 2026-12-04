@@ -10,6 +10,7 @@ import cms
 import staff_research as research
 from flask import Flask, abort
 from psycopg import sql
+from werkzeug.exceptions import Forbidden
 
 
 class StaffResearch(unittest.TestCase):
@@ -152,9 +153,11 @@ class StaffResearch(unittest.TestCase):
                     cms, "identity", return_value={"email": email, "roles": roles}
                 ):
                     if allowed:
+                        if email == "researcher@example.invalid":
+                            with self.assertRaises(Forbidden):
+                                cms.require(c, "onderzoek")
                         self.assertEqual(cms.staff_email(c), email)
                     else:
-                        from werkzeug.exceptions import Forbidden
 
                         with self.assertRaises(Forbidden):
                             cms.staff_email(c)

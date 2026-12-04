@@ -141,7 +141,8 @@ staff_research.register(app, db, staff_email)
 
 
 def require(conn, section):
-    if section not in rights(conn):
+    # Research-only access is checked by staff_email and grants no editorial operations.
+    if section == "onderzoek" or section not in rights(conn):
         abort(403)
 
 
