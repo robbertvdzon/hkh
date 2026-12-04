@@ -167,9 +167,13 @@ class StaffResearch(unittest.TestCase):
                                 "titel": "De kweker",
                                 "alineas": [
                                     {
+                                        "tekst": "Een inleiding zonder bron.",
+                                        "bronnen": [],
+                                    },
+                                    {
                                         "tekst": "De kweker woonde aan de Lindenweg.",
                                         "bronnen": [nr],
-                                    }
+                                    },
                                 ],
                             }
                         },
@@ -180,6 +184,7 @@ class StaffResearch(unittest.TestCase):
                 data = self.client.get(url).json
                 self.assertEqual(data["report_state"], state)
             self.assertTrue(data["report"]["preliminary"])
+            self.assertEqual(len(data["report"]["alineas"]), 1)
             self.assertEqual(data["report"]["sources"][0]["ident"], "1")
 
     def test_passage_numbers_retain_source_words(self):
