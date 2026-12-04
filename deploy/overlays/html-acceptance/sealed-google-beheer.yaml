@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: html-google-beheer
+  namespace: hkh-acceptance
+spec:
+  encryptedData:
+    admin: AgAmTPTMP5KNzMRlzyEK2ZQAydFt98c1JGBZU1Cp3sYLTFnDi5a/7bkgnl7oympOSuUGmqTeSyxCxOCYGeViIqEKu5BZkMGTsNAA56ma6zZTIbJwHN+2tT1u34gfJl7xGYjBbH88VWae79+n+ezrdyXLkPsNommiX/3XKQydOL/YQv/ubcQJ53FfSr5crhpEjjephe2qtpFZ6Vg9WfmhRQ8miRiVeLFe/lKNHLkrFm0pJsHkwW8YDYlW89dYvJ1i1UpoJUxi4/lo6J+Bm1IDwCEtNK0nobrqvOr7+4cLKjIlzQx32qKbJmjm8ZsWr38VlDJy8KKGNI3r2MEOCQDctHPTNKD+5oeCMy1ndkhX4BFM9cB9BmpVdEayNNUn5uW1iY0m4NC+luJ5cOvQkrBvmofHJR/nbzo+VHyhp7yfcPfyrjuE57UzJCQAg8tLRAFDFAaIZ+4Q5i/Lw8Q2zu/0UPjLWbnA1Jt6vVGpjG23g8bj5UPGRNLWALXhqDMz0wyeHCkiBNGfBNMAxKsIZr1PH52sh9wDRG0PmWDeEnrXNjCFTMGwYYVAflAhgZ9bLv2l+ZXMQozouGJ6eqRZ4gD7EsmB7ECEQ11yVlPUHB25WKnnJck+H3CkcGObwe/PPzV9aUGXpRfq1WbfAAwl14PWoHhiwVizJAqgtSG4ucshdTGN3HTWbfmV+ds6RXr2wz3d9m9SAHkn3+w2brlKHVgtXqsKg6ACrQhJ
+  template:
+    metadata:
+      name: html-google-beheer
+      namespace: hkh-acceptance

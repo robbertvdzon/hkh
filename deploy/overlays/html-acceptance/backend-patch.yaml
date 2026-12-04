@@ -13,3 +13,11 @@ spec:
         - {name: HKH_AI_SEARCH_FIXTURE_ENABLED, value: "false"}
         - name: HKH_AGENT_RUNTIME_TOKEN
           valueFrom: {secretKeyRef: {name: html-agent-runtime, key: token}}
+        - name: HKH_GOOGLE_CLIENT_ID
+          valueFrom: null
+          value: "1083192167302-b38lpk7pffin1jvqbtheleb587ghc0gi.apps.googleusercontent.com"
+        - name: HKH_ADMIN_ALLOWED_EMAILS
+          valueFrom: {secretKeyRef: {name: html-google-beheer, key: admin}}
+        - name: AI_ACCESS_TOKEN
+          valueFrom: null
+          value: ""

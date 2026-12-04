@@ -5,6 +5,7 @@ resources:
 - ../acceptance
 - website.yaml
 - sealed-runtime.yaml
+- sealed-google-beheer.yaml
 images:
 - name: hkh-html-web
   newName: ghcr.io/robbertvdzon/hkh-frontend
