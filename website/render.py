@@ -194,6 +194,7 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
         agenda=future[:3],
         news=by["nieuws"][:3],
     )
+    write("zoeken", "archief", section="archief", title="Zoekscherm", search_only=True)
     write("archief/medewerkers", "medewerkers", section="archief", title="Verdiepend archiefonderzoek")
     for section, title in [
         ("contact", "Contact"),

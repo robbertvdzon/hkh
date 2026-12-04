@@ -1,3 +1,4 @@
+const archiveBase = document.querySelector(".archive-page").dataset.base;
 const results = document.querySelector("#results");
 const archive = document.querySelector("#archive");
 function element(tag, text) {
@@ -253,7 +254,7 @@ async function follow(session, sequence) {
       }
       for (const link of content.querySelectorAll("a[href]")) {
         const u = new URL(link.href, location.href);
-        if (u.hash.startsWith("#/objecten/")) link.href = "/archief/" + u.hash;
+        if (u.hash.startsWith("#/objecten/")) link.href = archiveBase + u.hash;
       }
       const pdf = element("button", "Download antwoord als PDF");
       pdf.onclick = async () => {
@@ -366,7 +367,7 @@ questionForm.onsubmit = async (event) => {
     history.pushState(
       null,
       "",
-      "/archief/#onderzoek=" + encodeURIComponent(session.id),
+      archiveBase + "#onderzoek=" + encodeURIComponent(session.id),
     );
     await follow(session, sequence);
   } catch (error) {
@@ -462,7 +463,7 @@ async function listSessions() {
       );
       b.className = "secondary";
       b.onclick = () =>
-        location.assign("/archief/#onderzoek=" + encodeURIComponent(row.id));
+        location.assign(archiveBase + "#onderzoek=" + encodeURIComponent(row.id));
       sessionList.append(b);
     }
   } catch (e) {

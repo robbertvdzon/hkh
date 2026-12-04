@@ -89,6 +89,9 @@ def initialize():
     with db() as conn:
         lock(conn)
         conn.execute((ROOT / "schema.sql").read_text())
+        initial_staff = os.getenv("HKH_INITIAL_STAFF_EMAIL", "").strip().lower()
+        if initial_staff:
+            conn.execute("insert into web_permission(email,sections) values(%s,array['onderzoek']) on conflict do nothing", (initial_staff,))
         pages, photos = seed()
         for p in pages + [
             dict(
@@ -130,9 +133,22 @@ def rights(conn, user=None):
     return row["sections"] if row else []
 
 
+def is_staff(conn, user):
+    return conn.execute(
+        "select exists(select 1 from web_permission where email=%s and 'onderzoek'=any(sections)) as member",
+        (user["email"].strip().lower(),),
+    ).fetchone()["member"]
+
+
+@app.get("/api/redactie/onderzoek/toegang")
+def research_access():
+    with db() as c:
+        return jsonify(isStaff=is_staff(c, identity()))
+
+
 def staff_email(conn):
     user = identity()
-    if not rights(conn, user):
+    if not is_staff(conn, user):
         abort(403)
     return user["email"].strip().lower()
 
@@ -170,10 +186,20 @@ def error(exc):
     ), exc.code
 
 
+@app.get("/api/redactie/collectiestand")
+def archive_counts():
+    with db() as c:
+        require(c, "techniek")
+        counts = c.execute("""select count(*) filter(where nullif(document_text,'') is not null) texts,
+                (select count(*) from document_card where error is null) cards from collection_item""").fetchone()
+        return jsonify(**counts, environment=os.getenv("HKH_ENVIRONMENT_LABEL", "de huidige omgeving"))
+
+
 @app.get("/api/redactie/account")
 def account():
     with db() as c:
-        return jsonify(sections=rights(c))
+        user = identity()
+        return jsonify(sections=rights(c, user), isStaff=is_staff(c, user))
 
 
 @app.get("/api/redactie/items/<section>")
@@ -285,10 +311,15 @@ def save(section):
                     if (
                         not isinstance(b, dict)
                         or b.get("kind") not in ("heading", "text")
-                        or set(b) != {"kind", "text"}
+                        or not {"kind", "text"} <= b.keys() <= {"kind", "text", "links"}
                     ):
                         bad("Ongeldige alinea.")
                     clean(b["text"], 20000)
+                    if "links" in b:
+                        # Only existing imported links may move with edited article text.
+                        old_links = [link for old in previous for link in old.get("links", [])]
+                        if not isinstance(b["links"], list) or any(link not in old_links for link in b["links"]):
+                            bad("Onbekende link in de artikeltekst.")
                 p["blocks"] = blocks
         version = body["version"] + 1
         c.execute(

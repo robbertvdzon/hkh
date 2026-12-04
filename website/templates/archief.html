@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block main %}
-<div class="reading band archive-page">
+<div class="reading band archive-page" data-base="{{ archive_base }}">
 <noscript><p>Schakel JavaScript in om het archief te doorzoeken.</p></noscript>
 <section id="research">
 <h1>Stel een vraag over de geschiedenis van Heemskerk</h1>
@@ -8,8 +8,8 @@
 <form id="ask">
 <input id="question" aria-label="Uw archiefvraag" required minlength="3" maxlength="1000" placeholder="Wie was burgemeester Nielen?">
 <button disabled>Vraag stellen</button></form>
-<div class="archive-tools"><a href="/archief/?zoeken=handmatig">Handmatig zoeken</a>
-<a href="/archief/?weergave=mijn-vragen">Mijn archiefvragen</a><a href="/archief/medewerkers/">Onderzoek voor medewerkers</a></div>
+<div class="archive-tools"><a href="{{ archive_base }}?zoeken=handmatig">Handmatig zoeken</a>
+<a href="{{ archive_base }}?weergave=mijn-vragen">Mijn archiefvragen</a><a data-staff-link hidden href="/archief/medewerkers/">Onderzoek voor medewerkers</a></div>
 </div>
 <div class="example-questions">
 <p>Probeer bijvoorbeeld</p>
@@ -17,7 +17,7 @@
 <button type="button">{{ question }}</button>
 {% endfor %}
 </div></section>
-<section id="manual" hidden><a class="crumb" href="/archief/">← Vraag het archief</a><h1>Handmatig zoeken</h1>
+<section id="manual" hidden><a class="crumb" href="{{ archive_base }}">← Vraag het archief</a><h1>Handmatig zoeken</h1>
 <form id="archive" class="sheet"><label>Zoekwoord<input name="q" maxlength="1000" placeholder="Een straat, naam of onderwerp"></label>
 <details><summary>Uitgebreid zoeken</summary>
 <label>Collectie<select name="collection"><option value="">Alle collecties</option>{% for key,name in [('archief','Krantenknipsels en documenten'),('beeldbank','Beeldbank'),('library','Bibliotheek'),('bidprent','Bidprentjes'),('artikelen','Heemskring-artikelen'),('objecten','Objecten'),('transcripties','Transcripties')] %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
@@ -27,12 +27,12 @@
 <label>Sorteren op<select name="sort"><option value="relevance">Relevantie</option><option value="title">Titel</option><option value="newest">Nieuwste eerst</option><option value="oldest">Oudste eerst</option><option value="number">Inventarisnummer</option></select></label>
 </details><button>Zoek in de collectie</button></form></section>
 <section id="history" hidden>
-<a class="crumb" href="/archief/">← Naar het archief</a>
+<a class="crumb" href="{{ archive_base }}">← Naar het archief</a>
 <h1>Mijn archiefvragen</h1><p id="account-intro">Log in met Google om uw archiefvragen ook op een ander apparaat terug te vinden.</p>
 <div id="account"></div>
-<p><a href="/archief/medewerkers/">Naar onderzoek voor medewerkers</a></p>
+<p><a data-staff-link hidden href="/archief/medewerkers/">Naar onderzoek voor medewerkers</a></p>
 <h2>Eerdere vragen</h2><div id="sessions"></div></section>
-<div id="research-nav" class="research-nav" hidden><a href="/archief/">← Naar het archief</a><a href="/archief/?weergave=mijn-vragen">Mijn archiefvragen</a></div>
+<div id="research-nav" class="research-nav" hidden><a href="{{ archive_base }}">← Naar het archief</a><a href="{{ archive_base }}?weergave=mijn-vragen">Mijn archiefvragen</a></div>
 <div id="results" tabindex="-1"></div>
 <template id="investigation">
 <h1 class="investigation-title"></h1>

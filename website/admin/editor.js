@@ -9,7 +9,7 @@ const names = {
   inschrijvingen: "Inschrijvingen",
   contact: "Contactberichten",
   "lid-worden": "Lidmaatschappen",
-  onderzoek: "Archiefonderzoek (ook zonder redactierechten)",
+  onderzoek: "Medewerker · toegang tot verdiepend archiefonderzoek",
   toegang: "Toegang geven",
   techniek: "Technisch beheer",
 };
@@ -66,7 +66,7 @@ async function api(path, body, method) {
   if (!r.ok) {
     if (r.status === 401) sessionStorage.removeItem(sessionKey);
     throw Error(
-      data.error || "Dit is niet gelukt. Probeer opnieuw in te loggen.",
+      data.message || data.error || (r.status === 403 ? "U heeft hiervoor geen toegang." : "De aanvraag is niet gelukt. Probeer het opnieuw."),
     );
   }
   return data;
@@ -76,6 +76,12 @@ async function dashboard() {
   permissions = data.sections;
   view("Wat wilt u doen?");
   document.querySelector("#logout").hidden = false;
+  if (location.pathname.startsWith("/techniek/")) {
+    if (permissions.includes("techniek")) return showTechnical();
+    view("Technisch beheer", () => location.assign("/admin/"));
+    screen.textContent = "Alleen de websitebeheerder heeft hier toegang.";
+    return;
+  }
   if (!permissions.length) {
     screen.textContent =
       "Uw account heeft nog geen toegang. Vraag de beheerder om toegang.";
@@ -100,7 +106,7 @@ async function dashboard() {
     screen.append(panel);
     mountStaffResearch(panel, (path, body) => api(path, body), config.publicOrigin);
   }, "secondary");
-  quick.append(research);
+  if (data.isStaff) quick.append(research);
   const groups = [
     [
       "Website bijwerken",
@@ -250,55 +256,7 @@ function edit(s, row) {
   const [photoLabel, photo] = input("Hoofdfoto vervangen", "", "file");
   photo.accept = "image/*";
   form.append(photoLabel);
-  const blocks = p.blocks || [];
-  form.append(el("h2", "Tekst"));
-  const box = el("div");
-  form.append(box);
-  function showBlocks() {
-    box.replaceChildren();
-    for (const [i, b] of blocks.entries()) {
-      if (!["text", "heading"].includes(b.kind)) {
-        box.append(
-          el(
-            "p",
-            b.kind === "image"
-              ? "Bestaande afbeelding"
-              : (b.items || []).join(" · "),
-            "hint",
-          ),
-        );
-        continue;
-      }
-      const [label, field] = input(
-        b.kind === "heading" ? "Tussenkop" : "Alinea",
-        b.text,
-        b.kind === "heading" ? "text" : "textarea",
-      );
-      field.oninput = () => {
-        blocks[i] = { kind: b.kind, text: field.value };
-      };
-      box.append(label);
-    }
-  }
-  if (!blocks.length) blocks.push({ kind: "text", text: "" });
-  showBlocks();
-  const bar = el("div", undefined, "toolbar");
-  form.append(bar);
-  for (const [kind, text] of [
-    ["text", "Alinea toevoegen"],
-    ["heading", "Tussenkop toevoegen"],
-  ])
-    bar.append(
-      action(
-        text,
-        () => {
-          blocks.push({ kind, text: "" });
-          showBlocks();
-          box.querySelector("label:last-child :is(input,textarea)")?.focus();
-        },
-        "secondary",
-      ),
-    );
+  const readArticle = articleEditor(form, p.blocks || []);
   const [pdfLabel, pdf] = input("PDF toevoegen (optioneel)", "", "file");
   pdf.accept = "application/pdf";
   form.append(pdfLabel);
@@ -324,7 +282,7 @@ function edit(s, row) {
     const data = {
       slug,
       title: title.value,
-      blocks: blocks.filter((b) => b.text === undefined || b.text.trim()),
+      blocks: readArticle(),
       version: row.version,
       publish,
       withdraw,
@@ -541,10 +499,11 @@ async function access() {
       statusLine.textContent = "De toegang is opgeslagen.";
     }),
   );
-  for (const p of people)
+  screen.append(el("h2", "Personen met toegang"));
+  for (const p of people.filter(person => person.sections.length))
     screen.append(
       action(
-        p.email,
+        p.email + " · " + (p.sections.includes("onderzoek") ? "Medewerker" : "Redacteur"),
         () => {
           email.value = p.email;
           for (const [s, b] of Object.entries(checks))

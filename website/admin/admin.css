@@ -109,3 +109,32 @@ button[hidden] {
     width: 100%;
   }
 }
+
+.article-toolbar { display: flex; gap: .5rem; background: #f0f3ed; border: 1px solid var(--line); padding: .6rem; border-radius: .5rem .5rem 0 0; }
+.article-toolbar button { padding: .4rem .8rem; }
+.article-paper { padding: .9rem 1.25rem; min-height: 13rem; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 .5rem .5rem; background: white; font-weight: 400; white-space: pre-wrap; overflow-wrap: anywhere; }
+.article-paper p,.article-paper div { margin: 0 0 .85rem; }
+.article-paper h2 { font-size: 1.5rem; margin: .85rem 0 .4rem; }
+.article-attachment { display: block; border-left: 2px solid #a8b8aa; color: #43604c; font-size: .92rem; padding-left: .6rem; }
+
+.tech { max-width: 1040px; }
+.tech-menu { display: flex; gap: .4rem 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 1.4rem; padding: 0 0 .6rem; }
+.tech-menu a { color: var(--green); padding-block: .45rem; text-decoration: none; }
+.tech-menu a[aria-current] { border-bottom: 3px solid var(--green); font-weight: 650; }
+.tech-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: .8rem; }
+.tech-stat,.tech-box { background: white; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: .5rem; }
+.tech-stat strong { display: block; font-size: 1.6rem; font-family: Georgia,serif; }
+.tech-box { margin: 1rem 0; }
+.tech-box h2,.tech h2 { font-size: 1.55rem; margin-block: 1rem .5rem; }
+.tech-box h2:first-child { margin-top: 0; }
+.tech label { display: block; margin: .7rem 0; font-weight: 600; }
+.tech label :is(input:not([type=checkbox]),select,textarea) { display: block; max-width: 42rem; }
+.tech input[type=checkbox] { width: auto; margin-right: .4rem; }
+.tech table { width: 100%; border-collapse: collapse; font-size: .96rem; }
+.tech th,.tech td { padding: .6rem .8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tech th { background: #eaf0e8; }
+.tech-scroll { overflow-x: auto; }
+.tech details { margin: .8rem 0; }
+.tech pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; }
+.tech summary { cursor: pointer; }
+.tech img { max-width: 100%; height: auto; }

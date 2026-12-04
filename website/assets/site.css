@@ -598,3 +598,11 @@ body:has(.archive-page) { background: #f8f5ed; }
   .site-header .brand { flex: 1 1 12rem; }
   .mast-actions { margin-left: auto; }
 }
+
+footer .mode-switch { justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: .85rem; padding-top: 1.4rem; }
+.mode-switch > span { font-size: .9rem; }
+.mode-switch [role="group"] { display: inline-flex; border: 1px solid #aebfb4; border-radius: 2rem; overflow: hidden; }
+.mode-switch [role="group"] a { padding: .5rem 1rem; text-decoration: none; line-height: 1.2; color: white; }
+.mode-switch a[aria-current] { background: #fffdf6; color: #173c2c; }
+.mode-switch a:focus-visible { outline-offset: -4px; }
+[data-staff-link][hidden] { display: none; }

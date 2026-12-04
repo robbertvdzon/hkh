@@ -21,6 +21,8 @@ spec:
         readinessProbe: {tcpSocket: {port: 8080}, periodSeconds: 4}
         resources: {requests: {cpu: 25m, memory: 80Mi}, limits: {memory: 384Mi}}
         env:
+        - {name: HKH_ENVIRONMENT_LABEL, value: "acceptatie"}
+        - {name: HKH_INITIAL_STAFF_EMAIL, valueFrom: {secretKeyRef: {name: html-google-beheer, key: admin}}}
         - {name: HKH_AGENT_RUNTIME_TOKEN, valueFrom: {secretKeyRef: {name: html-agent-runtime, key: token}}}
         - {name: HKH_DATABASE_URL, valueFrom: {secretKeyRef: {name: central-postgres, key: url}}}
         - {name: HKH_DATABASE_USER, valueFrom: {secretKeyRef: {name: central-postgres, key: username}}}

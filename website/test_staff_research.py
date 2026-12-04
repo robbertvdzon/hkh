@@ -144,9 +144,11 @@ class StaffResearch(unittest.TestCase):
             c.execute(
                 "insert into web_permission values('researcher@example.invalid', array['onderzoek'])"
             )
+            c.execute("insert into web_permission values('redacteur@example.invalid', array['agenda'])")
             for email, roles, allowed in [
+                ("redacteur@example.invalid", [], False),
                 ("researcher@example.invalid", [], True),
-                ("beheer@example.invalid", ["ADMIN"], True),
+                ("beheer@example.invalid", ["ADMIN"], False),
                 ("bezoeker@example.invalid", [], False),
             ]:
                 with patch.object(
