@@ -1,1 +1,1 @@
-{% extends 'base.html' %}{% block main %}<div class="reading band"><h1>{{ title }}</h1>{% set kind=section %}{% include 'fields.html' %}</div>{% endblock %}
+{% extends 'base.html' %}{% block main %}<div class="reading band"><h1>{{ title }}</h1>{% if section=="lid-worden" %}<p>Met uw lidmaatschap steunt u het werk van de Kring en ontvangt u het tijdschrift Heemskring. De contributie bedraagt {{ settings.fee }}. De ledenadministratie neemt contact op over de betaling.</p>{% endif %}{% set kind=section %}{% include 'fields.html' %}</div>{% endblock %}

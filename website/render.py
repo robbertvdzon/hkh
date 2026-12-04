@@ -9,6 +9,13 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 ROOT=Path(__file__).resolve().parent
 SECTIONS={'agenda':'Agenda','nieuws':'Nieuws','ontdek':'Ontdek Heemskerk','geheugen':'Geheugen van Heemskerk','archief':'Archief','educatie':'Educatie','vereniging':'Vereniging'}
+HOME_DEFAULTS={
+    'heading':'Ontdek de geschiedenis van Heemskerk',
+    'intro':'Verhalen uit het dorp, bijzondere archiefstukken en activiteiten van de Historische Kring.',
+    'address':'A. Verherentstraat 5/2a · 1961 GD Heemskerk',
+    'opening':'Historisch Huis · maandag 14.00–16.00 uur',
+    'fee':'€ 18,75 per jaar',
+}
 MONTHS='januari februari maart april mei juni juli augustus september oktober november december'.split()
 env=Environment(loader=FileSystemLoader(ROOT/'templates'),autoescape=select_autoescape())
 def date_label(value):
@@ -24,7 +31,8 @@ def seed():
     return list(pages.values()),archive['photos']
 def href(p):
     return '/'+p['section']+'/'+p['slug']+'/'
-def build(dest, pages, photos, upload_dir=None):
+def build(dest, pages, photos, upload_dir=None, home=None):
+    settings={**HOME_DEFAULTS,**(home or {})}
     dest=Path(dest)
     dest.mkdir(parents=True,exist_ok=True)
     media=read('media') if (ROOT/'content/media.json').exists() else {}
@@ -35,12 +43,16 @@ def build(dest, pages, photos, upload_dir=None):
         return value if urlsplit(value).scheme in ('https','http','mailto','tel') else ''
     for folder in ('assets','media'):
         if (ROOT/folder).is_dir(): shutil.copytree(ROOT/folder,dest/folder,dirs_exist_ok=True)
-    if upload_dir and Path(upload_dir).exists(): shutil.copytree(upload_dir,dest/'uploads',dirs_exist_ok=True)
+    if upload_dir:
+        referenced=set(re.findall(r'/uploads/([a-f0-9]{32}\.(?:webp|pdf))',json.dumps([pages,photos])))
+        for name in referenced:
+            (dest/'uploads').mkdir(exist_ok=True)
+            shutil.copyfile(Path(upload_dir)/name,dest/'uploads'/name)
     now=datetime.now(ZoneInfo('Europe/Amsterdam')).date().isoformat()
     def write(path, template, **ctx):
         target=dest/path/'index.html'
         target.parent.mkdir(parents=True,exist_ok=True)
-        target.write_text(env.get_template(template+'.html').render(sections=SECTIONS,today=now,href=href,local=local,**ctx))
+        target.write_text(env.get_template(template+'.html').render(settings=settings,sections=SECTIONS,today=now,href=href,local=local,**ctx))
     by={section:[] for section in SECTIONS}
     for page in pages:
         section=page['section']

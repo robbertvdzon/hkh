@@ -1,4 +1,18 @@
 {
   "googleClientId": "1083192167302-b38lpk7pffin1jvqbtheleb587ghc0gi.apps.googleusercontent.com",
-  "technicalAdmin": "/techniek/"
+  "technicalAdmin": "/techniek/",
+  "home": {
+    "heading": "Ontdek de geschiedenis van Heemskerk",
+    "intro": "Verhalen uit het dorp, bijzondere archiefstukken en activiteiten van de Historische Kring.",
+    "address": "A. Verherentstraat 5/2a · 1961 GD Heemskerk",
+    "opening": "Historisch Huis · maandag 14.00–16.00 uur",
+    "fee": "€ 18,75 per jaar"
+  },
+  "media": {
+    "https://www.historischekringheemskerk.nl/wp-content/uploads/2024/11/Luchtfoto-Heemskerk-Oud-10291-1024x1024.webp": "/media/2e0012ba0607580bcdff.webp",
+    "https://www.historischekringheemskerk.nl/wp-content/uploads/2024/11/Kasteel-Assumburg-20947-1024x1024.webp": "/media/a42cfab04456c72be1c7.webp",
+    "https://www.historischekringheemskerk.nl/wp-content/uploads/2024/11/Standbeeld-Maerten-van-Heemskerck-10304.webp": "/media/02cde7a54c5098257629.webp",
+    "https://www.historischekringheemskerk.nl/wp-content/uploads/2024/11/Chateau-Marquette-15533.webp": "/media/719ca31bf23f1d7bc4d4.webp",
+    "https://www.historischekringheemskerk.nl/wp-content/uploads/2024/11/header-hkh-beelden-vierkant-mariaschool-1280x1280-1-1024x1024.jpg": "/media/5fc33cd91aea9b3362de.webp"
+  }
 }

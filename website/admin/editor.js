@@ -1,4 +1,4 @@
-const names={agenda:'Agenda',nieuws:'Nieuws en nieuwsbrieven',ontdek:'Ontdek Heemskerk',geheugen:'Geheugen van Heemskerk',educatie:'Educatie',vereniging:'Vereniging',homepage:'Homepagefoto’s',inschrijvingen:'Inschrijvingen',contact:'Contactberichten','lid-worden':'Lidmaatschappen',toegang:'Toegang geven',techniek:'Technisch beheer'};
+const names={agenda:'Agenda',nieuws:'Nieuws en nieuwsbrieven',ontdek:'Ontdek Heemskerk',geheugen:'Geheugen van Heemskerk',educatie:'Educatie',vereniging:'Vereniging',homepage:'Homepage en praktische informatie',inschrijvingen:'Inschrijvingen',contact:'Contactberichten','lid-worden':'Lidmaatschappen',toegang:'Toegang geven',techniek:'Technisch beheer'};
 const screen=document.querySelector('#screen'),statusLine=document.querySelector('#status'),trail=document.querySelector('#trail');
 const sessionKey='hkh-redactie-sessie';
 let config,permissions;
@@ -72,28 +72,38 @@ function edit(s,row){
   if(!blocks.length)blocks.push({kind:'text',text:''});showBlocks();
   const bar=el('div',undefined,'toolbar');form.append(bar);
   for(const [kind,text] of [['text','Alinea toevoegen'],['heading','Tussenkop toevoegen']])bar.append(action(text,()=>{blocks.push({kind,text:''});showBlocks();box.querySelector('label:last-child :is(input,textarea)')?.focus();},'secondary'));
+  const [pdfLabel,pdf]=input('PDF toevoegen (optioneel)','','file');pdf.accept='application/pdf';form.append(pdfLabel);
   const foot=el('div',undefined,'toolbar');form.append(foot);
-  async function save(publish){
+  async function save(publish,withdraw=false){
     if(!title.value.trim()){title.focus();throw Error('Vul eerst een titel in.');}
     const slug=p.slug||title.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,150)+'-'+crypto.randomUUID().slice(0,6);
-    const data={slug,title:title.value,blocks:blocks.filter(b=>b.text===undefined||b.text.trim()),version:row.version,publish};
+    const data={slug,title:title.value,blocks:blocks.filter(b=>b.text===undefined||b.text.trim()),version:row.version,publish,withdraw};
     for(const [k,f] of Object.entries(fields))data[k]=k==='capacity'?Number(f.value):f.value;
+    if(pdf.files.length){const file=pdf.files[0];data.blocks.push({kind:'document',src:await fileUpload(file,s),text:file.name});}
     if(photo.files.length)data.image=await fileUpload(photo.files[0],s);
-    await api('/api/redactie/items/'+s,data);await openSection(s);statusLine.textContent=publish?'Gepubliceerd. Uw wijziging staat op de website.':'Concept opgeslagen.';
+    await api('/api/redactie/items/'+s,data);await openSection(s);statusLine.textContent=withdraw?'De pagina is teruggezet naar concept.':publish?'Gepubliceerd. Uw wijziging staat op de website.':'Concept opgeslagen.';
   }
   foot.append(action('Publiceren',()=>save(true)),action('Concept opslaan',()=>save(false),'secondary'));
+  if(row.online)foot.append(action('Van de website halen',async()=>{
+    if(confirm('Wilt u deze pagina terugzetten naar concept? De tekst blijft bewaard.'))await save(false,true);
+  },'secondary'));
 }
 async function photos(row){
   view(names.homepage,dashboard);const selected=[...row.draft.photos];
-  const list=el('div');screen.append(list);
-  function refresh(){list.replaceChildren();selected.forEach((url,i)=>{const line=el('div',undefined,'row'),img=el('img');img.className='photo';img.src=url;img.alt='Homepagefoto '+(i+1);
+  const inputs={},settings={...config.home,...row.draft.settings};
+  const form=el('div',undefined,'editor');screen.append(form);
+  for(const [key,text] of Object.entries({heading:'Titel van de homepage',intro:'Inleiding',address:'Adres',opening:'Openingstijden',fee:'Contributie'})){
+    const [label,field]=input(text,settings[key]);form.append(label);inputs[key]=field;
+  }
+  form.append(el('h2','Homepagefoto’s'));const list=el('div');form.append(list);
+  function refresh(){list.replaceChildren();selected.forEach((url,i)=>{const line=el('div',undefined,'row'),img=el('img');img.className='photo';img.src=config.media?.[url]||url;img.alt='Homepagefoto '+(i+1);
     line.append(img,action('Uit selectie halen',()=>{selected.splice(i,1);refresh();},'secondary'));list.append(line);});}refresh();
   const [label,file]=input('Foto’s toevoegen','','file');file.multiple=true;file.accept='image/*';screen.append(label);
   screen.append(action('Selectie publiceren',async()=>{for(const f of file.files)selected.push(await fileUpload(f,'homepage'));
-    await api('/api/redactie/items/homepage',{slug:'fotos',photos:selected,version:row.version,publish:true});await openSection('homepage');statusLine.textContent='De fotoselectie is gepubliceerd.';}));
+    await api('/api/redactie/items/homepage',{slug:'fotos',settings:Object.fromEntries(Object.entries(inputs).map(([k,f])=>[k,f.value])),photos:selected,version:row.version,publish:true});await openSection('homepage');statusLine.textContent='De fotoselectie is gepubliceerd.';}));
 }
 async function inbox(s){const rows=await api('/api/redactie/aanvragen/'+s);view(names[s],dashboard);if(!rows.length)screen.append(el('p','Er zijn nog geen aanvragen.'));
-  for(const row of rows){const d=row.details;const card=el('article',undefined,'line');card.append(el('h2',d.name),el('p',[row.slug,row.status,d.email,d.school,d.count&&d.count+' personen'].filter(Boolean).join(' · ')),el('p',d.message));screen.append(card);}
+  for(const row of rows){const d=row.details;const card=el('article',undefined,'line');card.append(el('h2',d.name),el('p',[row.slug,row.status,d.email,d.school,d.address,d.postcode,d.city,d.count&&d.count+' personen'].filter(Boolean).join(' · ')),el('p',d.message));screen.append(card);}
 }
 async function access(){
   const people=await api('/api/redactie/toegang');view('Toegang geven',dashboard);

@@ -16,7 +16,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
-from render import ROOT, SECTIONS, build, seed
+from render import ROOT, SECTIONS, HOME_DEFAULTS, build, seed
 
 app=Flask(__name__)
 app.config['MAX_CONTENT_LENGTH']=16*1024*1024
@@ -37,7 +37,8 @@ def publish_files(conn):
     releases.mkdir(parents=True,exist_ok=True)
     release=releases/uuid.uuid4().hex
     try:
-        build(release,pages,photos,DATA/'uploads')
+        home=conn.execute("select published from web_page where section='homepage' and slug='fotos'").fetchone()
+        build(release,pages,photos,DATA/'uploads',(home or {}).get('published',{}).get('settings',{}))
         pointer=DATA/('current-'+uuid.uuid4().hex)
         pointer.symlink_to(release.relative_to(DATA))
         pointer.replace(DATA/'current')
@@ -100,6 +101,8 @@ def save(section):
             previous=p.get('photos',[])
             if any(not isinstance(s,str) or (s not in previous and not valid_upload(s)) for s in photos): bad('Kies een geüploade foto.')
             p['photos']=list(dict.fromkeys(photos))
+            if 'settings' in body:
+                p['settings']={k:clean(body['settings'].get(k,default),400) or default for k,default in HOME_DEFAULTS.items()}
         else:
             title=clean(body.get('title'),200)
             if not title: bad('Vul een titel in.')
@@ -125,22 +128,34 @@ def save(section):
                 previous=p.get('blocks',[])
                 for b in blocks:
                     if b in previous: continue
+                    if isinstance(b,dict) and b.get('kind')=='document' and valid_upload(b.get('src'),'pdf') and clean(b.get('text'),200): continue
                     if not isinstance(b,dict) or b.get('kind') not in ('heading','text') or set(b)!={'kind','text'}: bad('Ongeldige alinea.')
                     clean(b['text'],20000)
                 p['blocks']=blocks
         version=body['version']+1
         c.execute('insert into web_page(section,slug,draft,version) values (%s,%s,%s,%s) on conflict(section,slug) do update set draft=excluded.draft,version=excluded.version',(section,slug,Jsonb(p),version))
+        if body.get('withdraw') is True:
+            if section=='homepage':bad('Kies voor de homepage een nieuwe selectie.')
+            c.execute('update web_page set published=null where section=%s and slug=%s',(section,slug))
+            publish_files(c)
         if body.get('publish') is True:
             c.execute('update web_page set published=draft where section=%s and slug=%s',(section,slug))
             publish_files(c)
         return jsonify(version=version)
-def valid_upload(url):
-    return isinstance(url,str) and re.fullmatch(r'/uploads/[0-9a-f]{32}\.webp',url) and (DATA/url.lstrip('/')).is_file()
+def valid_upload(url,extension='webp'):
+    return isinstance(url,str) and re.fullmatch(r'/uploads/[0-9a-f]{32}\.'+extension,url) and (DATA/url.lstrip('/')).is_file()
 @app.post('/api/redactie/upload/<section>')
 def upload(section):
     with db() as c: require(c,section)
     file=request.files.get('file')
     if file is None: bad('Kies een foto.')
+    if (file.filename or '').lower().endswith('.pdf') and section!='homepage':
+        header=file.read(5)
+        if header!=b'%PDF-':bad('Kies een geldig PDF-bestand.')
+        file.seek(0)
+        folder=DATA/'uploads';folder.mkdir(parents=True,exist_ok=True)
+        name=uuid.uuid4().hex+'.pdf';file.save(folder/name)
+        return jsonify(url='/uploads/'+name)
     try:
         with Image.open(file) as src:
             if src.width*src.height>40000000: bad('De foto is te groot.')
@@ -184,6 +199,11 @@ def submit():
         details={k:clean(data.get(k,''),n) for k,n in [('name',160),('email',254),('school',200),('message',3000)]}
         if not details['name'] or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',details['email']):bad('Vul uw naam en e-mailadres in.')
         if kind=='contact' and not details['message']:bad('Vul uw bericht in.')
+        if kind=='lid-worden':
+            for field in ('address','postcode','city'):
+                details[field]=clean(data.get(field,''),200)
+                if not details[field]:bad('Vul uw volledige adres in.')
+            if data.get('privacy')!='on':bad('Lees en bevestig het privacyreglement.')
         if kind=='educatie' and not details['school']:bad('Vul uw school en groep in.')
         status='ontvangen'; cancel=None
         if kind in ('educatie','inschrijving'):

@@ -18,7 +18,7 @@ def urls(value):
             yield from urls(item)
     elif isinstance(value,str):
         u=urlparse(value)
-        if u.hostname in ('www.historischekringheemskerk.nl','historischekringheemskerk.nl') and u.path.lower().endswith(('.jpg','.jpeg','.png','.webp','.gif','.pdf')):
+        if u.hostname in ('www.historischekringheemskerk.nl','historischekringheemskerk.nl') and ('/geheugenvanheemskerk/image/' in u.path or u.path.lower().endswith(('.jpg','.jpeg','.png','.webp','.gif','.pdf'))):
             yield value
 
 def copy(url):

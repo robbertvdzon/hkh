@@ -7,7 +7,7 @@ form.addEventListener('submit',async event=>{
   Object.assign(data,{kind:form.dataset.kind,slug:form.dataset.slug});
   if(data.kind==='afmelden') data.token=location.hash.slice(1);
   try {
-    const response=await fetch('/api/redactie/formulieren',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const response=await fetch(apiUrl('/api/redactie/formulieren'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     const result=await response.json();
     if(!response.ok) throw new Error(result.error||'Versturen is niet gelukt.');
     status.textContent=result.message;

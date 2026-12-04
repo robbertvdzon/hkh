@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% from 'cards.html' import cards %}
 {% block main %}
-<section class="hero"><div class="strip" data-photos='{{ photos|tojson }}'>{% for src in photos[:5] %}<img src="{{ src }}" alt="">{% endfor %}</div><div class="wrap lead"><h1>Ontdek de geschiedenis<br>van Heemskerk</h1><p>Verhalen uit het dorp, bijzondere archiefstukken en activiteiten van de Historische Kring.</p><a class="button" href="/agenda/">Bekijk de agenda</a> <a class="button secondary" href="/archief/">Zoek in het archief</a></div></section>
+<section class="hero"><div class="strip" data-photos='{{ photos|tojson }}'>{% for src in photos[:5] %}<img src="{{ src }}" alt="">{% endfor %}</div><div class="wrap lead"><h1>{{ settings.heading }}</h1><p>{{ settings.intro }}</p><a class="button" href="/agenda/">Bekijk de agenda</a> <a class="button secondary" href="/archief/">Zoek in het archief</a></div></section>
 <div class="wrap band"><div class="sectionhead"><h2>Binnenkort</h2><a href="/agenda/">Hele agenda →</a></div>{{ cards(agenda,href,local) if agenda else 'Er staan nog geen nieuwe activiteiten in de agenda.' }}</div>
 <div class="tint"><div class="wrap band"><div class="sectionhead"><h2>Nieuws van de Kring</h2><a href="/nieuws/">Al het nieuws →</a></div>{{ cards(news,href,local) }}</div></div>
-<div class="wrap band feature"><h2>Geheugen van Heemskerk</h2><p>Heemskerkers vertellen over de straten, scholen en mensen van vroeger.</p><a href="/geheugen/">Lees de verhalen →</a></div>
+<div class="wrap band pair"><div class="feature"><h2>Geheugen van Heemskerk</h2><p>Heemskerkers vertellen over de straten, scholen en mensen van vroeger.</p><a href="/geheugen/">Lees de verhalen →</a></div><div class="feature"><h2>Voor scholen</h2><p>Ontdek het lesaanbod voor de klas, van kasteelbezoek tot historische wandeling.</p><a href="/educatie/">Bekijk het lesaanbod →</a></div></div>
 <script src="/assets/photos.js" defer></script>{% endblock %}
