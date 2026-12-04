@@ -476,7 +476,9 @@ def submit():
         ).fetchone()
         if old:
             return confirmation(
-                old["status"], receipt if old["kind"] == "inschrijving" else None, old["kind"]
+                old["status"],
+                receipt if old["kind"] == "inschrijving" else None,
+                old["kind"],
             )
         slug = clean(data.get("slug", ""), 180)
         details = {
@@ -552,7 +554,14 @@ def confirmation(status, cancel, kind):
             "ingeschreven": "Uw inschrijving is opgeslagen.",
             "wachtlijst": "U staat op de wachtlijst.",
             "afgemeld": "Deze inschrijving is afgemeld.",
-        }.get(status, {"contact": "Uw bericht is ontvangen.", "lid-worden": "Uw aanmelding is ontvangen door de ledenadministratie.", "educatie": "Uw aanvraag is ontvangen door de werkgroep Educatie."}.get(kind, "Uw aanvraag is ontvangen.")),
+        }.get(
+            status,
+            {
+                "contact": "Uw bericht is ontvangen.",
+                "lid-worden": "Uw aanmelding is ontvangen door de ledenadministratie.",
+                "educatie": "Uw aanvraag is ontvangen door de werkgroep Educatie.",
+            }.get(kind, "Uw aanvraag is ontvangen."),
+        ),
         cancel=cancel,
     )
 

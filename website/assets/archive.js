@@ -5,6 +5,27 @@ function element(tag, text) {
   node.textContent = text;
   return node;
 }
+function recordTitle(item) {
+  const title = item.title?.trim();
+  if (title && !/^(?:fotograaf|straat|titel|beschrijving)\s*:\s*$/i.test(title))
+    return title;
+  const description = (item.description || item.snippet || "").trim();
+  if (!description) return "Archiefstuk " + item.ident;
+  return description.length <= 110
+    ? description
+    : description.slice(0, 110).replace(/\s+\S*$/, "") + "…";
+}
+
+function mediaUrl(value) {
+  const url = new URL(value, location.origin);
+  if (
+    url.hostname === "hkh.vdzonsoftware.nl" &&
+    /^\/api\/collection-(media|thumbnail)\//.test(url.pathname)
+  ) {
+    return apiUrl(url.pathname + url.search);
+  }
+  return apiUrl(value);
+}
 async function request(path, options) {
   const token = sessionStorage.getItem("archief-account");
   const headers = { ...options?.headers };
@@ -13,7 +34,11 @@ async function request(path, options) {
     credentials: "include",
     ...options,
     headers,
-  }).catch(() => { throw Error("Het archief is tijdelijk niet bereikbaar. Probeer het later opnieuw."); });
+  }).catch(() => {
+    throw Error(
+      "Het archief is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
+    );
+  });
   if (!r.ok)
     throw Error(
       "Het archief is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
@@ -30,15 +55,32 @@ async function search(query, page = 0) {
   params.set("page", String(page));
   const data = await request("/api/collections/search?" + params);
   if (sequence !== following) return;
-  results.replaceChildren(element("h2", data.total === 1 ? "1 resultaat" : data.total + " resultaten"));
-  if (!data.total) results.append(element("p", "Probeer een ander zoekwoord of gebruik minder filters."));
+  results.replaceChildren(
+    element(
+      "h2",
+      data.total === 1 ? "1 resultaat" : data.total + " resultaten",
+    ),
+  );
+  if (!data.total)
+    results.append(
+      element("p", "Probeer een ander zoekwoord of gebruik minder filters."),
+    );
   results.focus();
   for (const item of data.items) {
     const row = document.createElement("details");
-    row.append(
-      element("summary", item.title || item.ident),
-      element("p", item.description || ""),
-    );
+    const summary = element("summary");
+    const title = element("span", recordTitle(item));
+    const photo = item.thumbnailUrl || item.imageUrl;
+    if (photo) {
+      const thumb = element("img");
+      thumb.alt = "";
+      thumb.loading = "lazy";
+      thumb.src = mediaUrl(photo);
+      summary.append(thumb);
+    }
+    summary.append(title);
+    summary.className = "record-summary";
+    row.append(summary, element("p", item.description || ""));
     row.addEventListener("toggle", async () => {
       if (!row.open || row.dataset.loaded) return;
       try {
@@ -53,8 +95,8 @@ async function search(query, page = 0) {
         if (detail.imageUrl) {
           const img = document.createElement("img");
           img.className = "cover";
-          img.src = apiUrl(detail.imageUrl);
-          img.alt = item.title;
+          img.src = mediaUrl(detail.imageUrl);
+          img.alt = recordTitle(item);
           row.append(img);
         }
         if (detail.pdfUrl) {
@@ -84,10 +126,13 @@ async function search(query, page = 0) {
 }
 let following = 0;
 const questionForm = document.querySelector("#ask");
-const manualMode = new URLSearchParams(location.search).get("zoeken") === "handmatig";
+const manualMode =
+  new URLSearchParams(location.search).get("zoeken") === "handmatig";
 document.querySelector("#research").hidden = manualMode;
 document.querySelector("#manual").hidden = !manualMode;
-document.querySelector(manualMode ? "#manual-mode" : "#ai-mode").setAttribute("aria-current", "page");
+document
+  .querySelector(manualMode ? "#manual-mode" : "#ai-mode")
+  .setAttribute("aria-current", "page");
 
 function showPreview(preview, box) {
   if (!preview) return;
@@ -95,23 +140,44 @@ function showPreview(preview, box) {
   if (box.dataset.preview === version) return;
   box.dataset.preview = version;
   box.replaceChildren();
-  box.append(element("h3", "Eerste treffers"), element("p", preview.total + " archiefstukken gevonden. De AI beoordeelt nu welke bij uw vraag passen."));
-  const collections = {beeldbank: "Beeldbank", archief: "Documenten", artikelen: "Artikelen", library: "Bibliotheek", bidprent: "Bidprentjes", objecten: "Objecten", transcripties: "Transcripties"};
-  const counts = Object.entries(preview.perCollection || {}).map(([key, n]) => (collections[key] || key) + " (" + n + ")");
+  box.append(
+    element("h3", "Eerste treffers"),
+    element(
+      "p",
+      preview.total +
+        " archiefstukken gevonden. De AI beoordeelt nu welke bij uw vraag passen.",
+    ),
+  );
+  const collections = {
+    beeldbank: "Beeldbank",
+    archief: "Documenten",
+    artikelen: "Artikelen",
+    library: "Bibliotheek",
+    bidprent: "Bidprentjes",
+    objecten: "Objecten",
+    transcripties: "Transcripties",
+  };
+  const counts = Object.entries(preview.perCollection || {}).map(
+    ([key, n]) => (collections[key] || key) + " (" + n + ")",
+  );
   if (counts.length) box.append(element("p", counts.join(" · ")));
-  if (preview.terms?.length) box.append(element("small", "Gezocht op " + preview.terms.join(", ")));
+  if (preview.terms?.length)
+    box.append(element("small", "Gezocht op " + preview.terms.join(", ")));
   const list = element("ul");
   for (const hit of preview.hits) {
     const row = element("li");
     if (hit.imageUrl) {
       const img = element("img");
       img.alt = "";
-      img.src = apiUrl(hit.imageUrl);
+      img.src = mediaUrl(hit.imageUrl);
       row.append(img);
     }
     const label = element("div");
-    label.append(element("strong", hit.title || hit.ident));
-    if (hit.year || hit.snippet) label.append(element("small", [hit.year, hit.snippet].filter(Boolean).join(" · ")));
+    label.append(element("strong", recordTitle(hit)));
+    if (hit.year || hit.snippet)
+      label.append(
+        element("small", [hit.year, hit.snippet].filter(Boolean).join(" · ")),
+      );
     row.append(label);
     list.append(row);
   }
@@ -121,10 +187,12 @@ function showPreview(preview, box) {
 async function follow(session, sequence) {
   if (sequence !== following) return;
   const path = "/api/ai-search/sessions/" + encodeURIComponent(session.id);
-  results.replaceChildren(document.querySelector("#investigation").content.cloneNode(true));
+  results.replaceChildren(
+    document.querySelector("#investigation").content.cloneNode(true),
+  );
   results.querySelector(".asked").textContent = session.turns.at(-1).question;
   results.focus();
-  results.scrollIntoView({block: "start"});
+  results.scrollIntoView({ block: "start" });
   const phase = results.querySelector(".phase");
   const progress = results.querySelector("progress");
   const steps = results.querySelector(".steps");
@@ -145,7 +213,14 @@ async function follow(session, sequence) {
   while (sequence === following) {
     const turn = session.turns.at(-1);
     if (turn.answerHtml) {
-      results.replaceChildren(element("h2", turn.title || "Antwoord"), element("p", turn.question), element("p", "Dit antwoord is met AI samengesteld. Raadpleeg de bronnen om gegevens te controleren."));
+      results.replaceChildren(
+        element("h2", turn.title || "Antwoord"),
+        element("p", turn.question),
+        element(
+          "p",
+          "Dit antwoord is met AI samengesteld. Raadpleeg de bronnen om gegevens te controleren.",
+        ),
+      );
       const content = document.createElement("div");
       content.innerHTML = turn.answerHtml;
       if (turn.sourcesHtml) {
@@ -198,7 +273,10 @@ async function follow(session, sequence) {
         expand.onclick = async () => {
           expand.disabled = true;
           try {
-            const updated = await request(path + "/turns/" + encodeURIComponent(turn.id) + "/expand", { method: "POST" });
+            const updated = await request(
+              path + "/turns/" + encodeURIComponent(turn.id) + "/expand",
+              { method: "POST" },
+            );
             if (sequence === following) await follow(updated, ++following);
           } catch (error) {
             results.append(element("p", error.message));
@@ -209,17 +287,27 @@ async function follow(session, sequence) {
       return;
     }
     if (["CANCELLED", "FAILED", "SUCCEEDED"].includes(turn.status)) {
-      phase.textContent = turn.status === "CANCELLED" ? "Het onderzoek is gestopt." : turn.errorMessage || "Er is geen antwoord beschikbaar. Probeer uw vraag opnieuw te stellen.";
+      phase.textContent =
+        turn.status === "CANCELLED"
+          ? "Het onderzoek is gestopt."
+          : turn.errorMessage ||
+            "Er is geen antwoord beschikbaar. Probeer uw vraag opnieuw te stellen.";
       results.querySelector(".research-card").replaceChildren(phase);
       return;
     }
     const message = turn.progressMessage || "De onderzoeker leest uw vraag…";
     if (phase.textContent !== message) phase.textContent = message;
     if (turn.progressPercent != null) progress.value = turn.progressPercent;
-    elapsed.textContent = "Al " + turn.durationSeconds + " seconden bezig" + (turn.progressPercent == null ? "" : " · " + turn.progressPercent + "%");
-    steps.replaceChildren(...(turn.steps || []).map(step => element("li", step.text)));
+    elapsed.textContent =
+      "Al " +
+      turn.durationSeconds +
+      " seconden bezig" +
+      (turn.progressPercent == null ? "" : " · " + turn.progressPercent + "%");
+    steps.replaceChildren(
+      ...(turn.steps || []).map((step) => element("li", step.text)),
+    );
     showPreview(turn.preview, preview);
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     if (sequence !== following) return;
     try {
       session = await request(path);
@@ -227,14 +315,19 @@ async function follow(session, sequence) {
     } catch {
       if (sequence !== following) return;
       if (++failures >= 3) {
-        results.replaceChildren(element("p", "De verbinding is verbroken. Open het onderzoek later opnieuw via Mijn archiefvragen."));
+        results.replaceChildren(
+          element(
+            "p",
+            "De verbinding is verbroken. Open het onderzoek later opnieuw via Mijn archiefvragen.",
+          ),
+        );
         return;
       }
     }
   }
 }
 
-questionForm.onsubmit = async event => {
+questionForm.onsubmit = async (event) => {
   event.preventDefault();
   const field = document.querySelector("#question");
   const question = field.value.trim();
@@ -249,7 +342,8 @@ questionForm.onsubmit = async event => {
   results.textContent = "Uw onderzoek wordt gestart…";
   try {
     const session = await request("/api/ai-search/sessions", {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
     });
     if (historyPanel.open) listSessions();
@@ -261,11 +355,17 @@ questionForm.onsubmit = async event => {
   }
 };
 questionForm.querySelector("button").disabled = false;
-document.querySelector("#question").oninput = event => event.target.setCustomValidity("");
-archive.onsubmit = async event => {
+document.querySelector("#question").oninput = (event) =>
+  event.target.setCustomValidity("");
+archive.onsubmit = async (event) => {
   event.preventDefault();
-  if (archive.elements.from.value && archive.elements.to.value && +archive.elements.from.value > +archive.elements.to.value) {
-    results.textContent = "Het eindjaar moet gelijk zijn aan of na het beginjaar liggen.";
+  if (
+    archive.elements.from.value &&
+    archive.elements.to.value &&
+    +archive.elements.from.value > +archive.elements.to.value
+  ) {
+    results.textContent =
+      "Het eindjaar moet gelijk zijn aan of na het beginjaar liggen.";
     results.focus();
     return;
   }
@@ -290,7 +390,7 @@ async function openObject() {
     );
     if (sequence !== following) return;
     results.replaceChildren(
-      element("h2", p.title || p.ident),
+      element("h2", recordTitle(p)),
       element("p", p.description || ""),
     );
     for (const [key, value] of Object.entries(p.fields || {}))
@@ -298,8 +398,8 @@ async function openObject() {
     if (p.imageUrl) {
       const img = element("img");
       img.className = "cover";
-      img.src = apiUrl(p.imageUrl);
-      img.alt = p.title;
+      img.src = mediaUrl(p.imageUrl);
+      img.alt = recordTitle(p);
       results.append(img);
     }
     if (p.pdfUrl) {
@@ -326,8 +426,23 @@ async function listSessions() {
       sessionList.append(element("p", "U heeft nog geen archiefvragen."));
     for (const row of rows) {
       const b = element("button", row.question || row.title);
-      const state = {SUCCEEDED: "Antwoord klaar", CANCELLED: "Gestopt", FAILED: "Onderzoek mislukt"}[row.status] || "Onderzoek loopt";
-      b.append(element("small", state + " · " + new Date(row.createdAt).toLocaleString("nl-NL", {dateStyle: "short", timeStyle: "short"})));
+      const state =
+        {
+          SUCCEEDED: "Antwoord klaar",
+          CANCELLED: "Gestopt",
+          FAILED: "Onderzoek mislukt",
+        }[row.status] || "Onderzoek loopt";
+      b.append(
+        element(
+          "small",
+          state +
+            " · " +
+            new Date(row.createdAt).toLocaleString("nl-NL", {
+              dateStyle: "short",
+              timeStyle: "short",
+            }),
+        ),
+      );
       b.className = "secondary";
       b.onclick = async () => {
         try {
@@ -335,7 +450,8 @@ async function listSessions() {
           await follow(
             await request(
               "/api/ai-search/sessions/" + encodeURIComponent(row.id),
-            ), sequence,
+            ),
+            sequence,
           );
           results.scrollIntoView();
         } catch (e) {
@@ -503,6 +619,8 @@ fieldSelect.onchange = () => {
 };
 fragment.oninput = () => {
   clearTimeout(timer);
+  ++facetRequest;
+  document.querySelector("#add-filter").disabled = true;
   timer = setTimeout(loadValues, 220);
 };
 document.querySelector("#add-filter").onclick = () => {

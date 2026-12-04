@@ -60,8 +60,11 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
     media = read("media") if (ROOT / "content/media.json").exists() else {}
-    assets = {p.name: "/assets/" + p.name + "?v=" + sha256(p.read_bytes()).hexdigest()[:12]
-              for p in (ROOT / "assets").iterdir() if p.suffix in (".js", ".css")}
+    assets = {
+        p.name: "/assets/" + p.name + "?v=" + sha256(p.read_bytes()).hexdigest()[:12]
+        for p in (ROOT / "assets").iterdir()
+        if p.suffix in (".js", ".css")
+    }
     internal = {p["slug"]: href(p) for p in pages}
 
     def local(value):
