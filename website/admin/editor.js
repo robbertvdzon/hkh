@@ -1,126 +1,537 @@
-const names={agenda:'Agenda',nieuws:'Nieuws en nieuwsbrieven',ontdek:'Ontdek Heemskerk',geheugen:'Geheugen van Heemskerk',educatie:'Educatie',vereniging:'Vereniging',homepage:'Homepage en praktische informatie',inschrijvingen:'Inschrijvingen',contact:'Contactberichten','lid-worden':'Lidmaatschappen',toegang:'Toegang geven',techniek:'Technisch beheer'};
-const screen=document.querySelector('#screen'),statusLine=document.querySelector('#status'),trail=document.querySelector('#trail');
-const sessionKey='hkh-redactie-sessie';
-let config,permissions;
-function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
-function action(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){statusLine.textContent=e.message;}finally{b.disabled=false;}};return b;}
-function view(title,back){document.querySelector('#title').textContent=title;screen.replaceChildren();trail.replaceChildren();statusLine.textContent='';if(back)trail.append(action('← Terug',back,'plain'));}
-async function api(path,body,method){
-  const token=sessionStorage.getItem(sessionKey);
-  const headers=token?{Authorization:'Bearer '+token}:{};
-  const options={headers,method:method||(body?'POST':'GET')};
-  if(body instanceof FormData){options.body=body;}
-  else if(body){headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
-  let r;try{r=await fetch(path,options);}catch{throw Error('De verbinding is verbroken. Probeer het opnieuw.');}
-  const data=await r.json().catch(()=>({}));
-  if(!r.ok){if(r.status===401)sessionStorage.removeItem(sessionKey);throw Error(data.error||'Dit is niet gelukt. Probeer opnieuw in te loggen.');}
+const names = {
+  agenda: "Agenda",
+  nieuws: "Nieuws en nieuwsbrieven",
+  ontdek: "Ontdek Heemskerk",
+  geheugen: "Geheugen van Heemskerk",
+  educatie: "Educatie",
+  vereniging: "Vereniging",
+  homepage: "Homepage en praktische informatie",
+  inschrijvingen: "Inschrijvingen",
+  contact: "Contactberichten",
+  "lid-worden": "Lidmaatschappen",
+  toegang: "Toegang geven",
+  techniek: "Technisch beheer",
+};
+const screen = document.querySelector("#screen"),
+  statusLine = document.querySelector("#status"),
+  trail = document.querySelector("#trail");
+const sessionKey = "hkh-redactie-sessie";
+let config, permissions;
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function action(text, fn, cls) {
+  const b = el("button", text, cls);
+  b.type = "button";
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await fn();
+    } catch (e) {
+      statusLine.textContent = e.message;
+    } finally {
+      b.disabled = false;
+    }
+  };
+  return b;
+}
+function view(title, back) {
+  document.querySelector("#title").textContent = title;
+  screen.replaceChildren();
+  trail.replaceChildren();
+  statusLine.textContent = "";
+  if (back) trail.append(action("← Terug", back, "plain"));
+}
+async function api(path, body, method) {
+  const token = sessionStorage.getItem(sessionKey);
+  const headers = token ? { Authorization: "Bearer " + token } : {};
+  const options = { headers, method: method || (body ? "POST" : "GET") };
+  if (body instanceof FormData) {
+    options.body = body;
+  } else if (body) {
+    headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  let r;
+  try {
+    r = await fetch(path, options);
+  } catch {
+    throw Error("De verbinding is verbroken. Probeer het opnieuw.");
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401) sessionStorage.removeItem(sessionKey);
+    throw Error(
+      data.error || "Dit is niet gelukt. Probeer opnieuw in te loggen.",
+    );
+  }
   return data;
 }
-async function dashboard(){
-  const data=await api('/api/redactie/account');permissions=data.sections;
-  view('Wat wilt u doen?');document.querySelector('#logout').hidden=false;
-  if(!permissions.length){screen.textContent='Uw account heeft nog geen toegang. Vraag de beheerder om toegang.';return;}
-  const grid=el('div',undefined,'tiles');
-  for(const s of permissions)grid.append(action(names[s],()=>openSection(s)));
+async function dashboard() {
+  const data = await api("/api/redactie/account");
+  permissions = data.sections;
+  view("Wat wilt u doen?");
+  document.querySelector("#logout").hidden = false;
+  if (!permissions.length) {
+    screen.textContent =
+      "Uw account heeft nog geen toegang. Vraag de beheerder om toegang.";
+    return;
+  }
+  const grid = el("div", undefined, "tiles");
+  for (const s of permissions)
+    grid.append(action(names[s], () => openSection(s)));
   screen.append(grid);
+  if (permissions.includes("techniek")) {
+    const bar = el("div", undefined, "toolbar");
+    bar.append(
+      action(
+        "Website als ZIP downloaden",
+        async () => {
+          const r = await fetch("/api/redactie/website.zip", {
+            headers: {
+              Authorization: "Bearer " + sessionStorage.getItem(sessionKey),
+            },
+          });
+          if (!r.ok) throw Error("Het downloaden is niet gelukt.");
+          const url = URL.createObjectURL(await r.blob()),
+            link = el("a");
+          link.href = url;
+          link.download = "hkh-website.zip";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+        },
+        "secondary",
+      ),
+    );
+    screen.append(bar);
+  }
 }
-function input(label,value='',type='text'){
-  const wrap=el('label',label);const field=el(type==='textarea'?'textarea':'input');
-  if(type!=='textarea')field.type=type;else field.rows=4;
-  field.value=value||'';wrap.append(field);return [wrap,field];
+function input(label, value = "", type = "text") {
+  const wrap = el("label", label);
+  const field = el(type === "textarea" ? "textarea" : "input");
+  if (type !== "textarea") field.type = type;
+  else field.rows = 4;
+  field.value = value || "";
+  wrap.append(field);
+  return [wrap, field];
 }
-async function openSection(s){
-  if(s==='toegang')return access();
-  if(s==='techniek'){location.assign(config.technicalAdmin);return;}
-  if(['inschrijvingen','contact','lid-worden'].includes(s))return inbox(s);
-  const rows=await api('/api/redactie/items/'+s);
-  if(s==='homepage')return photos(rows[0]);
-  view(names[s],dashboard);
-  const bar=el('div',undefined,'toolbar');
-  bar.append(action(s==='agenda'?'Activiteit toevoegen':'Nieuw item toevoegen',()=>edit(s,{draft:{title:'',blocks:[]},version:0})));
-  if(s==='educatie')bar.append(action('Aanvragen bekijken',()=>inbox(s),'secondary'));
+async function openSection(s) {
+  if (s === "toegang") return access();
+  if (s === "techniek") {
+    location.assign(config.technicalAdmin);
+    return;
+  }
+  if (["inschrijvingen", "contact", "lid-worden"].includes(s)) return inbox(s);
+  const rows = await api("/api/redactie/items/" + s);
+  if (s === "homepage") return photos(rows[0]);
+  view(names[s], dashboard);
+  const bar = el("div", undefined, "toolbar");
+  bar.append(
+    action(
+      s === "agenda" ? "Activiteit toevoegen" : "Nieuw item toevoegen",
+      () => edit(s, { draft: { title: "", blocks: [] }, version: 0 }),
+    ),
+  );
+  if (s === "educatie")
+    bar.append(action("Aanvragen bekijken", () => inbox(s), "secondary"));
   screen.append(bar);
-  const [label,filter]=input('Zoek op titel');screen.append(label);
-  const list=el('div');screen.append(list);
-  function show(){list.replaceChildren();for(const row of rows.filter(r=>r.draft.title.toLocaleLowerCase().includes(filter.value.toLocaleLowerCase()))){
-    const line=el('div',undefined,'row');const text=el('div');text.append(el('strong',row.draft.title),el('div',row.gewijzigd?'Concept':row.online?'Gepubliceerd':'Nieuw','hint'));
-    line.append(text,action('Bewerken',()=>edit(s,row),'secondary'));list.append(line);
-  }}
-  filter.oninput=show;show();
-}
-async function fileUpload(file,s){const body=new FormData();body.append('file',file);return (await api('/api/redactie/upload/'+s,body)).url;}
-function edit(s,row){
-  const p=structuredClone(row.draft);
-  view(p.title||'Nieuw item',()=>openSection(s));
-  const form=el('div',undefined,'editor');screen.append(form);
-  const [titleLabel,title]=input('Titel',p.title);form.append(titleLabel);
-  const fields={};
-  if(['agenda','nieuws'].includes(s)){
-    for(const [key,text] of (s==='agenda'?[['date','Begint op'],['end','Eindigt op'],['location','Locatie'],['capacity','Aantal plaatsen (0 is onbeperkt)']]:[['date','Publicatiedatum']])){
-      const type=['date','end'].includes(key)?'datetime-local':key==='capacity'?'number':'text';
-      const [label,f]=input(text,type==='datetime-local'?p[key]?.slice(0,16):p[key],type);fields[key]=f;form.append(label);
+  const [label, filter] = input("Zoek op titel");
+  screen.append(label);
+  const list = el("div");
+  screen.append(list);
+  function show() {
+    list.replaceChildren();
+    for (const row of rows.filter((r) =>
+      r.draft.title
+        .toLocaleLowerCase()
+        .includes(filter.value.toLocaleLowerCase()),
+    )) {
+      const line = el("div", undefined, "row");
+      const text = el("div");
+      text.append(
+        el("strong", row.draft.title),
+        el(
+          "div",
+          row.gewijzigd ? "Concept" : row.online ? "Gepubliceerd" : "Nieuw",
+          "hint",
+        ),
+      );
+      line.append(
+        text,
+        action("Bewerken", () => edit(s, row), "secondary"),
+      );
+      list.append(line);
     }
   }
-  const [photoLabel,photo]=input('Hoofdfoto vervangen','','file');photo.accept='image/*';form.append(photoLabel);
-  const blocks=p.blocks||[];form.append(el('h2','Tekst'));
-  const box=el('div');form.append(box);
-  function showBlocks(){box.replaceChildren();for(const [i,b] of blocks.entries()){
-    if(!['text','heading'].includes(b.kind)){box.append(el('p',b.kind==='image'?'Bestaande afbeelding':(b.items||[]).join(' · '),'hint'));continue;}
-    const [label,field]=input(b.kind==='heading'?'Tussenkop':'Alinea',b.text,b.kind==='heading'?'text':'textarea');
-    field.oninput=()=>{blocks[i]={kind:b.kind,text:field.value};};box.append(label);
-  }}
-  if(!blocks.length)blocks.push({kind:'text',text:''});showBlocks();
-  const bar=el('div',undefined,'toolbar');form.append(bar);
-  for(const [kind,text] of [['text','Alinea toevoegen'],['heading','Tussenkop toevoegen']])bar.append(action(text,()=>{blocks.push({kind,text:''});showBlocks();box.querySelector('label:last-child :is(input,textarea)')?.focus();},'secondary'));
-  const [pdfLabel,pdf]=input('PDF toevoegen (optioneel)','','file');pdf.accept='application/pdf';form.append(pdfLabel);
-  const foot=el('div',undefined,'toolbar');form.append(foot);
-  async function save(publish,withdraw=false){
-    if(!title.value.trim()){title.focus();throw Error('Vul eerst een titel in.');}
-    const slug=p.slug||title.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,150)+'-'+crypto.randomUUID().slice(0,6);
-    const data={slug,title:title.value,blocks:blocks.filter(b=>b.text===undefined||b.text.trim()),version:row.version,publish,withdraw};
-    for(const [k,f] of Object.entries(fields))data[k]=k==='capacity'?Number(f.value):f.value;
-    if(pdf.files.length){const file=pdf.files[0];data.blocks.push({kind:'document',src:await fileUpload(file,s),text:file.name});}
-    if(photo.files.length)data.image=await fileUpload(photo.files[0],s);
-    await api('/api/redactie/items/'+s,data);await openSection(s);statusLine.textContent=withdraw?'De pagina is teruggezet naar concept.':publish?'Gepubliceerd. Uw wijziging staat op de website.':'Concept opgeslagen.';
+  filter.oninput = show;
+  show();
+}
+async function fileUpload(file, s) {
+  const body = new FormData();
+  body.append("file", file);
+  return (await api("/api/redactie/upload/" + s, body)).url;
+}
+function edit(s, row) {
+  const p = structuredClone(row.draft);
+  view(p.title || "Nieuw item", () => openSection(s));
+  const form = el("div", undefined, "editor");
+  screen.append(form);
+  const [titleLabel, title] = input("Titel", p.title);
+  form.append(titleLabel);
+  const fields = {};
+  if (["agenda", "nieuws"].includes(s)) {
+    for (const [key, text] of s === "agenda"
+      ? [
+          ["date", "Begint op"],
+          ["end", "Eindigt op"],
+          ["location", "Locatie"],
+          ["capacity", "Aantal plaatsen (0 is onbeperkt)"],
+        ]
+      : [["date", "Publicatiedatum"]]) {
+      const type = ["date", "end"].includes(key)
+        ? "datetime-local"
+        : key === "capacity"
+          ? "number"
+          : "text";
+      const [label, f] = input(
+        text,
+        type === "datetime-local" ? p[key]?.slice(0, 16) : p[key],
+        type,
+      );
+      fields[key] = f;
+      form.append(label);
+    }
   }
-  foot.append(action('Publiceren',()=>save(true)),action('Concept opslaan',()=>save(false),'secondary'));
-  if(row.online)foot.append(action('Van de website halen',async()=>{
-    if(confirm('Wilt u deze pagina terugzetten naar concept? De tekst blijft bewaard.'))await save(false,true);
-  },'secondary'));
-}
-async function photos(row){
-  view(names.homepage,dashboard);const selected=[...row.draft.photos];
-  const inputs={},settings={...config.home,...row.draft.settings};
-  const form=el('div',undefined,'editor');screen.append(form);
-  for(const [key,text] of Object.entries({heading:'Titel van de homepage',intro:'Inleiding',address:'Adres',opening:'Openingstijden',fee:'Contributie'})){
-    const [label,field]=input(text,settings[key]);form.append(label);inputs[key]=field;
+  const [photoLabel, photo] = input("Hoofdfoto vervangen", "", "file");
+  photo.accept = "image/*";
+  form.append(photoLabel);
+  const blocks = p.blocks || [];
+  form.append(el("h2", "Tekst"));
+  const box = el("div");
+  form.append(box);
+  function showBlocks() {
+    box.replaceChildren();
+    for (const [i, b] of blocks.entries()) {
+      if (!["text", "heading"].includes(b.kind)) {
+        box.append(
+          el(
+            "p",
+            b.kind === "image"
+              ? "Bestaande afbeelding"
+              : (b.items || []).join(" · "),
+            "hint",
+          ),
+        );
+        continue;
+      }
+      const [label, field] = input(
+        b.kind === "heading" ? "Tussenkop" : "Alinea",
+        b.text,
+        b.kind === "heading" ? "text" : "textarea",
+      );
+      field.oninput = () => {
+        blocks[i] = { kind: b.kind, text: field.value };
+      };
+      box.append(label);
+    }
   }
-  form.append(el('h2','Homepagefoto’s'));const list=el('div');form.append(list);
-  function refresh(){list.replaceChildren();selected.forEach((url,i)=>{const line=el('div',undefined,'row'),img=el('img');img.className='photo';img.src=config.media?.[url]||url;img.alt='Homepagefoto '+(i+1);
-    line.append(img,action('Uit selectie halen',()=>{selected.splice(i,1);refresh();},'secondary'));list.append(line);});}refresh();
-  const [label,file]=input('Foto’s toevoegen','','file');file.multiple=true;file.accept='image/*';screen.append(label);
-  screen.append(action('Selectie publiceren',async()=>{for(const f of file.files)selected.push(await fileUpload(f,'homepage'));
-    await api('/api/redactie/items/homepage',{slug:'fotos',settings:Object.fromEntries(Object.entries(inputs).map(([k,f])=>[k,f.value])),photos:selected,version:row.version,publish:true});await openSection('homepage');statusLine.textContent='De fotoselectie is gepubliceerd.';}));
+  if (!blocks.length) blocks.push({ kind: "text", text: "" });
+  showBlocks();
+  const bar = el("div", undefined, "toolbar");
+  form.append(bar);
+  for (const [kind, text] of [
+    ["text", "Alinea toevoegen"],
+    ["heading", "Tussenkop toevoegen"],
+  ])
+    bar.append(
+      action(
+        text,
+        () => {
+          blocks.push({ kind, text: "" });
+          showBlocks();
+          box.querySelector("label:last-child :is(input,textarea)")?.focus();
+        },
+        "secondary",
+      ),
+    );
+  const [pdfLabel, pdf] = input("PDF toevoegen (optioneel)", "", "file");
+  pdf.accept = "application/pdf";
+  form.append(pdfLabel);
+  const foot = el("div", undefined, "toolbar");
+  form.append(foot);
+  async function save(publish, withdraw = false) {
+    if (!title.value.trim()) {
+      title.focus();
+      throw Error("Vul eerst een titel in.");
+    }
+    const slug =
+      p.slug ||
+      title.value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 150) +
+        "-" +
+        crypto.randomUUID().slice(0, 6);
+    const data = {
+      slug,
+      title: title.value,
+      blocks: blocks.filter((b) => b.text === undefined || b.text.trim()),
+      version: row.version,
+      publish,
+      withdraw,
+    };
+    for (const [k, f] of Object.entries(fields))
+      data[k] = k === "capacity" ? Number(f.value) : f.value;
+    if (pdf.files.length) {
+      const file = pdf.files[0];
+      data.blocks.push({
+        kind: "document",
+        src: await fileUpload(file, s),
+        text: file.name,
+      });
+    }
+    if (photo.files.length) data.image = await fileUpload(photo.files[0], s);
+    await api("/api/redactie/items/" + s, data);
+    await openSection(s);
+    statusLine.textContent = withdraw
+      ? "De pagina is teruggezet naar concept."
+      : publish
+        ? "Gepubliceerd. Uw wijziging staat op de website."
+        : "Concept opgeslagen.";
+  }
+  foot.append(
+    action("Publiceren", () => save(true)),
+    action("Concept opslaan", () => save(false), "secondary"),
+  );
+  if (row.online)
+    foot.append(
+      action(
+        "Van de website halen",
+        async () => {
+          if (
+            confirm(
+              "Wilt u deze pagina terugzetten naar concept? De tekst blijft bewaard.",
+            )
+          )
+            await save(false, true);
+        },
+        "secondary",
+      ),
+    );
 }
-async function inbox(s){const rows=await api('/api/redactie/aanvragen/'+s);view(names[s],dashboard);if(!rows.length)screen.append(el('p','Er zijn nog geen aanvragen.'));
-  for(const row of rows){const d=row.details;const card=el('article',undefined,'line');card.append(el('h2',d.name),el('p',[row.slug,row.status,d.email,d.school,d.address,d.postcode,d.city,d.count&&d.count+' personen'].filter(Boolean).join(' · ')),el('p',d.message));screen.append(card);}
+async function photos(row) {
+  view(names.homepage, dashboard);
+  const selected = [...row.draft.photos];
+  const inputs = {},
+    settings = { ...config.home, ...row.draft.settings };
+  const form = el("div", undefined, "editor");
+  screen.append(form);
+  for (const [key, text] of Object.entries({
+    heading: "Titel van de homepage",
+    intro: "Inleiding",
+    address: "Adres",
+    opening: "Openingstijden",
+    fee: "Contributie",
+  })) {
+    const [label, field] = input(text, settings[key]);
+    form.append(label);
+    inputs[key] = field;
+  }
+  form.append(el("h2", "Homepagefoto’s"));
+  const list = el("div");
+  form.append(list);
+  function refresh() {
+    list.replaceChildren();
+    selected.forEach((url, i) => {
+      const line = el("div", undefined, "row"),
+        img = el("img");
+      img.className = "photo";
+      img.src = config.media?.[url] || url;
+      img.alt = "Homepagefoto " + (i + 1);
+      line.append(
+        img,
+        action(
+          "Uit selectie halen",
+          () => {
+            selected.splice(i, 1);
+            refresh();
+          },
+          "secondary",
+        ),
+      );
+      list.append(line);
+    });
+  }
+  refresh();
+  const [label, file] = input("Foto’s toevoegen", "", "file");
+  file.multiple = true;
+  file.accept = "image/*";
+  screen.append(label);
+  screen.append(
+    action("Selectie publiceren", async () => {
+      for (const f of file.files)
+        selected.push(await fileUpload(f, "homepage"));
+      await api("/api/redactie/items/homepage", {
+        slug: "fotos",
+        settings: Object.fromEntries(
+          Object.entries(inputs).map(([k, f]) => [k, f.value]),
+        ),
+        photos: selected,
+        version: row.version,
+        publish: true,
+      });
+      await openSection("homepage");
+      statusLine.textContent = "De fotoselectie is gepubliceerd.";
+    }),
+  );
 }
-async function access(){
-  const people=await api('/api/redactie/toegang');view('Toegang geven',dashboard);
-  const [label,email]=input('Google-e-mailadres','','email');screen.append(label);
-  const checks={};for(const s of permissions.filter(s=>!['toegang','techniek'].includes(s))){
-    const label=el('label',undefined,'check'),box=el('input');box.type='checkbox';checks[s]=box;label.append(box,' '+names[s]);screen.append(label);}
-  screen.append(action('Toegang opslaan',async()=>{await api('/api/redactie/toegang',{email:email.value,sections:Object.keys(checks).filter(s=>checks[s].checked)});await access();statusLine.textContent='De toegang is opgeslagen.';}));
-  for(const p of people)screen.append(action(p.email,()=>{email.value=p.email;for(const [s,b] of Object.entries(checks))b.checked=p.sections.includes(s);email.focus();},'secondary'));
+async function inbox(s) {
+  const rows = await api("/api/redactie/aanvragen/" + s);
+  view(names[s], dashboard);
+  if (!rows.length) screen.append(el("p", "Er zijn nog geen aanvragen."));
+  for (const row of rows) {
+    const d = row.details;
+    const card = el("article", undefined, "line");
+    card.append(
+      el("h2", d.name),
+      el(
+        "p",
+        [
+          row.slug,
+          row.status,
+          d.email,
+          d.school,
+          d.address,
+          d.postcode,
+          d.city,
+          d.count && d.count + " personen",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ),
+      el("p", d.message),
+    );
+    if (row.status !== "afgemeld") {
+      const registration = row.kind === "inschrijving";
+      const next = registration
+        ? "afgemeld"
+        : row.status === "afgehandeld"
+          ? "ontvangen"
+          : "afgehandeld";
+      card.append(
+        action(
+          registration
+            ? "Inschrijving afmelden"
+            : next === "ontvangen"
+              ? "Opnieuw openen"
+              : "Markeren als afgehandeld",
+          async () => {
+            if (registration && !confirm("Wilt u deze inschrijving afmelden?"))
+              return;
+            await api("/api/redactie/aanvragen/" + s + "/" + row.id, {
+              status: next,
+            });
+            await inbox(s);
+          },
+          "secondary",
+        ),
+      );
+    }
+    screen.append(card);
+  }
 }
-async function start(){
-  config=await (await fetch('/admin/config.json')).json();
-  if(sessionStorage.getItem(sessionKey)){try{await dashboard();return;}catch(e){statusLine.textContent=e.message;}}
-  const googleScript=document.createElement('script');googleScript.src='https://accounts.google.com/gsi/client';
-  googleScript.onload=()=>{google.accounts.id.initialize({client_id:config.googleClientId,callback:async info=>{
-    try{const data=await api('/api/auth/google',{idToken:info.credential});sessionStorage.setItem(sessionKey,data.token);await dashboard();}
-    catch(e){statusLine.textContent=e.message;}}});google.accounts.id.renderButton(document.querySelector('#google'),{theme:'outline',size:'large',locale:'nl'});};
-  googleScript.onerror=()=>{statusLine.textContent='Google-login kan nu niet worden geladen.';};document.head.append(googleScript);
+async function access() {
+  const people = await api("/api/redactie/toegang");
+  view("Toegang geven", dashboard);
+  const [label, email] = input("Google-e-mailadres", "", "email");
+  screen.append(label);
+  const checks = {};
+  for (const s of permissions.filter(
+    (s) => !["toegang", "techniek"].includes(s),
+  )) {
+    const label = el("label", undefined, "check"),
+      box = el("input");
+    box.type = "checkbox";
+    checks[s] = box;
+    label.append(box, " " + names[s]);
+    screen.append(label);
+  }
+  screen.append(
+    action("Toegang opslaan", async () => {
+      await api("/api/redactie/toegang", {
+        email: email.value,
+        sections: Object.keys(checks).filter((s) => checks[s].checked),
+      });
+      await access();
+      statusLine.textContent = "De toegang is opgeslagen.";
+    }),
+  );
+  for (const p of people)
+    screen.append(
+      action(
+        p.email,
+        () => {
+          email.value = p.email;
+          for (const [s, b] of Object.entries(checks))
+            b.checked = p.sections.includes(s);
+          email.focus();
+        },
+        "secondary",
+      ),
+    );
 }
-document.querySelector('#logout').onclick=async()=>{try{await api('/api/auth/logout',{});}finally{sessionStorage.removeItem(sessionKey);location.reload();}};
-start().catch(e=>{statusLine.textContent=e.message;});
+async function start() {
+  config = await (await fetch("/admin/config.json")).json();
+  if (sessionStorage.getItem(sessionKey)) {
+    try {
+      await dashboard();
+      return;
+    } catch (e) {
+      statusLine.textContent = e.message;
+    }
+  }
+  const googleScript = document.createElement("script");
+  googleScript.src = "https://accounts.google.com/gsi/client";
+  googleScript.onload = () => {
+    google.accounts.id.initialize({
+      client_id: config.googleClientId,
+      callback: async (info) => {
+        try {
+          const data = await api("/api/auth/google", {
+            idToken: info.credential,
+          });
+          sessionStorage.setItem(sessionKey, data.token);
+          await dashboard();
+        } catch (e) {
+          statusLine.textContent = e.message;
+        }
+      },
+    });
+    google.accounts.id.renderButton(document.querySelector("#google"), {
+      theme: "outline",
+      size: "large",
+      locale: "nl",
+    });
+  };
+  googleScript.onerror = () => {
+    statusLine.textContent = "Google-login kan nu niet worden geladen.";
+  };
+  document.head.append(googleScript);
+}
+document.querySelector("#logout").onclick = async () => {
+  try {
+    await api("/api/auth/logout", {});
+  } finally {
+    sessionStorage.removeItem(sessionKey);
+    location.reload();
+  }
+};
+start().catch((e) => {
+  statusLine.textContent = e.message;
+});

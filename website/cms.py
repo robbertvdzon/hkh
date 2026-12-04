@@ -1,4 +1,5 @@
 """Editorial and form API. Published HTML is served separately by nginx."""
+
 import hashlib
 import io
 import os
@@ -6,230 +7,544 @@ import re
 import secrets
 import shutil
 import uuid
+import tempfile
+import zipfile
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import psycopg
 import requests
-from flask import Flask, abort, jsonify, request, send_from_directory
+from flask import Flask, abort, jsonify, request, send_file
 from PIL import Image, ImageOps, UnidentifiedImageError
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
 from render import ROOT, SECTIONS, HOME_DEFAULTS, build, seed
 
-app=Flask(__name__)
-app.config['MAX_CONTENT_LENGTH']=16*1024*1024
-DATA=Path(os.environ.get('HKH_WEB_DATA','/data'))
-SECTIONS_EDIT=[s for s in SECTIONS if s!='archief']+['homepage','contact','lid-worden','inschrijvingen']
-SAFE_SLUG=re.compile(r'[a-z0-9][a-z0-9%-]{0,180}')
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+DATA = Path(os.environ.get("HKH_WEB_DATA", "/data"))
+SECTIONS_EDIT = [s for s in SECTIONS if s != "archief"] + [
+    "homepage",
+    "contact",
+    "lid-worden",
+    "inschrijvingen",
+]
+SAFE_SLUG = re.compile(r"[a-z0-9][a-z0-9%-]{0,180}")
+
+
 def db():
-    url=os.environ['HKH_DATABASE_URL'].removeprefix('jdbc:')
-    return psycopg.connect(url,user=os.environ['HKH_DATABASE_USER'],password=os.environ['HKH_DATABASE_PASSWORD'],row_factory=dict_row)
+    url = os.environ["HKH_DATABASE_URL"].removeprefix("jdbc:")
+    return psycopg.connect(
+        url,
+        user=os.environ["HKH_DATABASE_USER"],
+        password=os.environ["HKH_DATABASE_PASSWORD"],
+        row_factory=dict_row,
+    )
+
+
 def lock(conn):
-    conn.execute('select pg_advisory_xact_lock(6170421)')
+    conn.execute("select pg_advisory_xact_lock(6170421)")
+
+
 def published(conn):
-    rows=conn.execute('select section,published from web_page where published is not null order by section,slug').fetchall()
-    return [r['published'] for r in rows if r['section']!='homepage'],next((r['published']['photos'] for r in rows if r['section']=='homepage'),[])
+    rows = conn.execute(
+        "select section,published from web_page where published is not null order by section,slug"
+    ).fetchall()
+    return [r["published"] for r in rows if r["section"] != "homepage"], next(
+        (r["published"]["photos"] for r in rows if r["section"] == "homepage"), []
+    )
+
+
 def publish_files(conn):
-    pages,photos=published(conn)
-    releases=DATA/'edities'
-    releases.mkdir(parents=True,exist_ok=True)
-    release=releases/uuid.uuid4().hex
+    pages, photos = published(conn)
+    releases = DATA / "edities"
+    releases.mkdir(parents=True, exist_ok=True)
+    release = releases / uuid.uuid4().hex
     try:
-        home=conn.execute("select published from web_page where section='homepage' and slug='fotos'").fetchone()
-        build(release,pages,photos,DATA/'uploads',(home or {}).get('published',{}).get('settings',{}))
-        pointer=DATA/('current-'+uuid.uuid4().hex)
+        home = conn.execute(
+            "select published from web_page where section='homepage' and slug='fotos'"
+        ).fetchone()
+        build(
+            release,
+            pages,
+            photos,
+            DATA / "uploads",
+            (home or {}).get("published", {}).get("settings", {}),
+        )
+        pointer = DATA / ("current-" + uuid.uuid4().hex)
         pointer.symlink_to(release.relative_to(DATA))
-        pointer.replace(DATA/'current')
+        pointer.replace(DATA / "current")
     except Exception:
-        shutil.rmtree(release,ignore_errors=True)
+        shutil.rmtree(release, ignore_errors=True)
         raise
-    old=sorted(releases.iterdir(),key=lambda i:i.stat().st_mtime,reverse=True)
-    for item in old[2:]: shutil.rmtree(item,ignore_errors=True)
+    old = sorted(releases.iterdir(), key=lambda i: i.stat().st_mtime, reverse=True)
+    for item in old[2:]:
+        shutil.rmtree(item, ignore_errors=True)
+
+
 def initialize():
     with db() as conn:
         lock(conn)
-        conn.execute((ROOT/'schema.sql').read_text())
-        pages,photos=seed()
-        for p in pages+[dict(section='homepage',slug='fotos',title='Homepagefoto’s',photos=photos)]:
-            conn.execute('insert into web_page(section,slug,draft,published) values(%s,%s,%s,%s) on conflict do nothing',(p['section'],p['slug'],Jsonb(p),Jsonb(p)))
+        conn.execute((ROOT / "schema.sql").read_text())
+        pages, photos = seed()
+        for p in pages + [
+            dict(
+                section="homepage", slug="fotos", title="Homepagefoto’s", photos=photos
+            )
+        ]:
+            conn.execute(
+                "insert into web_page(section,slug,draft,published) values(%s,%s,%s,%s) on conflict(section,slug) do update set draft=excluded.draft,published=excluded.published where web_page.version=1 and web_page.draft=web_page.published and web_page.draft is distinct from excluded.draft",
+                (p["section"], p["slug"], Jsonb(p), Jsonb(p)),
+            )
         publish_files(conn)
 
+
 def rights(conn):
-    bearer=request.headers.get('Authorization','')
-    if not bearer.startswith('Bearer '): abort(401)
-    try: identity=requests.get(os.environ.get('HKH_BACKEND','http://backend:8080')+'/api/auth/me',headers={'Authorization':bearer},timeout=6)
-    except requests.RequestException: abort(503)
-    if identity.status_code!=200: abort(401 if identity.status_code in (401,403) else 503)
-    user=identity.json()
-    if 'ADMIN' in user.get('roles',[]): return SECTIONS_EDIT+['toegang','techniek']
-    row=conn.execute('select sections from web_permission where email=%s',(user['email'].strip().lower(),)).fetchone()
-    return row['sections'] if row else []
-def require(conn,section):
-    if section not in rights(conn): abort(403)
-def bad(message): abort(400,description=message)
-def clean(value,limit):
-    if not isinstance(value,str) or len(value)>limit: bad('Controleer de ingevulde tekst.')
+    bearer = request.headers.get("Authorization", "")
+    if not bearer.startswith("Bearer "):
+        abort(401)
+    try:
+        identity = requests.get(
+            os.environ.get("HKH_BACKEND", "http://backend:8080") + "/api/auth/me",
+            headers={"Authorization": bearer},
+            timeout=6,
+        )
+    except requests.RequestException:
+        abort(503)
+    if identity.status_code != 200:
+        abort(401 if identity.status_code in (401, 403) else 503)
+    user = identity.json()
+    if "ADMIN" in user.get("roles", []):
+        return SECTIONS_EDIT + ["toegang", "techniek"]
+    row = conn.execute(
+        "select sections from web_permission where email=%s",
+        (user["email"].strip().lower(),),
+    ).fetchone()
+    return row["sections"] if row else []
+
+
+def require(conn, section):
+    if section not in rights(conn):
+        abort(403)
+
+
+def bad(message):
+    abort(400, description=message)
+
+
+def clean(value, limit):
+    if not isinstance(value, str) or len(value) > limit:
+        bad("Controleer de ingevulde tekst.")
     return value.strip()
+
+
 @app.errorhandler(HTTPException)
 def error(exc):
-    return jsonify(error=exc.description if exc.code==400 else {401:'Log opnieuw in.',403:'U heeft hiervoor geen toegang.',409:'Dit item is intussen gewijzigd. Open het opnieuw.',413:'Dit bestand is te groot.'}.get(exc.code,'Dit verzoek kon niet worden verwerkt.')),exc.code
-@app.get('/api/redactie/account')
+    return jsonify(
+        error=exc.description
+        if exc.code == 400
+        else {
+            401: "Log opnieuw in.",
+            403: "U heeft hiervoor geen toegang.",
+            409: "Dit item is intussen gewijzigd. Open het opnieuw.",
+            413: "Dit bestand is te groot.",
+        }.get(exc.code, "Dit verzoek kon niet worden verwerkt.")
+    ), exc.code
+
+
+@app.get("/api/redactie/account")
 def account():
-    with db() as c: return jsonify(sections=rights(c))
-@app.get('/api/redactie/items/<section>')
+    with db() as c:
+        return jsonify(sections=rights(c))
+
+
+@app.get("/api/redactie/items/<section>")
 def items(section):
     with db() as c:
-        require(c,section)
-        return jsonify(c.execute('select draft,version,published is not null as online,draft is distinct from published as gewijzigd from web_page where section=%s order by draft->>\'date\' desc nulls last,draft->>\'title\'',(section,)).fetchall())
-@app.post('/api/redactie/items/<section>')
+        require(c, section)
+        return jsonify(
+            c.execute(
+                "select draft,version,published is not null as online,draft is distinct from published as gewijzigd from web_page where section=%s order by draft->>'date' desc nulls last,draft->>'title'",
+                (section,),
+            ).fetchall()
+        )
+
+
+@app.post("/api/redactie/items/<section>")
 def save(section):
-    body=request.get_json()
+    body = request.get_json()
     with db() as c:
-        require(c,section)
-        if section not in SECTIONS_EDIT: abort(404)
+        require(c, section)
+        if section not in SECTIONS_EDIT:
+            abort(404)
         lock(c)
-        slug=clean(body.get('slug',''),180)
-        if not SAFE_SLUG.fullmatch(slug): bad('Het pagina-adres is ongeldig.')
-        row=c.execute('select draft,version from web_page where section=%s and slug=%s for update',(section,slug)).fetchone()
-        if (row['version'] if row else 0)!=body.get('version'): abort(409)
-        p=row['draft'] if row else dict(section=section,slug=slug,blocks=[])
-        if section=='homepage':
-            photos=body.get('photos')
-            if slug!='fotos' or not isinstance(photos,list) or len(photos)>150: bad('Ongeldige fotolijst.')
-            previous=p.get('photos',[])
-            if any(not isinstance(s,str) or (s not in previous and not valid_upload(s)) for s in photos): bad('Kies een geüploade foto.')
-            p['photos']=list(dict.fromkeys(photos))
-            if 'settings' in body:
-                p['settings']={k:clean(body['settings'].get(k,default),400) or default for k,default in HOME_DEFAULTS.items()}
+        slug = clean(body.get("slug", ""), 180)
+        if not SAFE_SLUG.fullmatch(slug):
+            bad("Het pagina-adres is ongeldig.")
+        row = c.execute(
+            "select draft,version from web_page where section=%s and slug=%s for update",
+            (section, slug),
+        ).fetchone()
+        if (row["version"] if row else 0) != body.get("version"):
+            abort(409)
+        p = row["draft"] if row else dict(section=section, slug=slug, blocks=[])
+        if section == "homepage":
+            photos = body.get("photos")
+            if slug != "fotos" or not isinstance(photos, list) or len(photos) > 150:
+                bad("Ongeldige fotolijst.")
+            previous = p.get("photos", [])
+            if any(
+                not isinstance(s, str) or (s not in previous and not valid_upload(s))
+                for s in photos
+            ):
+                bad("Kies een geüploade foto.")
+            p["photos"] = list(dict.fromkeys(photos))
+            if "settings" in body:
+                p["settings"] = {
+                    k: clean(body["settings"].get(k, default), 400) or default
+                    for k, default in HOME_DEFAULTS.items()
+                }
         else:
-            title=clean(body.get('title'),200)
-            if not title: bad('Vul een titel in.')
-            p['title']=title
-            for key in ('date','end','location'):
-                if key in body: p[key]=clean(body[key],220)
-            for key in ('date','end'):
+            title = clean(body.get("title"), 200)
+            if not title:
+                bad("Vul een titel in.")
+            p["title"] = title
+            if section == "nieuws" and not body.get("date") and not p.get("date"):
+                body["date"] = datetime.now(ZoneInfo("Europe/Amsterdam")).isoformat(
+                    timespec="minutes"
+                )
+            for key in ("date", "end", "location"):
+                if key in body:
+                    p[key] = clean(body[key], 220)
+            for key in ("date", "end"):
                 if p.get(key):
-                    try: datetime.fromisoformat(p[key])
-                    except ValueError: bad('Controleer de datum.')
-            if section=='agenda' and not p.get('date'): bad('Kies een datum.')
-            if 'capacity' in body:
-                cap=body['capacity']
-                if not isinstance(cap,int) or not 0<=cap<=100000: bad('Controleer het aantal plaatsen.')
-                p['capacity']=cap
-            if 'image' in body and body['image']!=p.get('image'):
-                if body['image'] and not valid_upload(body['image']): bad('Kies een geüploade foto.')
-                p['image']=body['image']
-            if 'blocks' in body:
-                blocks=body['blocks']
-                if not isinstance(blocks,list) or len(blocks)>400: bad('Te veel tekstblokken.')
+                    try:
+                        datetime.fromisoformat(p[key])
+                    except ValueError:
+                        bad("Controleer de datum.")
+            if section == "agenda" and not p.get("date"):
+                bad("Kies een datum.")
+            if "capacity" in body:
+                cap = body["capacity"]
+                if not isinstance(cap, int) or not 0 <= cap <= 100000:
+                    bad("Controleer het aantal plaatsen.")
+                p["capacity"] = cap
+            if "image" in body and body["image"] != p.get("image"):
+                if body["image"] and not valid_upload(body["image"]):
+                    bad("Kies een geüploade foto.")
+                p["image"] = body["image"]
+            if "blocks" in body:
+                blocks = body["blocks"]
+                if not isinstance(blocks, list) or len(blocks) > 400:
+                    bad("Te veel tekstblokken.")
                 # Preserve rich imported blocks unless a volunteer edits them.
-                previous=p.get('blocks',[])
+                previous = p.get("blocks", [])
                 for b in blocks:
-                    if b in previous: continue
-                    if isinstance(b,dict) and b.get('kind')=='document' and valid_upload(b.get('src'),'pdf') and clean(b.get('text'),200): continue
-                    if not isinstance(b,dict) or b.get('kind') not in ('heading','text') or set(b)!={'kind','text'}: bad('Ongeldige alinea.')
-                    clean(b['text'],20000)
-                p['blocks']=blocks
-        version=body['version']+1
-        c.execute('insert into web_page(section,slug,draft,version) values (%s,%s,%s,%s) on conflict(section,slug) do update set draft=excluded.draft,version=excluded.version',(section,slug,Jsonb(p),version))
-        if body.get('withdraw') is True:
-            if section=='homepage':bad('Kies voor de homepage een nieuwe selectie.')
-            c.execute('update web_page set published=null where section=%s and slug=%s',(section,slug))
+                    if b in previous:
+                        continue
+                    if (
+                        isinstance(b, dict)
+                        and b.get("kind") == "document"
+                        and valid_upload(b.get("src"), "pdf")
+                        and clean(b.get("text"), 200)
+                    ):
+                        continue
+                    if (
+                        not isinstance(b, dict)
+                        or b.get("kind") not in ("heading", "text")
+                        or set(b) != {"kind", "text"}
+                    ):
+                        bad("Ongeldige alinea.")
+                    clean(b["text"], 20000)
+                p["blocks"] = blocks
+        version = body["version"] + 1
+        c.execute(
+            "insert into web_page(section,slug,draft,version) values (%s,%s,%s,%s) on conflict(section,slug) do update set draft=excluded.draft,version=excluded.version",
+            (section, slug, Jsonb(p), version),
+        )
+        if body.get("withdraw") is True:
+            if section == "homepage":
+                bad("Kies voor de homepage een nieuwe selectie.")
+            c.execute(
+                "update web_page set published=null where section=%s and slug=%s",
+                (section, slug),
+            )
             publish_files(c)
-        if body.get('publish') is True:
-            c.execute('update web_page set published=draft where section=%s and slug=%s',(section,slug))
+        if body.get("publish") is True:
+            c.execute(
+                "update web_page set published=draft where section=%s and slug=%s",
+                (section, slug),
+            )
             publish_files(c)
         return jsonify(version=version)
-def valid_upload(url,extension='webp'):
-    return isinstance(url,str) and re.fullmatch(r'/uploads/[0-9a-f]{32}\.'+extension,url) and (DATA/url.lstrip('/')).is_file()
-@app.post('/api/redactie/upload/<section>')
+
+
+def valid_upload(url, extension="webp"):
+    return (
+        isinstance(url, str)
+        and re.fullmatch(r"/uploads/[0-9a-f]{32}\." + extension, url)
+        and (DATA / url.lstrip("/")).is_file()
+    )
+
+
+@app.post("/api/redactie/upload/<section>")
 def upload(section):
-    with db() as c: require(c,section)
-    file=request.files.get('file')
-    if file is None: bad('Kies een foto.')
-    if (file.filename or '').lower().endswith('.pdf') and section!='homepage':
-        header=file.read(5)
-        if header!=b'%PDF-':bad('Kies een geldig PDF-bestand.')
+    with db() as c:
+        require(c, section)
+    file = request.files.get("file")
+    if file is None:
+        bad("Kies een foto.")
+    if (file.filename or "").lower().endswith(".pdf") and section != "homepage":
+        header = file.read(5)
+        if header != b"%PDF-":
+            bad("Kies een geldig PDF-bestand.")
         file.seek(0)
-        folder=DATA/'uploads';folder.mkdir(parents=True,exist_ok=True)
-        name=uuid.uuid4().hex+'.pdf';file.save(folder/name)
-        return jsonify(url='/uploads/'+name)
+        folder = DATA / "uploads"
+        folder.mkdir(parents=True, exist_ok=True)
+        name = uuid.uuid4().hex + ".pdf"
+        file.save(folder / name)
+        return jsonify(url="/uploads/" + name)
     try:
         with Image.open(file) as src:
-            if src.width*src.height>40000000: bad('De foto is te groot.')
-            img=ImageOps.exif_transpose(src).convert('RGB')
-            img.thumbnail((1600,1600))
-    except (OSError,ValueError,UnidentifiedImageError): bad('Kies een leesbaar afbeeldingsbestand.')
-    folder=DATA/'uploads';folder.mkdir(parents=True,exist_ok=True)
-    name=uuid.uuid4().hex+'.webp';img.save(folder/name,quality=83)
-    return jsonify(url='/uploads/'+name)
-@app.route('/api/redactie/toegang',methods=['GET','POST'])
+            if src.width * src.height > 40000000:
+                bad("De foto is te groot.")
+            img = ImageOps.exif_transpose(src).convert("RGB")
+            img.thumbnail((1600, 1600))
+    except (OSError, ValueError, UnidentifiedImageError):
+        bad("Kies een leesbaar afbeeldingsbestand.")
+    folder = DATA / "uploads"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = uuid.uuid4().hex + ".webp"
+    img.save(folder / name, quality=83)
+    return jsonify(url="/uploads/" + name)
+
+
+@app.route("/api/redactie/toegang", methods=["GET", "POST"])
 def permissions():
     with db() as c:
-        require(c,'toegang')
-        if request.method=='GET':return jsonify(c.execute('select email,sections from web_permission order by email').fetchall())
-        data=request.get_json(); email=clean(data.get('email'),254).lower()
-        if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email):bad('Vul een e-mailadres in.')
-        sections=data.get('sections',[])
-        if not isinstance(sections,list) or any(s not in SECTIONS_EDIT for s in sections):bad('Onbekend onderdeel.')
-        c.execute('insert into web_permission values(%s,%s) on conflict(email) do update set sections=excluded.sections',(email,sections))
-        return jsonify(message='Toegang opgeslagen.')
-@app.get('/api/redactie/aanvragen/<section>')
+        require(c, "toegang")
+        if request.method == "GET":
+            return jsonify(
+                c.execute(
+                    "select email,sections from web_permission order by email"
+                ).fetchall()
+            )
+        data = request.get_json()
+        email = clean(data.get("email"), 254).lower()
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+            bad("Vul een e-mailadres in.")
+        sections = data.get("sections", [])
+        if not isinstance(sections, list) or any(
+            s not in SECTIONS_EDIT for s in sections
+        ):
+            bad("Onbekend onderdeel.")
+        c.execute(
+            "insert into web_permission values(%s,%s) on conflict(email) do update set sections=excluded.sections",
+            (email, sections),
+        )
+        return jsonify(message="Toegang opgeslagen.")
+
+
+@app.get("/api/redactie/aanvragen/<section>")
 def submissions(section):
     with db() as c:
-        require(c,section)
-        return jsonify(c.execute('select id,kind,slug,details,status,created_at from web_submission where section=%s order by id desc',(section,)).fetchall())
-def tokenhash(token):return hashlib.sha256(token.encode()).hexdigest()
-@app.post('/api/redactie/formulieren')
+        require(c, section)
+        return jsonify(
+            c.execute(
+                "select id,kind,slug,details,status,created_at from web_submission where section=%s order by id desc",
+                (section,),
+            ).fetchall()
+        )
+
+
+@app.post("/api/redactie/aanvragen/<section>/<int:number>")
+def handle_submission(section, number):
+    with db() as c:
+        require(c, section)
+        lock(c)
+        row = c.execute(
+            "select slug,kind,status from web_submission where section=%s and id=%s for update",
+            (section, number),
+        ).fetchone()
+        if not row:
+            abort(404)
+        status = request.get_json().get("status")
+        if row["kind"] == "inschrijving":
+            if status != "afgemeld" or row["status"] == "afgemeld":
+                bad("Deze inschrijving is al afgehandeld.")
+        elif status not in ("afgehandeld", "ontvangen"):
+            bad("Onbekende status.")
+        c.execute("update web_submission set status=%s where id=%s", (status, number))
+        if row["kind"] == "inschrijving":
+            promote_waitlist(c, row["slug"])
+        return jsonify(message="Opgeslagen.")
+
+
+@app.get("/api/redactie/website.zip")
+def export_site():
+    with db() as c:
+        require(c, "techniek")
+        c.execute("select pg_advisory_xact_lock_shared(6170421)")
+        root = (DATA / "current").resolve(strict=True)
+        output = tempfile.SpooledTemporaryFile(max_size=4 * 1024 * 1024)
+        with zipfile.ZipFile(
+            output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1
+        ) as archive:
+            for file in sorted(root.rglob("*")):
+                if file.is_file():
+                    archive.write(file, file.relative_to(root))
+        output.seek(0)
+        return send_file(
+            output,
+            mimetype="application/zip",
+            as_attachment=True,
+            download_name="hkh-website.zip",
+        )
+
+
+@app.after_request
+def public_cors(response):
+    origin = request.headers.get("Origin")
+    allowed = os.environ.get("HKH_PUBLIC_WEB_ORIGINS", "").split(",")
+    if request.path == "/api/redactie/formulieren" and origin and origin in allowed:
+        response.headers.update(
+            {
+                "Access-Control-Allow-Origin": origin,
+                "Access-Control-Allow-Methods": "POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type",
+            }
+        )
+        response.vary.add("Origin")
+    return response
+
+
+def tokenhash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@app.post("/api/redactie/formulieren")
 def submit():
-    data=request.get_json()
-    kind=data.get('kind')
-    sections={'contact':'contact','educatie':'educatie','lid-worden':'lid-worden','inschrijving':'inschrijvingen'}
+    data = request.get_json()
+    kind = data.get("kind")
+    sections = {
+        "contact": "contact",
+        "educatie": "educatie",
+        "lid-worden": "lid-worden",
+        "inschrijving": "inschrijvingen",
+    }
     with db() as c:
         lock(c)
-        if kind=='afmelden':
-            row=c.execute("update web_submission set status='afgemeld' where cancel_hash=%s and status!='afgemeld' returning slug",(tokenhash(clean(data.get('token'),160)),)).fetchone()
-            if not row:bad('Deze afmeldlink is verlopen of al gebruikt.')
-            promote_waitlist(c,row['slug'])
-            return jsonify(message='Uw aanmelding is geannuleerd.')
-        if kind not in sections: abort(404)
-        slug=clean(data.get('slug',''),180)
-        details={k:clean(data.get(k,''),n) for k,n in [('name',160),('email',254),('school',200),('message',3000)]}
-        if not details['name'] or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',details['email']):bad('Vul uw naam en e-mailadres in.')
-        if kind=='contact' and not details['message']:bad('Vul uw bericht in.')
-        if kind=='lid-worden':
-            for field in ('address','postcode','city'):
-                details[field]=clean(data.get(field,''),200)
-                if not details[field]:bad('Vul uw volledige adres in.')
-            if data.get('privacy')!='on':bad('Lees en bevestig het privacyreglement.')
-        if kind=='educatie' and not details['school']:bad('Vul uw school en groep in.')
-        status='ontvangen'; cancel=None
-        if kind in ('educatie','inschrijving'):
-            page=c.execute('select published from web_page where section=%s and slug=%s',('agenda' if kind=='inschrijving' else 'educatie',slug)).fetchone()
-            if not page or not page['published']:abort(404)
-        if kind=='inschrijving':
-            p=page['published']
-            if (p.get('end') or p['date'])[:10]<datetime.now(ZoneInfo('Europe/Amsterdam')).date().isoformat():bad('De activiteit is afgelopen.')
-            try: count=int(data.get('count',1))
-            except (ValueError,TypeError):bad('Controleer het aantal personen.')
-            if not 1<=count<=10:bad('Kies 1 tot 10 personen.')
-            details['count']=count
-            status='wachtlijst' if p.get('capacity') and occupied(c,slug)+count>p['capacity'] else 'ingeschreven'
-            cancel=secrets.token_urlsafe(32)
-        c.execute('insert into web_submission(section,kind,slug,details,status,cancel_hash) values(%s,%s,%s,%s,%s,%s)',(sections[kind],kind,slug,Jsonb(details),status,tokenhash(cancel) if cancel else None))
-        return jsonify(message={'ingeschreven':'Uw inschrijving is opgeslagen.','wachtlijst':'U staat op de wachtlijst.'}.get(status,'Uw aanvraag is ontvangen.'),cancel=cancel)
-def occupied(c,slug):
-    return c.execute("select coalesce(sum((details->>'count')::int),0) as n from web_submission where slug=%s and status='ingeschreven'",(slug,)).fetchone()['n']
-def promote_waitlist(c,slug):
-    page=c.execute("select published from web_page where section='agenda' and slug=%s",(slug,)).fetchone()
-    if not page or not page['published']:return
-    cap=page['published'].get('capacity')
-    remaining=cap-occupied(c,slug) if cap else float('inf')
-    for row in c.execute("select id,details from web_submission where slug=%s and status='wachtlijst' order by id",(slug,)):
-        if row['details']['count']>remaining:break
-        remaining-=row['details']['count']
-        c.execute("update web_submission set status='ingeschreven' where id=%s",(row['id'],))
-if __name__=='__main__': initialize()
+        if kind == "afmelden":
+            row = c.execute(
+                "update web_submission set status='afgemeld' where cancel_hash=%s and status!='afgemeld' returning slug",
+                (tokenhash(clean(data.get("token"), 160)),),
+            ).fetchone()
+            if not row:
+                bad("Deze afmeldlink is verlopen of al gebruikt.")
+            promote_waitlist(c, row["slug"])
+            return jsonify(message="Uw aanmelding is geannuleerd.")
+        if kind not in sections:
+            abort(404)
+        slug = clean(data.get("slug", ""), 180)
+        details = {
+            k: clean(data.get(k, ""), n)
+            for k, n in [
+                ("name", 160),
+                ("email", 254),
+                ("school", 200),
+                ("message", 3000),
+            ]
+        }
+        if not details["name"] or not re.fullmatch(
+            r"[^\s@]+@[^\s@]+\.[^\s@]+", details["email"]
+        ):
+            bad("Vul uw naam en e-mailadres in.")
+        if kind == "contact" and not details["message"]:
+            bad("Vul uw bericht in.")
+        if kind == "lid-worden":
+            for field in ("address", "postcode", "city"):
+                details[field] = clean(data.get(field, ""), 200)
+                if not details[field]:
+                    bad("Vul uw volledige adres in.")
+            if data.get("privacy") != "on":
+                bad("Lees en bevestig het privacyreglement.")
+        if kind == "educatie" and not details["school"]:
+            bad("Vul uw school en groep in.")
+        status = "ontvangen"
+        cancel = None
+        if kind in ("educatie", "inschrijving"):
+            page = c.execute(
+                "select published from web_page where section=%s and slug=%s",
+                ("agenda" if kind == "inschrijving" else "educatie", slug),
+            ).fetchone()
+            if not page or not page["published"]:
+                abort(404)
+        if kind == "inschrijving":
+            p = page["published"]
+            if (p.get("end") or p["date"])[:10] < datetime.now(
+                ZoneInfo("Europe/Amsterdam")
+            ).date().isoformat():
+                bad("De activiteit is afgelopen.")
+            try:
+                count = int(data.get("count", 1))
+            except (ValueError, TypeError):
+                bad("Controleer het aantal personen.")
+            if not 1 <= count <= 10:
+                bad("Kies 1 tot 10 personen.")
+            details["count"] = count
+            status = (
+                "wachtlijst"
+                if p.get("capacity") and occupied(c, slug) + count > p["capacity"]
+                else "ingeschreven"
+            )
+            cancel = secrets.token_urlsafe(32)
+        c.execute(
+            "insert into web_submission(section,kind,slug,details,status,cancel_hash) values(%s,%s,%s,%s,%s,%s)",
+            (
+                sections[kind],
+                kind,
+                slug,
+                Jsonb(details),
+                status,
+                tokenhash(cancel) if cancel else None,
+            ),
+        )
+        return jsonify(
+            message={
+                "ingeschreven": "Uw inschrijving is opgeslagen.",
+                "wachtlijst": "U staat op de wachtlijst.",
+            }.get(status, "Uw aanvraag is ontvangen."),
+            cancel=cancel,
+        )
 
+
+def occupied(c, slug):
+    return c.execute(
+        "select coalesce(sum((details->>'count')::int),0) as n from web_submission where slug=%s and status='ingeschreven'",
+        (slug,),
+    ).fetchone()["n"]
+
+
+def promote_waitlist(c, slug):
+    page = c.execute(
+        "select published from web_page where section='agenda' and slug=%s", (slug,)
+    ).fetchone()
+    if not page or not page["published"]:
+        return
+    cap = page["published"].get("capacity")
+    remaining = cap - occupied(c, slug) if cap else float("inf")
+    for row in c.execute(
+        "select id,details from web_submission where slug=%s and status='wachtlijst' order by id",
+        (slug,),
+    ):
+        if row["details"]["count"] > remaining:
+            break
+        remaining -= row["details"]["count"]
+        c.execute(
+            "update web_submission set status='ingeschreven' where id=%s", (row["id"],)
+        )
+
+
+if __name__ == "__main__":
+    initialize()

@@ -74,6 +74,8 @@ void main() {
         'category': p.theme,
         'image': p.image,
         'narrator': p.narrator,
+        'area': p.neighbourhood,
+        'author': p.author,
         'blocks': [
           for (final text in [...p.intro, ...p.body])
             {'kind': 'text', 'text': text},
