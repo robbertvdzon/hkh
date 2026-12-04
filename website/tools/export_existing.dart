@@ -46,6 +46,32 @@ void main() {
           for (final image in p.gallery) {'kind': 'image', 'src': image},
         ],
       },
+    {
+      'section': 'nieuws',
+      'slug': 'heemskring',
+      'title': 'Heemskring',
+      'image': heemskringImage,
+      'blocks': [
+        {'kind': 'text', 'text': heemskringIntro},
+      ],
+    },
+    {
+      'section': 'educatie',
+      'slug': 'lesbrochure',
+      'title': 'Lesaanbod voor scholen',
+      'blocks': [
+        {
+          'kind': 'text',
+          'text': educationIntro,
+          'links': [
+            {
+              'title': 'Download de lesbrochure (PDF)',
+              'href': educationBrochureUrl,
+            },
+          ],
+        },
+      ],
+    },
     for (final p in generatedNews)
       {
         'section': 'nieuws',
@@ -109,6 +135,7 @@ void main() {
         for (final p in generatedBoard) ...[
           {'kind': 'heading', 'text': p.name},
           {'kind': 'text', 'text': p.role},
+          if (p.image != null) {'kind': 'image', 'src': p.image, 'alt': p.name},
           {'kind': 'text', 'text': p.bio},
         ],
       ],
@@ -136,6 +163,12 @@ void main() {
         for (final p in generatedPublications) ...[
           {'kind': 'heading', 'text': p.title},
           {'kind': 'text', 'text': p.description},
+          if (p.image != null)
+            {'kind': 'image', 'src': p.image, 'alt': p.title},
+          if (p.price != null) {'kind': 'text', 'text': 'Prijs: ${p.price}'},
+          if (p.memberPrice != null)
+            {'kind': 'text', 'text': 'Ledenprijs: ${p.memberPrice}'},
+          {'kind': 'text', 'text': p.availability},
         ],
       ],
     },

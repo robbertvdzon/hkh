@@ -80,10 +80,43 @@ async function dashboard() {
       "Uw account heeft nog geen toegang. Vraag de beheerder om toegang.";
     return;
   }
-  const grid = el("div", undefined, "tiles");
-  for (const s of permissions)
-    grid.append(action(names[s], () => openSection(s)));
-  screen.append(grid);
+  const quick = el("div", undefined, "toolbar");
+  for (const [section, label] of [
+    ["agenda", "Activiteit toevoegen"],
+    ["nieuws", "Nieuwsbericht schrijven"],
+  ]) {
+    if (permissions.includes(section))
+      quick.append(
+        action(label, () =>
+          edit(section, { draft: { title: "", blocks: [] }, version: 0 }),
+        ),
+      );
+  }
+  screen.append(quick);
+  const groups = [
+    [
+      "Website bijwerken",
+      [
+        "agenda",
+        "nieuws",
+        "homepage",
+        "ontdek",
+        "geheugen",
+        "educatie",
+        "vereniging",
+      ],
+    ],
+    ["Aanmeldingen en berichten", ["inschrijvingen", "contact", "lid-worden"]],
+    ["Beheer", ["toegang", "techniek"]],
+  ];
+  for (const [heading, sections] of groups) {
+    const allowed = sections.filter((s) => permissions.includes(s));
+    if (!allowed.length) continue;
+    const grid = el("div", undefined, "tiles");
+    for (const s of allowed)
+      grid.append(action(names[s], () => openSection(s)));
+    screen.append(el("h2", heading), grid);
+  }
   if (permissions.includes("techniek")) {
     const bar = el("div", undefined, "toolbar");
     bar.append(
@@ -328,6 +361,7 @@ function edit(s, row) {
 async function photos(row) {
   view(names.homepage, dashboard);
   const selected = [...row.draft.photos];
+  const info = structuredClone(row.draft.photoInfo || {});
   const inputs = {},
     settings = { ...config.home, ...row.draft.settings };
   const form = el("div", undefined, "editor");
@@ -365,6 +399,28 @@ async function photos(row) {
           "secondary",
         ),
       );
+      const edit = el("details"),
+        fields = el("div", undefined, "editor");
+      const item = (info[url] ??= { alt: "", focus: "center" });
+      const [label, alt] = input("Beschrijving van de foto", item.alt);
+      alt.oninput = () => (item.alt = alt.value);
+      const focus = el("select"),
+        selectLabel = el("label", "Laat vooral dit deel zien");
+      for (const [value, title] of [
+        ["top", "Bovenkant"],
+        ["center", "Midden"],
+        ["bottom", "Onderkant"],
+      ]) {
+        const opt = el("option", title);
+        opt.value = value;
+        opt.selected = item.focus === value;
+        focus.append(opt);
+      }
+      focus.onchange = () => (item.focus = focus.value);
+      selectLabel.append(focus);
+      fields.append(label, selectLabel);
+      edit.append(el("summary", "Beschrijving en uitsnede"), fields);
+      line.append(edit);
       list.append(line);
     });
   }
@@ -383,6 +439,7 @@ async function photos(row) {
           Object.entries(inputs).map(([k, f]) => [k, f.value]),
         ),
         photos: selected,
+        photoInfo: info,
         version: row.version,
         publish: true,
       });

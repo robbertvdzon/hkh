@@ -23,6 +23,7 @@ async function request(path, options) {
 async function search(query, page = 0) {
   const params = new URLSearchParams(new FormData(archive));
   for (const [key, value] of [...params]) if (!value) params.delete(key);
+  for (const entry of activeFilters) params.append("filter", entry);
   params.set("q", query);
   params.set("page", String(page));
   const data = await request("/api/collections/search?" + params);
@@ -297,3 +298,91 @@ historyPanel.addEventListener("toggle", () => {
     listSessions();
   }
 });
+
+const facetFields = {
+  archief: ["Type publicatie", "Thema", "Auteur(s)", "Uitgever"],
+  beeldbank: [
+    "Thema",
+    "Wijk in Heemskerk",
+    "Straatnaam",
+    "Fotograaf",
+    "Uit Map of Album",
+  ],
+  library: ["Genre", "Medium", "Auteur(s)"],
+  bidprent: ["Geboren te", "Overleden te", "Leeftijd"],
+  artikelen: ["Rubriek", "Auteur(s)", "Medium"],
+  objecten: ["Thema object", "Materiaal"],
+};
+
+const activeFilters = new Set();
+const collectionSelect = archive.elements.collection,
+  facetBox = document.querySelector("#facet-controls");
+const fieldSelect = document.querySelector("#facet-key"),
+  valueSelect = document.querySelector("#facet-value"),
+  fragment = document.querySelector("#facet-query");
+let facetRequest = 0,
+  timer;
+function paintFilters() {
+  const list = document.querySelector("#filters");
+  list.replaceChildren();
+  for (const entry of activeFilters) {
+    const remove = element("button", entry + " ×");
+    remove.type = "button";
+    remove.className = "secondary";
+    remove.setAttribute("aria-label", "Filter verwijderen: " + entry);
+    remove.onclick = () => {
+      activeFilters.delete(entry);
+      paintFilters();
+    };
+    list.append(remove);
+  }
+}
+async function loadValues() {
+  const version = ++facetRequest;
+  const params = new URLSearchParams({
+    collection: collectionSelect.value,
+    facet: fieldSelect.value,
+    facetQuery: fragment.value,
+  });
+  valueSelect.replaceChildren();
+  if (!fieldSelect.value) return;
+  try {
+    const facet = await request("/api/collections/facets?" + params);
+    if (version !== facetRequest) return;
+    for (const entry of facet.values) {
+      const option = element("option", entry.value + " (" + entry.count + ")");
+      option.value = entry.value;
+      valueSelect.append(option);
+    }
+  } catch {
+    if (version === facetRequest) {
+      const o = element("option", "Waarden niet beschikbaar");
+      o.value = "";
+      valueSelect.append(o);
+    }
+  }
+}
+collectionSelect.onchange = () => {
+  activeFilters.clear();
+  paintFilters();
+  fieldSelect.replaceChildren();
+  fragment.value = "";
+  const keys = facetFields[collectionSelect.value] || [];
+  facetBox.hidden = !keys.length;
+  for (const key of keys) fieldSelect.append(element("option", key));
+  loadValues();
+};
+fieldSelect.onchange = () => {
+  fragment.value = "";
+  loadValues();
+};
+fragment.oninput = () => {
+  clearTimeout(timer);
+  timer = setTimeout(loadValues, 220);
+};
+document.querySelector("#add-filter").onclick = () => {
+  if (valueSelect.value) {
+    activeFilters.add(fieldSelect.value + ":" + valueSelect.value);
+    paintFilters();
+  }
+};

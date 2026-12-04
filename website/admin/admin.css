@@ -94,3 +94,18 @@ main > h1 {
 button[hidden] {
   display: none;
 }
+#screen > h2 {
+  margin-top: 1.4em;
+  font-size: 1.5rem;
+}
+.row details {
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .row:has(.photo) {
+    flex-wrap: wrap;
+  }
+  .row:has(.photo) details {
+    width: 100%;
+  }
+}

@@ -71,6 +71,7 @@ def publish_files(conn):
             photos,
             DATA / "uploads",
             (home or {}).get("published", {}).get("settings", {}),
+            (home or {}).get("published", {}).get("photoInfo", {}),
         )
         pointer = DATA / ("current-" + uuid.uuid4().hex)
         pointer.symlink_to(release.relative_to(DATA))
@@ -200,6 +201,21 @@ def save(section):
             ):
                 bad("Kies een geüploade foto.")
             p["photos"] = list(dict.fromkeys(photos))
+            supplied = body.get("photoInfo", p.get("photoInfo", {}))
+            if not isinstance(supplied, dict):
+                bad("Controleer de fotogegevens.")
+            p["photoInfo"] = {}
+            for url in photos:
+                info = supplied.get(url, {})
+                if not isinstance(info, dict):
+                    bad("Controleer de fotogegevens.")
+                focus = info.get("focus", "center")
+                if focus not in ("top", "center", "bottom"):
+                    bad("Kies een uitsnede.")
+                p["photoInfo"][url] = {
+                    "alt": clean(info.get("alt", ""), 200),
+                    "focus": focus,
+                }
             if "settings" in body:
                 p["settings"] = {
                     k: clean(body["settings"].get(k, default), 400) or default
@@ -405,6 +421,7 @@ def export_site():
 
 @app.after_request
 def public_cors(response):
+    response.headers["Cache-Control"] = "no-store"
     origin = request.headers.get("Origin")
     allowed = os.environ.get("HKH_PUBLIC_WEB_ORIGINS", "").split(",")
     if request.path == "/api/redactie/formulieren" and origin and origin in allowed:
@@ -446,6 +463,17 @@ def submit():
             return jsonify(message="Uw aanmelding is geannuleerd.")
         if kind not in sections:
             abort(404)
+        receipt = clean(data.get("receipt", ""), 128) or secrets.token_hex(32)
+        if not re.fullmatch(r"[a-f0-9]{64}", receipt):
+            bad("Ververs de pagina en probeer het opnieuw.")
+        key = tokenhash("request:" + receipt)
+        old = c.execute(
+            "select kind,status from web_submission where request_hash=%s", (key,)
+        ).fetchone()
+        if old:
+            return confirmation(
+                old["status"], receipt if old["kind"] == "inschrijving" else None
+            )
         slug = clean(data.get("slug", ""), 180)
         details = {
             k: clean(data.get(k, ""), n)
@@ -498,9 +526,9 @@ def submit():
                 if p.get("capacity") and occupied(c, slug) + count > p["capacity"]
                 else "ingeschreven"
             )
-            cancel = secrets.token_urlsafe(32)
+            cancel = receipt
         c.execute(
-            "insert into web_submission(section,kind,slug,details,status,cancel_hash) values(%s,%s,%s,%s,%s,%s)",
+            "insert into web_submission(section,kind,slug,details,status,cancel_hash,request_hash) values(%s,%s,%s,%s,%s,%s,%s)",
             (
                 sections[kind],
                 kind,
@@ -508,15 +536,21 @@ def submit():
                 Jsonb(details),
                 status,
                 tokenhash(cancel) if cancel else None,
+                key,
             ),
         )
-        return jsonify(
-            message={
-                "ingeschreven": "Uw inschrijving is opgeslagen.",
-                "wachtlijst": "U staat op de wachtlijst.",
-            }.get(status, "Uw aanvraag is ontvangen."),
-            cancel=cancel,
-        )
+        return confirmation(status, cancel)
+
+
+def confirmation(status, cancel):
+    return jsonify(
+        message={
+            "ingeschreven": "Uw inschrijving is opgeslagen.",
+            "wachtlijst": "U staat op de wachtlijst.",
+            "afgemeld": "Deze inschrijving is afgemeld.",
+        }.get(status, "Uw aanvraag is ontvangen."),
+        cancel=cancel,
+    )
 
 
 def occupied(c, slug):

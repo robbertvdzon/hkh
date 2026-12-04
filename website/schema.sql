@@ -12,3 +12,6 @@ CREATE TABLE IF NOT EXISTS web_submission (
  details jsonb NOT NULL, status text NOT NULL,
  cancel_hash text UNIQUE, created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE web_submission ADD COLUMN IF NOT EXISTS request_hash text;
+CREATE UNIQUE INDEX IF NOT EXISTS web_submission_request ON web_submission(request_hash);

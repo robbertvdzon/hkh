@@ -1,3 +1,6 @@
+const receipt = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+  b.toString(16).padStart(2, "0"),
+).join("");
 const form = document.querySelector("form[data-kind]");
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -5,7 +8,11 @@ form.addEventListener("submit", async (event) => {
     status = form.querySelector("output");
   button.disabled = true;
   const data = Object.fromEntries(new FormData(form));
-  Object.assign(data, { kind: form.dataset.kind, slug: form.dataset.slug });
+  Object.assign(data, {
+    receipt,
+    kind: form.dataset.kind,
+    slug: form.dataset.slug,
+  });
   if (data.kind === "afmelden") data.token = location.hash.slice(1);
   try {
     const response = await fetch(apiUrl("/api/redactie/formulieren"), {

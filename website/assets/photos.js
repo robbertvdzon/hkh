@@ -5,5 +5,7 @@ for (let n = photos.length - 1; n > 0; n--) {
   [photos[i], photos[n]] = [photos[n], photos[i]];
 }
 strip.querySelectorAll("img").forEach((img, i) => {
-  img.src = photos[i];
+  img.src = photos[i].src;
+  img.alt = photos[i].alt;
+  img.style.objectPosition = "center " + photos[i].focus;
 });

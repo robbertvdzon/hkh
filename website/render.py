@@ -54,7 +54,7 @@ def href(p):
     return "/" + p["section"] + "/" + p["slug"] + "/"
 
 
-def build(dest, pages, photos, upload_dir=None, home=None):
+def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
     settings = {**HOME_DEFAULTS, **(home or {})}
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
@@ -180,7 +180,14 @@ def build(dest, pages, photos, upload_dir=None, home=None):
         "home",
         section="",
         title="",
-        photos=[local(p) for p in photos],
+        photos=[
+            {
+                "src": local(p),
+                "alt": (photo_info or {}).get(p, {}).get("alt", ""),
+                "focus": (photo_info or {}).get(p, {}).get("focus", "center"),
+            }
+            for p in photos
+        ],
         agenda=future[:3],
         news=by["nieuws"][:3],
     )
