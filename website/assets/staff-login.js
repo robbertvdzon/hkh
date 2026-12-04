@@ -42,30 +42,5 @@
   }
   const login = document.createElement("div");
   panel.append(login);
-  try {
-    const config = await (await fetch("/assets/google.json")).json();
-    await new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.append(script);
-    });
-    google.accounts.id.initialize({
-      client_id: config.googleClientId,
-      callback: async ({ credential }) => {
-        try {
-          const user = await api("/api/auth/google", { idToken: credential });
-          sessionStorage.setItem(key, user.token);
-          await showResearch();
-        } catch (error) {
-          login.textContent = error.message;
-        }
-      },
-    });
-    google.accounts.id.renderButton(login, { locale: "nl", size: "large" });
-  } catch {
-    login.textContent =
-      "Google-login is momenteel niet bereikbaar. Probeer het later opnieuw.";
-  }
+  await renderArchiveLogin(login, showResearch);
 })();

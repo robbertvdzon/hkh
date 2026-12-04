@@ -6,3 +6,12 @@ function apiUrl(path) {
 if (location.pathname === "/" && location.hash.startsWith("#/objecten/")) {
   location.replace("/archief/" + location.hash);
 }
+
+function updateAccountLink() {
+  const link = document.querySelector(".account-link");
+  if (link)
+    link.textContent = sessionStorage.getItem("archief-account")
+      ? "Mijn account"
+      : "Inloggen";
+}
+window.addEventListener("pageshow", updateAccountLink);

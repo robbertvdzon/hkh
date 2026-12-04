@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% if title %}{{ title }} · {% endif %}Historische Kring Heemskerk</title><link rel="stylesheet" href="{{ assets['site.css'] }}"><script src="{{ assets['api-config.js'] }}"></script></head>
 <body><a class="skip" href="#inhoud">Naar de inhoud</a>
-<header class="site-header"><div class="wrap mast"><a href="/" class="brand"><img src="/assets/logo.png" alt=""><span>Historische Kring Heemskerk<small>Vereniging voor de geschiedenis van Heemskerk</small></span></a><a class="join" href="/lid-worden/">Lid worden</a></div>
+<header class="site-header"><div class="wrap mast"><a href="/" class="brand"><img src="/assets/logo.png" alt=""><span>Historische Kring Heemskerk<small>Vereniging voor de geschiedenis van Heemskerk</small></span></a><div class="mast-actions"><a class="account-link" href="/archief/?weergave=mijn-vragen">Inloggen</a><a class="join" href="/lid-worden/">Lid worden</a></div></div>
 <nav aria-label="Hoofdmenu"><div class="wrap">{% for path,label in sections.items() %}<a href="/{{ path }}/" {% if section==path %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</div></nav></header>
 <main id="inhoud">{% block main %}{% endblock %}</main>
 <footer><div class="wrap"><div><strong>Historische Kring Heemskerk</strong><p>{{ settings.address }}<br>{{ settings.opening }}</p></div><div><a href="/contact/">Contact</a><br><a href="/vereniging/privacy-integriteitsregeling/">Privacy</a></div></div></footer>

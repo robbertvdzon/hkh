@@ -107,10 +107,27 @@ async function search(query, page = 0) {
 }
 let following = 0;
 const questionForm = document.querySelector("#ask");
-const manualMode =
-  new URLSearchParams(location.search).get("zoeken") === "handmatig";
-document.querySelector("#research").hidden = manualMode;
-document.querySelector("#manual").hidden = !manualMode;
+
+function showView(name) {
+  for (const id of ["research", "manual", "history"]) {
+    document.getElementById(id).hidden = id !== name;
+  }
+  document.querySelector("#research-nav").hidden = name !== "detail";
+  results.classList.toggle("research-detail", name === "detail");
+}
+function showDetail(message) {
+  showView("detail");
+  if (message) results.textContent = message;
+  results.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+function formatDuration(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return minutes
+    ? minutes + " min " + (seconds % 60) + " sec"
+    : seconds + " sec";
+}
+
 for (const example of document.querySelectorAll(".example-questions button")) {
   example.onclick = () => {
     const field = document.querySelector("#question");
@@ -176,9 +193,9 @@ async function follow(session, sequence) {
   results.replaceChildren(
     document.querySelector("#investigation").content.cloneNode(true),
   );
-  results.querySelector(".asked").textContent = session.turns.at(-1).question;
-  results.focus();
-  results.scrollIntoView({ block: "start" });
+  results.querySelector(".investigation-title").textContent =
+    session.turns.at(-1).question;
+  showDetail();
   const phase = results.querySelector(".phase");
   const progress = results.querySelector("progress");
   const steps = results.querySelector(".steps");
@@ -199,9 +216,26 @@ async function follow(session, sequence) {
   while (sequence === following) {
     const turn = session.turns.at(-1);
     if (turn.answerHtml) {
+      const title = element("h1", turn.title || turn.question);
+      title.className = "investigation-title";
+      const metadata = element("p");
+      metadata.className = "answer-meta";
+      const stats = [];
+      if (Number.isFinite(turn.durationSeconds))
+        stats.push("Onderzoekstijd " + formatDuration(turn.durationSeconds));
+      if (Array.isArray(turn.sources))
+        stats.push(
+          turn.sources.length === 1
+            ? "1 bron gebruikt"
+            : turn.sources.length + " bronnen gebruikt",
+        );
+      metadata.textContent = stats.join(" · ");
       results.replaceChildren(
-        element("h2", turn.title || "Antwoord"),
-        element("p", turn.question),
+        title,
+        metadata,
+        ...(turn.title && turn.title !== turn.question
+          ? [element("p", "Uw vraag: " + turn.question)]
+          : []),
         element(
           "p",
           "Dit antwoord is met AI samengesteld. Raadpleeg de bronnen om gegevens te controleren.",
@@ -325,10 +359,15 @@ questionForm.onsubmit = async (event) => {
   const sequence = ++following;
   const button = questionForm.querySelector("button");
   button.disabled = true;
-  results.textContent = "Uw onderzoek wordt gestart…";
+  showDetail("Uw onderzoek wordt gestart…");
   try {
     const session = await startArchiveQuestion(question);
-    if (historyPanel.open) listSessions();
+    if (sequence !== following) return;
+    history.pushState(
+      null,
+      "",
+      "/archief/#onderzoek=" + encodeURIComponent(session.id),
+    );
     await follow(session, sequence);
   } catch (error) {
     if (sequence === following) results.textContent = error.message;
@@ -394,11 +433,7 @@ async function openObject() {
     results.textContent = e.message;
   }
 }
-window.addEventListener("hashchange", openObject);
-openObject();
-
-const historyPanel = document.querySelector("#history"),
-  sessionList = document.querySelector("#sessions"),
+const sessionList = document.querySelector("#sessions"),
   account = document.querySelector("#account");
 async function listSessions() {
   try {
@@ -426,20 +461,8 @@ async function listSessions() {
         ),
       );
       b.className = "secondary";
-      b.onclick = async () => {
-        try {
-          const sequence = ++following;
-          await follow(
-            await request(
-              "/api/ai-search/sessions/" + encodeURIComponent(row.id),
-            ),
-            sequence,
-          );
-          results.scrollIntoView();
-        } catch (e) {
-          results.textContent = e.message;
-        }
-      };
+      b.onclick = () =>
+        location.assign("/archief/#onderzoek=" + encodeURIComponent(row.id));
       sessionList.append(b);
     }
   } catch (e) {
@@ -447,6 +470,11 @@ async function listSessions() {
   }
 }
 function accountButton() {
+  updateAccountLink();
+  const signedIn = Boolean(sessionStorage.getItem("archief-account"));
+  document.querySelector("#account-intro").textContent = signedIn
+    ? "U bent ingelogd met Google. Open een vraag om de voortgang of het antwoord te bekijken."
+    : "Log in met Google om uw archiefvragen ook op een ander apparaat terug te vinden.";
   account.replaceChildren();
   if (sessionStorage.getItem("archief-account")) {
     const b = element("button", "Uitloggen");
@@ -462,57 +490,11 @@ function accountButton() {
     account.append(b);
     return;
   }
-  const b = element("button", "Vragen bewaren met Google");
-  b.className = "secondary";
-  account.append(b);
-  b.onclick = async () => {
-    try {
-      const config = await (await fetch("/assets/google.json")).json();
-      if (!window.google) {
-        await new Promise((ok, fail) => {
-          const s = element("script");
-          s.src = "https://accounts.google.com/gsi/client";
-          s.onload = ok;
-          s.onerror = fail;
-          document.head.append(s);
-        });
-      }
-      google.accounts.id.initialize({
-        client_id: config.googleClientId,
-        callback: async (info) => {
-          try {
-            const data = await request("/api/auth/google", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ idToken: info.credential }),
-            });
-            sessionStorage.setItem("archief-account", data.token);
-            await fetch(apiUrl("/api/ai-search/sessions/claim"), {
-              method: "POST",
-              credentials: "include",
-              headers: { Authorization: "Bearer " + data.token },
-            });
-            accountButton();
-            listSessions();
-          } catch (e) {
-            account.textContent = e.message;
-          }
-        },
-      });
-      account.replaceChildren();
-      google.accounts.id.renderButton(account, { locale: "nl", size: "large" });
-    } catch {
-      account.textContent = "Google-login is momenteel niet bereikbaar.";
-    }
-  };
-}
-historyPanel.addEventListener("toggle", () => {
-  if (historyPanel.open) {
+  renderArchiveLogin(account, () => {
     accountButton();
-    listSessions();
-  }
-});
-
+    return listSessions();
+  });
+}
 const facetFields = {
   archief: ["Type publicatie", "Thema", "Auteur(s)", "Uitgever"],
   beeldbank: [
@@ -612,15 +594,34 @@ document.querySelector("#add-filter").onclick = () => {
   }
 };
 
-async function resumeHomepageQuestion() {
-  const match = /^#onderzoek=([a-f0-9-]{36})$/i.exec(location.hash);
-  if (!match) return;
+async function routeArchive() {
   const sequence = ++following;
-  results.textContent = "Uw onderzoek wordt geopend…";
-  try {
-    await follow(await request("/api/ai-search/sessions/" + match[1]), sequence);
-  } catch (error) {
-    if (sequence === following) results.textContent = error.message;
+  results.replaceChildren();
+  const match = /^#onderzoek=([a-f0-9-]{36})$/i.exec(location.hash);
+  if (match) {
+    showDetail("Uw onderzoek wordt geopend…");
+    try {
+      await follow(
+        await request("/api/ai-search/sessions/" + match[1]),
+        sequence,
+      );
+    } catch (error) {
+      if (sequence === following) results.textContent = error.message;
+    }
+  } else if (location.hash.startsWith("#/objecten/")) {
+    showDetail("Archiefstuk ophalen…");
+    await openObject();
+  } else {
+    const params = new URLSearchParams(location.search);
+    if (params.get("weergave") === "mijn-vragen") {
+      showView("history");
+      accountButton();
+      listSessions();
+    } else {
+      showView(params.get("zoeken") === "handmatig" ? "manual" : "research");
+      questionForm.querySelector("button").disabled = false;
+    }
   }
 }
-resumeHomepageQuestion();
+window.addEventListener("hashchange", routeArchive);
+routeArchive();

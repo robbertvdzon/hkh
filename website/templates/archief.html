@@ -9,7 +9,7 @@
 <input id="question" aria-label="Uw archiefvraag" required minlength="3" maxlength="1000" placeholder="Wie was burgemeester Nielen?">
 <button disabled>Vraag stellen</button></form>
 <div class="archive-tools"><a href="/archief/?zoeken=handmatig">Handmatig zoeken</a>
-<details id="history"><summary>Mijn archiefvragen</summary><div id="account"></div><div id="sessions"></div></details><a href="/archief/medewerkers/">Onderzoek voor medewerkers</a></div>
+<a href="/archief/?weergave=mijn-vragen">Mijn archiefvragen</a><a href="/archief/medewerkers/">Onderzoek voor medewerkers</a></div>
 </div>
 <div class="example-questions">
 <p>Probeer bijvoorbeeld</p>
@@ -26,10 +26,16 @@
 <label>Zoekwijze<select name="mode"><option value="web">Gewoon zoeken</option><option value="and">Alle woorden</option><option value="or">Een van de woorden</option><option value="phrase">Exact deze tekst</option></select></label>
 <label>Sorteren op<select name="sort"><option value="relevance">Relevantie</option><option value="title">Titel</option><option value="newest">Nieuwste eerst</option><option value="oldest">Oudste eerst</option><option value="number">Inventarisnummer</option></select></label>
 </details><button>Zoek in de collectie</button></form></section>
+<section id="history" hidden>
+<a class="crumb" href="/archief/">← Naar het archief</a>
+<h1>Mijn archiefvragen</h1><p id="account-intro">Log in met Google om uw archiefvragen ook op een ander apparaat terug te vinden.</p>
+<div id="account"></div>
+<p><a href="/archief/medewerkers/">Naar onderzoek voor medewerkers</a></p>
+<h2>Eerdere vragen</h2><div id="sessions"></div></section>
+<div id="research-nav" class="research-nav" hidden><a href="/archief/">← Naar het archief</a><a href="/archief/?weergave=mijn-vragen">Mijn archiefvragen</a></div>
 <div id="results" tabindex="-1"></div>
 <template id="investigation">
-<h2>Archiefonderzoek</h2><p class="asked"></p>
-<p class="ai-note">Dit antwoord wordt met AI samengesteld. Controleer belangrijke gegevens in de oorspronkelijke bronnen.</p>
+<h1 class="investigation-title"></h1>
 <section class="research-card">
 <strong class="phase" role="status"></strong>
 <progress max="100" aria-label="Voortgang van het onderzoek"></progress>
@@ -37,5 +43,6 @@
 <ol class="steps"></ol><div class="preview"></div>
 <p class="research-help">U kunt deze pagina sluiten. Bij ‘Mijn archiefvragen’ kunt u het onderzoek weer openen.</p>
 </section></template></div>
+<script src="{{ assets['archive-login.js'] }}" defer></script>
 <script src="{{ assets['archive-api.js'] }}" defer></script>
 <script src="{{ assets['archive.js'] }}" defer></script>{% endblock %}
