@@ -102,6 +102,13 @@
             <version>1.18.3</version>
         </dependency>
         <!-- HTML-naar-PDF voor de docexport-module; zuiver Java, geen externe binaries. -->
+        <!-- ImageIO-lezer voor archiefscans met JPEG 2000 (JPXDecode) in een PDF. -->
+        <dependency>
+            <groupId>com.github.jai-imageio</groupId>
+            <artifactId>jai-imageio-jpeg2000</artifactId>
+            <version>1.4.0</version>
+            <scope>runtime</scope>
+        </dependency>
         <dependency>
             <groupId>io.github.openhtmltopdf</groupId>
             <artifactId>openhtmltopdf-core</artifactId>

@@ -106,7 +106,6 @@ function openSourcePreview(link, collection, ident) {
         text.append(make("summary", "Documenttekst lezen"), make("p", p.documentText));
         body.append(text);
       }
-      if (p.originalUrl) body.append(newTab("Bekijk het origineel in ZCBS ↗", p.originalUrl));
       const fields = make("dl");
       for (const [key, value] of Object.entries(p.fields || {})) {
         if (value && ![p.title, p.description, p.documentText].includes(value))

@@ -31,7 +31,7 @@ object CollectionLinks {
     /** A lightweight JPEG of the first page of an archival PDF scan. */
     fun thumbnail(value: String?): String? = value?.let {
         val source = directPdf(it)
-        if (isImportUrl(source)) "$PUBLIC_ORIGIN/api/collection-thumbnail/${Base64.getUrlEncoder().withoutPadding().encodeToString(source.toByteArray(UTF_8))}"
+        if (isImportUrl(source)) "$PUBLIC_ORIGIN/api/collection-thumbnail/${Base64.getUrlEncoder().withoutPadding().encodeToString(source.toByteArray(UTF_8))}?v=2"
         else null
     }
 
