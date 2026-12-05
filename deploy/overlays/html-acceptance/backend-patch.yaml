@@ -10,7 +10,7 @@ spec:
     spec:
       containers:
       - name: backend
-        image: ghcr.io/robbertvdzon/hkh-backend:html-api-e72ed0c5837182a5e702f4110cc527d647d9a3f7
+        image: ghcr.io/robbertvdzon/hkh-backend:html-api-cbb22228f27153e1ad06c34636570d5ee4194760
         # Een PDF-voorbeeld decodeert één volledige archiefscan naast de actieve API.
         resources:
           requests: {memory: 384Mi}
