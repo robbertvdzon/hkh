@@ -36,13 +36,18 @@ jobs:
     permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: feature/html-website}
+        with: {ref: feature/html-website, fetch-depth: 0}
       - name: Pin uitsluitend de HTML-acceptatieomgeving
         env: {BUILD_SHA: '${{ github.sha }}'}
         run: |
           if ! git diff --quiet "$BUILD_SHA" HEAD -- website backend .github/workflows/html-acceptance.yml; then exit 0; fi
           sed -i "s/newTag: html-.*/newTag: html-$BUILD_SHA/g" deploy/overlays/html-acceptance/kustomization.yaml
-          sed -i "s|image: ghcr.io/robbertvdzon/hkh-backend:.*|image: ghcr.io/robbertvdzon/hkh-backend:html-api-$BUILD_SHA|" deploy/overlays/html-acceptance/backend-patch.yaml
+          # Een wijziging aan de website mag lopend AI-onderzoek niet onderbreken.
+          api_manifest=deploy/overlays/html-acceptance/backend-patch.yaml
+          deployed_api=$(sed -n 's|.*image: ghcr.io/robbertvdzon/hkh-backend:html-api-||p' "$api_manifest")
+          if [ -z "$deployed_api" ] || ! git diff --quiet "$deployed_api" "$BUILD_SHA" -- backend/src/main backend/pom.xml backend/Dockerfile; then
+            sed -i "s|image: ghcr.io/robbertvdzon/hkh-backend:.*|image: ghcr.io/robbertvdzon/hkh-backend:html-api-$BUILD_SHA|" "$api_manifest"
+          fi
           git add deploy/overlays/html-acceptance
           git diff --cached --quiet && exit 0
           git config user.name github-actions
