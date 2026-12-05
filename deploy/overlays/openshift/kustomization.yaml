@@ -19,18 +19,21 @@ images:
   newTag: sha-65eeb1a
 - name: hkh-html-cms
   newName: ghcr.io/robbertvdzon/hkh-backend
-  newTag: redactie-sha-65eeb1a
+  newTag: redactie-sha-ec6b551
 - name: hkh-html-web
   newName: ghcr.io/robbertvdzon/hkh-frontend
-  newTag: website-sha-65eeb1a
+  newTag: website-sha-ec6b551
 patches:
-- target: {kind: Route, name: frontend}
-  patch: |-
-    - {op: replace, path: /spec/to/name, value: website}
-- target: {kind: Route, name: admin}
-  patch: |-
+- patch: '- {op: replace, path: /spec/to/name, value: website}'
+  target:
+    kind: Route
+    name: frontend
+- patch: |-
     - {op: replace, path: /spec/to/name, value: website}
     - {op: replace, path: /spec/port/targetPort, value: beheer}
+  target:
+    kind: Route
+    name: admin
 - path: redactie-env.yaml
 - path: agent-access-patch.yaml
 - path: central-postgres-patch.yaml
