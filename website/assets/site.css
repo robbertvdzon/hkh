@@ -727,3 +727,4 @@ body:has(.article-prompt[open]) { overflow: hidden; }
   footer > .wrap:first-child > :first-child { grid-column: 1/-1; }
   footer .social-links strong { font-size: 1.15rem; }
 }
+.overview-list span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
