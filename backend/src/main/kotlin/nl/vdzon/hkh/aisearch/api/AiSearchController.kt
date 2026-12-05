@@ -27,6 +27,7 @@ data class AskAiRequest(
     @field:NotBlank @field:Size(min = 3, max = 1000) val question: String,
     /** FAST, EXTENDED of THOROUGH; ontbrekend of onbekend betekent FAST. */
     val depth: String? = null,
+    val quickFirst: Boolean = false,
 )
 
 @RestController
@@ -59,7 +60,7 @@ class AiSearchController(private val service: AiSearchService, private val ident
         servletRequest: HttpServletRequest,
         response: HttpServletResponse,
         @Valid @RequestBody request: AskAiRequest,
-    ): AiSearchSessionView = service.start(identities.resolve(visitorCookie, servletRequest, response), request.question, AiResearchDepth.parse(request.depth))
+    ): AiSearchSessionView = service.start(identities.resolve(visitorCookie, servletRequest, response), request.question, AiResearchDepth.parse(request.depth), request.quickFirst)
 
     @GetMapping("/{sessionId}")
     fun get(
@@ -95,6 +96,16 @@ class AiSearchController(private val service: AiSearchService, private val ident
     ): AiSearchSessionView = service.steer(
         identities.resolve(visitorCookie, servletRequest, response), sessionId, turnId, request.stop, request.hint,
     )
+
+    @PostMapping("/{sessionId}/turns/{turnId}/article")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    fun requestArticle(
+        @CookieValue(name = VISITOR_COOKIE, required = false) visitorCookie: String?,
+        servletRequest: HttpServletRequest,
+        response: HttpServletResponse,
+        @PathVariable sessionId: String,
+        @PathVariable turnId: String,
+    ): AiSearchSessionView = service.requestArticle(identities.resolve(visitorCookie, servletRequest, response), sessionId, turnId)
 
     /** Volledige uitwerking van een begrensd antwoord: een nieuwe beurt met dezelfde bronnen. */
     @PostMapping("/{sessionId}/turns/{turnId}/expand")

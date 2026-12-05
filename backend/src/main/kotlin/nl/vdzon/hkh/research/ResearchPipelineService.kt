@@ -26,6 +26,7 @@ data class ResearchInput(
     val shortFirst: Boolean = false,
     /** Hoeveel tekens aan kaarten, fragmenten en volledige stukken het korte antwoord hoogstens krijgt. */
     val quickBudgetChars: Int = ResearchPipelineService.DEFAULT_QUICK_BUDGET_CHARS,
+    val separateArticle: Boolean = false,
 )
 
 data class ResearchCardSnapshot(val cards: List<CandidateCard>)
@@ -210,7 +211,7 @@ class ResearchPipelineService(
         val (head, bulk) = quickPrompt(input, listed, detailed.size, texts, found, minOf(input.quickBudgetChars, room - QUICK_BRIEF_RESERVE_CHARS).coerceAtLeast(0), room.coerceAtLeast(0))
         val (instruction, files) = JobPrompts.assemble(head, bulk, "archiefstukken", "stukken")
         // Vraagt de tekst zelf om een artikel, dan volgt er nog een schrijfstap en loopt de balk hier maar tot halverwege.
-        val quick = job(stats, AiRole.RESEARCH, "kort", "${input.idempotencyPrefix}-quick", instruction, QUICK_SCHEMA, 600, listener, files, Pace(label, 15, if (asksForArticle(input.question)) 44 else 95), reasoningEffort = QUICK_REASONING_EFFORT)
+        val quick = job(stats, AiRole.RESEARCH, "kort", "${input.idempotencyPrefix}-quick", instruction, QUICK_SCHEMA, 600, listener, files, Pace(label, 15, if (!input.separateArticle && asksForArticle(input.question)) 44 else 95), reasoningEffort = QUICK_REASONING_EFFORT)
 
         return finishShort(input, listener, stats, quick, listed.mapIndexed { index, card -> index + 1 to card.ref }.toMap(), candidates, found.totalFound)
     }
@@ -258,7 +259,7 @@ class ResearchPipelineService(
         listener.round(report)
         logger.info("Onderzoek {} (korte stand): {} kaarten gezien ({} geraakt), vorm {}, zoekopdracht {} met {} vaste records, {} geselecteerd", input.idempotencyPrefix, candidates.size, totalFound, form, query.terms, query.includeRecords.size, selection.size)
 
-        if (form == AnswerForm.ARTICLE && selection.isNotEmpty()) {
+        if (!input.separateArticle && form == AnswerForm.ARTICLE && selection.isNotEmpty()) {
             val outcome = write(input, conclusion, selection, candidates, stats, listener, report)
             return outcome.copy(stats = outcome.stats.copy(form = form.code))
         }

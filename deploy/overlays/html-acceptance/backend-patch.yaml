@@ -7,6 +7,7 @@ spec:
     spec:
       containers:
       - name: backend
+        image: ghcr.io/robbertvdzon/hkh-backend:sha-48d610f
         env:
         - {name: HKH_PUBLIC_ORIGIN, value: "https://hkh-acceptance.vdzonsoftware.nl"}
         - {name: HKH_PREVIEW_ENABLED, value: "false"}

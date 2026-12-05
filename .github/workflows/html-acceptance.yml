@@ -2,7 +2,7 @@ name: HTML-site op acceptatie
 on:
   push:
     branches: [feature/html-website]
-    paths: ['website/**', '.github/workflows/html-acceptance.yml']
+    paths: ['website/**', 'backend/**', '.github/workflows/html-acceptance.yml']
   workflow_dispatch:
 permissions: {contents: read}
 concurrency: {group: hkh-html-acceptance, cancel-in-progress: false}
@@ -13,8 +13,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - {target: web, package: frontend}
-          - {target: cms, package: backend}
+          - {context: website, target: web, package: frontend, tag: html}
+          - {context: website, target: cms, package: backend, tag: html}
+          - {context: backend, target: runtime, package: backend, tag: html-api}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3
@@ -22,10 +23,13 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
-          context: website
+          context: ${{ matrix.context }}
           target: ${{ matrix.target }}
           push: true
-          tags: ghcr.io/${{ github.repository }}-${{ matrix.package }}:html-${{ github.sha }}
+          build-args: BUILD_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=hkh-html-${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=hkh-html-${{ matrix.target }}
+          tags: ghcr.io/${{ github.repository }}-${{ matrix.package }}:${{ matrix.tag }}-${{ github.sha }}
   acceptance:
     needs: build
     runs-on: ubuntu-latest
@@ -36,9 +40,10 @@ jobs:
       - name: Pin uitsluitend de HTML-acceptatieomgeving
         env: {BUILD_SHA: '${{ github.sha }}'}
         run: |
-          if ! git diff --quiet "$BUILD_SHA" HEAD -- website .github/workflows/html-acceptance.yml; then exit 0; fi
+          if ! git diff --quiet "$BUILD_SHA" HEAD -- website backend .github/workflows/html-acceptance.yml; then exit 0; fi
           sed -i "s/newTag: html-.*/newTag: html-$BUILD_SHA/g" deploy/overlays/html-acceptance/kustomization.yaml
-          git add deploy/overlays/html-acceptance/kustomization.yaml
+          sed -i "s|image: ghcr.io/robbertvdzon/hkh-backend:.*|image: ghcr.io/robbertvdzon/hkh-backend:html-api-$BUILD_SHA|" deploy/overlays/html-acceptance/backend-patch.yaml
+          git add deploy/overlays/html-acceptance
           git diff --cached --quiet && exit 0
           git config user.name github-actions
           git config user.email github-actions[bot]@users.noreply.github.com

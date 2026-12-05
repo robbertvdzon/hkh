@@ -83,6 +83,8 @@ data class AiSearchTurn(
     val expandsTurnId: String? = null,
     /** Wat de onderzoeker achtereenvolgens deed, in gewone woorden, voor de bezoeker. */
     val steps: List<AiStep> = emptyList(),
+    val quickFirst: Boolean = false,
+    val articleRequested: Boolean = false,
     /** Pijplijn: de eerste treffers, direct na de snelle zoekstap; null bij agent of oudere vragen. */
     val preview: AiSearchPreview? = null,
 )

@@ -136,7 +136,7 @@ class AiSearchRepository(
         dossierId,
     ) > 0
 
-    fun createTurn(sessionId: String, question: String, dossierContext: String? = null, depth: AiResearchDepth = AiResearchDepth.DEFAULT, method: AiResearchMethod = AiResearchMethod.AGENT, benchmarkQuestionId: Long? = null, expandsTurnId: String? = null): AiSearchTurn {
+    fun createTurn(sessionId: String, question: String, dossierContext: String? = null, depth: AiResearchDepth = AiResearchDepth.DEFAULT, method: AiResearchMethod = AiResearchMethod.AGENT, benchmarkQuestionId: Long? = null, expandsTurnId: String? = null, quickFirst: Boolean = false): AiSearchTurn {
         val id = UUID.randomUUID().toString()
         val number = jdbc.queryForObject(
             "SELECT COALESCE(MAX(turn_number), 0) + 1 FROM ai_search_turn WHERE session_id = ?::uuid",
@@ -145,13 +145,41 @@ class AiSearchRepository(
         ) ?: 1
         jdbc.update(
             """
-            INSERT INTO ai_search_turn (id, session_id, turn_number, question, status, progress_percent, progress_message, dossier_context, research_depth, control_token, research_method, benchmark_question_id, expands_turn_id)
-            VALUES (?::uuid, ?::uuid, ?, ?, 'SUBMITTING', 2, 'De vraag wordt voorbereid', ?, ?, ?, ?, ?, ?::uuid)
+            INSERT INTO ai_search_turn (id, session_id, turn_number, question, status, progress_percent, progress_message, dossier_context, research_depth, control_token, research_method, benchmark_question_id, expands_turn_id, quick_first)
+            VALUES (?::uuid, ?::uuid, ?, ?, 'SUBMITTING', 2, 'De vraag wordt voorbereid', ?, ?, ?, ?, ?, ?::uuid, ?)
             """.trimIndent(),
-            id, sessionId, number, question, dossierContext, depth.name, newControlToken(), method.name, benchmarkQuestionId, expandsTurnId,
+            id, sessionId, number, question, dossierContext, depth.name, newControlToken(), method.name, benchmarkQuestionId, expandsTurnId, quickFirst,
         )
         return requireNotNull(findTurn(id))
     }
+
+    fun requestArticle(sessionId: String, turnId: String): Boolean = jdbc.update(
+        """UPDATE ai_search_turn SET article_requested = true
+           WHERE session_id = ?::uuid AND id = ?::uuid AND quick_first
+             AND (status IN ('SUBMITTING','QUEUED','RUNNING') OR (status = 'SUCCEEDED' AND more_available))""",
+        sessionId, turnId,
+    ) == 1
+
+    /** De bestelling blijft na het sluiten van de browser bestaan. Twee workers kunnen nooit dezelfde bestelling claimen. */
+    @Transactional
+    fun nextArticle(question: String, maxTurns: Int, maxActive: Int): Pair<AiSearchTurn, AiSearchTurn>? {
+        val source = jdbc.query(
+            """SELECT t.* FROM ai_search_turn t
+               WHERE t.article_requested AND t.status = 'SUCCEEDED' AND t.more_available
+                 AND (SELECT count(*) FROM ai_search_turn WHERE status IN ('SUBMITTING','QUEUED','RUNNING')) < ?
+                 AND NOT EXISTS (SELECT 1 FROM ai_search_turn c WHERE c.expands_turn_id = t.id)
+                 AND NOT EXISTS (SELECT 1 FROM ai_search_turn c WHERE c.session_id = t.session_id AND
+                     (c.status IN ('SUBMITTING','QUEUED','RUNNING') OR c.turn_number >= ?))
+               ORDER BY t.completed_at LIMIT 1 FOR UPDATE OF t SKIP LOCKED""", rowMapper, maxActive, maxTurns,
+        ).firstOrNull() ?: return null
+        return source to createTurn(source.sessionId, question, source.dossierContext, source.depth, AiResearchMethod.PIPELINE, expandsTurnId = source.id)
+    }
+
+    fun owner(sessionId: String): AiSearchOwner = jdbc.queryForObject(
+        "SELECT visitor_id, user_id, created_by_email FROM ai_search_session WHERE id = ?::uuid",
+        { rs, _ -> AiSearchOwner(visitorId = rs.getString("visitor_id"), userId = rs.getString("user_id"), userEmail = rs.getString("created_by_email")) },
+        sessionId,
+    )!!
 
     fun turns(sessionId: String): List<AiSearchTurn> = jdbc.query(
         "SELECT * FROM ai_search_turn WHERE session_id = ?::uuid ORDER BY turn_number",
@@ -388,6 +416,8 @@ class AiSearchRepository(
             moreSummary = rs.getString("more_summary"),
             expandsTurnId = rs.getString("expands_turn_id"),
             preview = parsePreview(rs.getString("preview")),
+            quickFirst = rs.getBoolean("quick_first"),
+            articleRequested = rs.getBoolean("article_requested"),
             steps = parseSteps(rs.getString("steps")),
         )
     }

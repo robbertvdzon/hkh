@@ -194,164 +194,220 @@ function showPreview(preview, box) {
   box.append(list);
 }
 
-async function follow(session, sequence) {
-  if (sequence !== following) return;
-  const path = "/api/ai-search/sessions/" + encodeURIComponent(session.id);
-  results.replaceChildren(
-    document.querySelector("#investigation").content.cloneNode(true),
+function renderAnswer(container, turn, heading) {
+  if (container.dataset.answer === turn.id) return;
+  container.dataset.answer = turn.id;
+  container.replaceChildren();
+  const metadata = element("p");
+  metadata.className = "answer-meta";
+  const stats = [];
+  if (Number.isFinite(turn.durationSeconds))
+    stats.push("Onderzoekstijd " + formatDuration(turn.durationSeconds));
+  if (Array.isArray(turn.sources))
+    stats.push(
+      turn.sources.length === 1
+        ? "1 bron gebruikt"
+        : turn.sources.length + " bronnen gebruikt",
+    );
+  metadata.textContent = stats.join(" · ");
+  container.append(
+    element("h2", heading),
+    metadata,
+    ...(turn.title && turn.title !== turn.question && heading !== "Kort antwoord"
+      ? [element("h3", turn.title)]
+      : []),
+    element(
+      "p",
+      "Dit antwoord is met AI samengesteld. Raadpleeg de bronnen om gegevens te controleren.",
+    ),
   );
-  results.querySelector(".investigation-title").textContent =
-    session.turns.at(-1).question;
-  showDetail();
-  const phase = results.querySelector(".phase");
-  const progress = results.querySelector("progress");
-  const steps = results.querySelector(".steps");
-  const elapsed = results.querySelector(".elapsed");
-  const preview = results.querySelector(".preview");
-  const stop = results.querySelector(".stop");
-  stop.onclick = async () => {
-    stop.disabled = true;
+  const content = document.createElement("div");
+  content.innerHTML = turn.answerHtml;
+  if (turn.sourcesHtml) {
+    const section = document.createElement("details");
+    section.append(element("summary", "Bronnen bekijken"));
+    const body = document.createElement("div");
+    body.innerHTML = turn.sourcesHtml;
+    section.append(body);
+    content.append(section);
+  }
+  for (const link of content.querySelectorAll("a[href]")) {
+    const u = new URL(link.href, location.href);
+    if (u.hash.startsWith("#/objecten/")) link.href = archiveBase + u.hash;
+  }
+  const pdf = element("button", "Download antwoord als PDF");
+  pdf.onclick = async () => {
+    pdf.disabled = true;
+    pdf.textContent = "PDF wordt gemaakt…";
     try {
-      const cancelled = await request(path + "/cancel", { method: "POST" });
-      if (sequence === following) await follow(cancelled, ++following);
+      const token = sessionStorage.getItem("archief-account");
+      const r = await fetch(
+        apiUrl(
+          "/api/ai-search/" + encodeURIComponent(turn.id) + "/export/pdf",
+        ),
+        {
+          credentials: "include",
+          headers: token ? { Authorization: "Bearer " + token } : {},
+        },
+      );
+      if (!r.ok) throw Error();
+      const url = URL.createObjectURL(await r.blob()),
+        a = element("a");
+      a.href = url;
+      a.download = "Archiefantwoord.pdf";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch {
-      phase.textContent = "Stoppen is niet gelukt. Probeer het opnieuw.";
-      stop.disabled = false;
+      container.append(element("p", "Downloaden is niet gelukt."));
+    } finally {
+      pdf.disabled = false;
+      pdf.textContent = "Download antwoord als PDF";
     }
   };
-  let failures = 0;
-  while (sequence === following) {
-    const turn = session.turns.at(-1);
-    if (turn.answerHtml) {
-      const title = element("h1", turn.title || turn.question);
-      title.className = "investigation-title";
-      const metadata = element("p");
-      metadata.className = "answer-meta";
-      const stats = [];
-      if (Number.isFinite(turn.durationSeconds))
-        stats.push("Onderzoekstijd " + formatDuration(turn.durationSeconds));
-      if (Array.isArray(turn.sources))
-        stats.push(
-          turn.sources.length === 1
-            ? "1 bron gebruikt"
-            : turn.sources.length + " bronnen gebruikt",
-        );
-      metadata.textContent = stats.join(" · ");
-      results.replaceChildren(
-        title,
-        metadata,
-        ...(turn.title && turn.title !== turn.question
-          ? [element("p", "Uw vraag: " + turn.question)]
-          : []),
-        element(
-          "p",
-          "Dit antwoord is met AI samengesteld. Raadpleeg de bronnen om gegevens te controleren.",
-        ),
-      );
-      const content = document.createElement("div");
-      content.innerHTML = turn.answerHtml;
-      if (turn.sourcesHtml) {
-        const section = document.createElement("details");
-        section.append(element("summary", "Bronnen bekijken"));
-        const body = document.createElement("div");
-        body.innerHTML = turn.sourcesHtml;
-        section.append(body);
-        content.append(section);
-      }
-      for (const link of content.querySelectorAll("a[href]")) {
-        const u = new URL(link.href, location.href);
-        if (u.hash.startsWith("#/objecten/")) link.href = archiveBase + u.hash;
-      }
-      const pdf = element("button", "Download antwoord als PDF");
-      pdf.onclick = async () => {
-        pdf.disabled = true;
-        pdf.textContent = "PDF wordt gemaakt…";
-        try {
-          const token = sessionStorage.getItem("archief-account");
-          const r = await fetch(
-            apiUrl(
-              "/api/ai-search/" + encodeURIComponent(turn.id) + "/export/pdf",
-            ),
-            {
-              credentials: "include",
-              headers: token ? { Authorization: "Bearer " + token } : {},
-            },
-          );
-          if (!r.ok) throw Error();
-          const url = URL.createObjectURL(await r.blob()),
-            a = element("a");
-          a.href = url;
-          a.download = "Archiefantwoord.pdf";
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 60000);
-        } catch {
-          results.append(element("p", "Downloaden is niet gelukt."));
-        } finally {
-          pdf.disabled = false;
-          pdf.textContent = "Download antwoord als PDF";
-        }
-      };
-      results.append(content, pdf);
-      if (turn.moreAvailable) {
-        const expand = element("button", "Volledig antwoord uitwerken");
-        expand.className = "secondary";
-        if (turn.moreSummary) results.append(element("p", turn.moreSummary));
-        results.append(expand);
-        expand.onclick = async () => {
-          expand.disabled = true;
-          try {
-            const updated = await request(
-              path + "/turns/" + encodeURIComponent(turn.id) + "/expand",
-              { method: "POST" },
-            );
-            if (sequence === following) await follow(updated, ++following);
-          } catch (error) {
-            results.append(element("p", error.message));
-            expand.disabled = false;
-          }
-        };
-      }
+  container.append(content, pdf);
+}
+
+function renderProgress(box, turn, cancel) {
+  if (!box.firstElementChild) {
+    box.append(document.querySelector("#investigation").content.cloneNode(true));
+  }
+  const phase = box.querySelector(".phase");
+  if (["CANCELLED", "FAILED", "SUCCEEDED"].includes(turn.status)) {
+    const message = turn.status === "CANCELLED" ? "Het onderzoek is gestopt." :
+      turn.errorMessage || "Er is geen antwoord beschikbaar.";
+    box.replaceChildren(element("p", message));
+    return;
+  }
+  const message = turn.progressMessage || "De onderzoeker leest uw vraag…";
+  if (phase.textContent !== message) phase.textContent = message;
+  const progress = box.querySelector("progress");
+  if (turn.progressPercent == null) progress.removeAttribute("value");
+  else progress.value = turn.progressPercent;
+  box.querySelector(".elapsed").textContent = formatDuration(turn.durationSeconds) + " bezig";
+  const stop = box.querySelector(".stop");
+  stop.textContent = turn.expandsTurnId ? "Artikel stoppen" : "Stoppen";
+  stop.onclick = () => cancel(stop);
+  const steps = box.querySelector(".steps");
+  const texts = (turn.steps || []).map((step) => step.text);
+  if (steps.dataset.version !== JSON.stringify(texts)) {
+    steps.replaceChildren(...texts.map((text) => element("li", text)));
+    steps.dataset.version = JSON.stringify(texts);
+  }
+  showPreview(turn.preview, box.querySelector(".preview"));
+}
+
+function follow(session, sequence) {
+  if (sequence !== following) return;
+  const path = "/api/ai-search/sessions/" + encodeURIComponent(session.id);
+  const last = session.turns.at(-1);
+  const original = session.turns.find(t => t.id === last.expandsTurnId) || last;
+  const title = element("h1", original.question);
+  title.className = "investigation-title";
+  const quick = element("section");
+  const offer = element("aside");
+  offer.className = "article-offer";
+  const article = element("section");
+  article.className = "archive-article";
+  const notice = element("p");
+  notice.setAttribute("role", "status");
+  results.replaceChildren(title, quick, offer, article, notice);
+  showDetail();
+  let timer, revision = 0, failures = 0;
+  let sending = false;
+  function showOffer(state, source) {
+    // Tijdens het onderzoek staat de keuze boven de lijst met voorlopige treffers.
+    const steps = quick.querySelector(".steps");
+    if (steps && offer.nextElementSibling !== steps) steps.before(offer);
+    else if (!steps && offer.parentNode !== results) quick.after(offer);
+    if (offer.dataset.state === state) return;
+    offer.dataset.state = state;
+    offer.hidden = state === "hidden";
+    offer.replaceChildren();
+    if (offer.hidden) return;
+    if (state === "requested" || state === "waiting") {
+      offer.append(element("strong", "Uw artikel is aangevraagd"), element("p", state === "requested"
+        ? "U krijgt eerst het korte antwoord. Het artikel volgt hier vanzelf."
+        : "Het korte antwoord is klaar. Het aanvullende onderzoek begint zodra de onderzoeker beschikbaar is."));
       return;
     }
-    if (["CANCELLED", "FAILED", "SUCCEEDED"].includes(turn.status)) {
-      phase.textContent =
-        turn.status === "CANCELLED"
-          ? "Het onderzoek is gestopt."
-          : turn.errorMessage ||
-            "Er is geen antwoord beschikbaar. Probeer uw vraag opnieuw te stellen.";
-      results.querySelector(".research-card").replaceChildren(phase);
+    if (state === "no-sources") {
+      offer.append(element("p", "De onderzoeker vond te weinig bronnen voor een aanvullend artikel."));
       return;
     }
-    const message = turn.progressMessage || "De onderzoeker leest uw vraag…";
-    if (phase.textContent !== message) phase.textContent = message;
-    if (turn.progressPercent != null) progress.value = turn.progressPercent;
-    elapsed.textContent =
-      "Al " +
-      turn.durationSeconds +
-      " seconden bezig" +
-      (turn.progressPercent == null ? "" : " · " + turn.progressPercent + "%");
-    steps.replaceChildren(
-      ...(turn.steps || []).map((step) => element("li", step.text)),
-    );
-    showPreview(turn.preview, preview);
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    if (sequence !== following) return;
+    const button = element("button", "Ja, maak ook een artikel");
+    button.className = "secondary";
+    const text = state === "searching"
+      ? "U krijgt meestal binnen 25 seconden een kort antwoord. Voor een artikel onderzoekt de AI de bronnen verder. Dat duurt een paar minuten."
+      : "De AI kan de bronnen verder onderzoeken. Het artikel verschijnt onder uw antwoord. Dat duurt een paar minuten.";
+    offer.append(element("h2", "Wilt u ook een uitgebreid artikel?"), element("p", text), button);
+    button.onclick = async () => {
+      if (sending) return;
+      sending = true;
+      button.disabled = true;
+      const endpoint = source.quickFirst ? "article" : "expand";
+      try {
+        const updated = await request(path + "/turns/" + encodeURIComponent(source.id) + "/" + endpoint, { method: "POST" });
+        if (sequence !== following) return;
+        ++revision;
+        session = updated;
+        notice.textContent = "Uw artikel is aangevraagd.";
+        paint();
+      } catch {
+        if (sequence === following) notice.textContent = "We konden de aanvraag niet bevestigen. Probeer het opnieuw.";
+        button.disabled = false;
+      } finally { sending = false; }
+    };
+  }
+  async function cancel(button) {
+    button.disabled = true;
     try {
-      session = await request(path);
-      failures = 0;
-    } catch {
+      const updated = await request(path + "/cancel", { method: "POST" });
       if (sequence !== following) return;
-      if (++failures >= 3) {
-        results.replaceChildren(
-          element(
-            "p",
-            "De verbinding is verbroken. Open het onderzoek later opnieuw via Mijn archiefvragen.",
-          ),
-        );
-        return;
+      ++revision;
+      session = updated;
+      paint();
+    } catch { notice.textContent = "Stoppen is niet gelukt. Probeer het opnieuw."; button.disabled = false; }
+  }
+  function paint() {
+    clearTimeout(timer);
+    const source = session.turns.find(t => t.id === original.id);
+    const expanded = session.turns.filter(t => t.expandsTurnId === source.id).at(-1);
+    const active = t => ["RUNNING", "SUBMITTING", "QUEUED"].includes(t.status);
+    if (source.answerHtml) renderAnswer(quick, source, source.quickFirst || source.answerKind === "short" ? "Kort antwoord" : "Antwoord");
+    else renderProgress(quick, source, cancel);
+    let state = "hidden";
+    if (!expanded && (source.quickFirst || source.moreAvailable)) {
+      if (active(source)) state = source.articleRequested ? "requested" : "searching";
+      else if (source.answerHtml && source.moreAvailable) state = source.articleRequested ? "waiting" : "answered";
+      else if (source.answerHtml && source.articleRequested) state = "no-sources";
+    }
+    showOffer(state, source);
+    if (expanded) {
+      if (expanded.answerHtml) renderAnswer(article, expanded, "Uitgebreid artikel");
+      else {
+        if (!article.firstElementChild) article.append(element("h2", "Uitgebreid artikel"), element("div"));
+        renderProgress(article.lastElementChild, expanded, cancel);
       }
+    }
+    if (active(source) || state === "waiting" || (expanded && active(expanded))) timer = setTimeout(poll, 1500);
+  }
+  async function poll() {
+    if (sequence !== following) return;
+    const version = revision;
+    try {
+      const updated = await request(path);
+      if (sequence !== following || version !== revision) return;
+      session = updated;
+      if (failures) notice.textContent = "";
+      failures = 0;
+      paint();
+    } catch {
+      if (sequence !== following || version !== revision) return;
+      if (++failures >= 3) notice.textContent = "De verbinding is onderbroken. We proberen het onderzoek opnieuw op te halen.";
+      timer = setTimeout(poll, failures >= 3 ? 6000 : 1500);
     }
   }
+  paint();
 }
 
 questionForm.onsubmit = async (event) => {

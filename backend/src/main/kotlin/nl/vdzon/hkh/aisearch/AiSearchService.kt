@@ -66,12 +66,12 @@ class AiSearchService(
 
     // ---- Persoonlijke zoekopdrachten (account of bezoekerscookie) ----
 
-    fun start(identity: AiSearchIdentity, question: String, depth: AiResearchDepth = AiResearchDepth.DEFAULT): AiSearchSessionView {
+    fun start(identity: AiSearchIdentity, question: String, depth: AiResearchDepth = AiResearchDepth.DEFAULT, quickFirst: Boolean = false): AiSearchSessionView {
         ensureAvailable()
         ensureCapacity()
         val cleaned = validateQuestion(question)
         val sessionId = repository.createSession(AiSearchOwner(visitorId = identity.visitorId, userId = identity.userId, userEmail = identity.userEmail))
-        schedule(logged(repository.createTurn(sessionId, cleaned, depth = depth, method = modelSettings.method()), identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
+        schedule(logged(repository.createTurn(sessionId, cleaned, depth = depth, method = if (quickFirst) AiResearchMethod.PIPELINE else modelSettings.method(), quickFirst = quickFirst), identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
         return get(identity, sessionId)
     }
 
@@ -107,6 +107,20 @@ class AiSearchService(
         if (turns.size >= MAX_TURNS) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Dit gesprek heeft het maximum aantal vervolgvragen bereikt")
         schedule(logged(repository.createTurn(sessionId, EXPAND_QUESTION, source.dossierContext, source.depth, AiResearchMethod.PIPELINE, expandsTurnId = turnId), identity.userEmail, question = source.question, visitor = visitorKey(identity.visitorId, identity.userId)))
         return get(identity, sessionId)
+    }
+
+    fun requestArticle(identity: AiSearchIdentity, sessionId: String, turnId: String): AiSearchSessionView {
+        requireSession(identity, sessionId)
+        if (!repository.requestArticle(sessionId, turnId)) throw ResponseStatusException(HttpStatus.CONFLICT, "Bij dit onderzoek kan geen artikel worden aangevraagd")
+        return sessionView(sessionId)
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 2000)
+    fun startRequestedArticle() {
+        if (!runtime.isConfigured()) return
+        val (source, article) = repository.nextArticle(EXPAND_QUESTION, MAX_TURNS, properties.maxActiveSearches.coerceAtLeast(1)) ?: return
+        val owner = repository.owner(source.sessionId)
+        schedule(logged(article, owner.userEmail, question = source.question, visitor = visitorKey(owner.visitorId, owner.userId)))
     }
 
     fun cancel(identity: AiSearchIdentity, sessionId: String): AiSearchSessionView {
@@ -503,7 +517,8 @@ class AiSearchService(
             priorSources = previousSources,
             idempotencyPrefix = capacity.prefix(turn.id),
             writeBudgetChars = capacity.config(turn.id)?.writeBudgetChars ?: modelSettings.writeBudget().chars,
-            shortFirst = modelSettings.shortFirst(),
+            shortFirst = turn.quickFirst || modelSettings.shortFirst(),
+            separateArticle = turn.quickFirst,
         )
         val input = if (capacity.isCapacity(turn.id)) capacity.checkpoint(turn.id, "input", ResearchInput::class.java) { proposedInput } else proposedInput
         try {
@@ -824,6 +839,8 @@ data class AiSearchTurnView(
     val updatedAt: java.time.Instant,
     val completedAt: java.time.Instant?,
     val durationSeconds: Long,
+    val quickFirst: Boolean = false,
+    val articleRequested: Boolean = false,
 )
 
 data class AiResearchRoundView(val round: Int, val sources: Int, val found: String, val next: List<String>, val reportedAt: Instant)
@@ -843,7 +860,7 @@ private fun AiSearchTurn.toView(now: Instant = Instant.now()) = AiSearchTurnView
     status in setOf(AiTurnStatus.SUBMITTING, AiTurnStatus.QUEUED, AiTurnStatus.RUNNING) && depth.maxRounds > 1 && method == AiResearchMethod.AGENT,
     moreAvailable, moreSummary, expandsTurnId, preview, steps,
     if (researchStats?.let { SHORT_KIND.containsMatchIn(it) } == true) ResearchStats.KIND_SHORT else null,
-    createdAt, updatedAt, completedAt, durationSeconds(now),
+    createdAt, updatedAt, completedAt, durationSeconds(now), quickFirst, articleRequested,
 )
 
 private fun List<AiSearchTurn>.toSummary(sessionId: String, now: Instant = Instant.now()): AiSearchSummaryView {

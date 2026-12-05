@@ -22,6 +22,6 @@ function startArchiveQuestion(question) {
   return request("/api/ai-search/sessions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, quickFirst: true }),
   });
 }

@@ -486,6 +486,17 @@ body:has(.archive-page) { background: #f8f5ed; }
   margin: 1rem 0 0.4rem;
   accent-color: var(--green);
 }
+.article-offer {
+  margin-block: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: #fffdf8;
+}
+.article-offer h2 { font-size: 1.45rem; margin: 0; }
+.article-offer p { margin: .4rem 0 .85rem; }
+.article-offer p:last-child { margin-bottom: 0; }
+.archive-article:not(:empty) { border-top: 1px solid var(--line); margin-top: 2rem; }
 .research-actions {
   display: flex;
   justify-content: space-between;
