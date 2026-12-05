@@ -11,7 +11,6 @@ import tempfile
 import zipfile
 from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 import psycopg
 import requests
 from flask import Flask, abort, jsonify, request, send_file
@@ -20,7 +19,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
 import staff_research
-from render import ROOT, SECTIONS, HOME_DEFAULTS, build, seed
+from render import ROOT, SECTIONS, HOME_DEFAULTS, AMSTERDAM, agenda_phase, build, seed
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
@@ -269,7 +268,7 @@ def save(section):
                 bad("Vul een titel in.")
             p["title"] = title
             if section == "nieuws" and not body.get("date") and not p.get("date"):
-                body["date"] = datetime.now(ZoneInfo("Europe/Amsterdam")).isoformat(
+                body["date"] = datetime.now(AMSTERDAM).isoformat(
                     timespec="minutes"
                 )
             for key in ("date", "end", "location"):
@@ -571,9 +570,7 @@ def submit():
                 bad("U kunt zich voor dit onderdeel niet aanmelden.")
         if kind == "inschrijving":
             p = page["published"]
-            if (p.get("end") or p["date"])[:10] < datetime.now(
-                ZoneInfo("Europe/Amsterdam")
-            ).date().isoformat():
+            if agenda_phase(p, datetime.now(AMSTERDAM)) == "past":
                 bad("De activiteit is afgelopen.")
             try:
                 count = int(data.get("count", 1))

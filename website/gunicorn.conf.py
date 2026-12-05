@@ -1,29 +1,33 @@
-"""Refresh the static calendar after midnight in Heemskerk."""
+"""Refresh the static calendar when an activity starts or finishes."""
 
 import os
 import threading
 from datetime import datetime
-from zoneinfo import ZoneInfo
 from time import sleep
 
 
 def post_worker_init(worker):
     def refresh_calendar():
-        from cms import db, lock, publish_files
+        from cms import DATA, db, lock, publish_files
+        from render import AMSTERDAM, agenda_phase
 
-        amsterdam = ZoneInfo("Europe/Amsterdam")
-        published_date = datetime.now(amsterdam).date()
+        # Include the interval between the initial static build and worker startup.
+        previous = datetime.fromtimestamp((DATA / "current/agenda/index.html").stat().st_mtime, AMSTERDAM)
         while True:
             sleep(60)
-            today = datetime.now(amsterdam).date()
-            if today != published_date:
-                try:
-                    with db() as connection:
+            now = datetime.now(AMSTERDAM)
+            try:
+                with db() as connection:
+                    events = connection.execute(
+                        "select published->>'date' as date, published->>'end' as end "
+                        "from web_page where section='agenda' and published is not null"
+                    ).fetchall()
+                    if any(agenda_phase(p, previous) != agenda_phase(p, now) for p in events):
                         lock(connection)
                         publish_files(connection)
-                    published_date = today
-                except Exception:
-                    worker.log.exception("Agenda bijwerken mislukt")
+                previous = now
+            except Exception:
+                worker.log.exception("Agenda bijwerken mislukt")
 
     threading.Thread(target=refresh_calendar, daemon=True).start()
 

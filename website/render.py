@@ -1,7 +1,7 @@
 import json
 import re
 import shutil
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -26,6 +26,7 @@ HOME_DEFAULTS = {
     "phone": "(0251) 25 26 58",
     "fee": "€ 18,75 per jaar",
 }
+AMSTERDAM = ZoneInfo("Europe/Amsterdam")
 MONTHS = "januari februari maart april mei juni juli augustus september oktober november december".split()
 env = Environment(
     loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape()
@@ -66,6 +67,27 @@ def seed():
 
 def href(p):
     return "/" + p["section"] + "/" + p["slug"] + "/"
+
+
+def agenda_times(page):
+    def local_time(value):
+        moment = datetime.fromisoformat(value)
+        return moment.astimezone(AMSTERDAM) if moment.tzinfo else moment.replace(tzinfo=AMSTERDAM)
+
+    start = local_time(page["date"])
+    end = page.get("end")
+    if end and len(end) > 10:
+        return start, local_time(end)
+    # A date without a closing time is inclusive through that local day.
+    last_day = local_time(end) if end else start
+    return start, last_day.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+
+
+def agenda_phase(page, now):
+    start, end = agenda_times(page)
+    if now >= end:
+        return "past"
+    return "upcoming" if now < start else "ongoing"
 
 
 def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
@@ -119,7 +141,7 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
         for name in referenced:
             (dest / "uploads").mkdir(exist_ok=True)
             shutil.copyfile(Path(upload_dir) / name, dest / "uploads" / name)
-    now = datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
+    now = datetime.now(AMSTERDAM)
 
     def write(path, template, **ctx):
         target = dest / path if path.endswith(".html") else dest / path / "index.html"
@@ -129,7 +151,6 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
                 settings=settings,
                 sections=SECTIONS,
                 assets=assets,
-                today=now,
                 href=href,
                 local=local,
                 **ctx,
@@ -170,15 +191,15 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             "detail",
             page=page,
             castles=castles,
+            activity_open=section == "agenda" and agenda_phase(page, now) != "past",
             section=section,
             title=page["title"],
         )
     by["nieuws"].sort(key=lambda p: p.get("date", ""), reverse=True)
-    by["agenda"].sort(key=lambda p: p.get("date", ""))
-    future = [
-        p for p in by["agenda"] if (p.get("end") or p.get("date", ""))[:10] >= now
-    ]
-    past = [p for p in reversed(by["agenda"]) if p not in future]
+    calendar = {"upcoming": [], "ongoing": [], "past": []}
+    for page in sorted(by["agenda"], key=lambda p: agenda_times(p)[0]):
+        calendar[agenda_phase(page, now)].append(page)
+    calendar["past"].sort(key=lambda p: agenda_times(p)[1], reverse=True)
     for section, key in [
         ("geheugen", "category"),
         ("ontdek", "category"),
@@ -218,7 +239,12 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
         p["slug"] in ("juridische-disclaimer", "privacy-integriteitsregeling"),
         association_order.get(p["slug"], len(association_order)), p["title"].casefold()
     ))
+    highlights = {"over-historische-kring-heemskerk", "openstelling-historisch-huis", "werkgroepen"}
     for section, items in by.items():
+        featured = []
+        if section == "vereniging":
+            featured = [p for p in items if p["slug"] in highlights and p.get("image")]
+            items = [p for p in items if p not in featured]
         categories = []
         if section in ("geheugen", "ontdek"):
             for key in ("category", "area") if section == "geheugen" else ("category",):
@@ -243,8 +269,10 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             section=section,
             title=SECTIONS[section],
             categories=categories,
-            items=future if section == "agenda" else items,
-            past=past,
+            items=calendar["upcoming"] if section == "agenda" else items,
+            featured=featured,
+            ongoing=calendar["ongoing"],
+            past=calendar["past"],
         )
     write(
         "",
@@ -259,7 +287,7 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             }
             for p in photos
         ],
-        agenda=future[:3],
+        agenda=calendar["upcoming"][:3],
         news=by["nieuws"][:3],
     )
     write("website-zoeken", "site-search", section="", title="Zoeken op de website")

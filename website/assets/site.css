@@ -694,7 +694,6 @@ body:has(.article-prompt[open]) { overflow: hidden; }
 .object-lightbox::backdrop { background: rgb(16 32 25 / 75%); }
 @media (max-width: 700px) { .object-detail:has(.object-zoom) { grid-template-columns: 1fr; } }
 
-.site-header .site-search-link { color: #fffaf1; text-underline-offset: .22em; font-weight: 600; }
 .site-lookup { margin: 1.5rem 0; }
 .site-lookup label { display: block; font-weight: 650; margin-bottom: .35rem; }
 .site-lookup > div { display: flex; gap: .55rem; }
@@ -709,7 +708,7 @@ body:has(.article-prompt[open]) { overflow: hidden; }
 .overview-list a { border-top: 1px solid var(--line); display: flex; align-items: center; gap: 1rem; min-height: 7rem; padding: .7rem 0; font: 500 1.4rem/1.25 Baskerville,Georgia,serif; text-decoration: none; }
 .overview-list a:hover span { text-decoration: underline; }
 .overview-list img { width: 5.5rem; height: 5rem; object-fit: cover; border-radius: 3px; }
-@media (max-width: 720px) { .mast-actions { flex-wrap: wrap; } .site-search-link { font-size: .9rem; } }
+@media (max-width: 720px) { .mast-actions { flex-wrap: wrap; } }
 
 .menu-toggle { display: none; }
 @media (max-width: 720px) {
@@ -728,3 +727,9 @@ body:has(.article-prompt[open]) { overflow: hidden; }
   footer .social-links strong { font-size: 1.15rem; }
 }
 .overview-list span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+
+.association-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 2rem; max-width: none; }
+.association-photos .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.association-photos .card img { aspect-ratio: 3 / 2; border-radius: 3px; }
+.agenda-group + .agenda-group, .agenda-archive, .association-links-title { margin-top: 2rem; }
+.agenda-archive { border-top: 1px solid var(--line); padding-block: 1rem; }
