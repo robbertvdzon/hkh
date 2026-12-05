@@ -27,12 +27,10 @@ patches:
 - target: {kind: Route, name: frontend}
   patch: |-
     - {op: replace, path: /spec/to/name, value: website}
-    - {op: replace, path: /spec/tls/insecureEdgeTerminationPolicy, value: Redirect}
 - target: {kind: Route, name: admin}
   patch: |-
     - {op: replace, path: /spec/to/name, value: website}
     - {op: replace, path: /spec/port/targetPort, value: beheer}
-    - {op: replace, path: /spec/tls/insecureEdgeTerminationPolicy, value: Redirect}
 - path: redactie-env.yaml
 - path: agent-access-patch.yaml
 - path: central-postgres-patch.yaml
