@@ -92,6 +92,9 @@ async function search(query, page = 0) {
           link.href = apiUrl(detail.pdfUrl);
           row.append(link);
         }
+        const full = element("a", "Bekijk het archiefstuk");
+        full.href = archiveBase + "#/objecten/" + encodeURIComponent(item.collection) + "/" + encodeURIComponent(item.ident);
+        row.append(full);
         row.dataset.loaded = "1";
       } catch (e) {
         row.append(element("p", e.message));
@@ -524,25 +527,67 @@ async function openObject() {
           .join("/"),
     );
     if (sequence !== following) return;
-    results.replaceChildren(
-      element("h2", recordTitle(p)),
-      element("p", p.description || ""),
-    );
-    for (const [key, value] of Object.entries(p.fields || {}))
-      results.append(element("p", key + " · " + value));
-    if (p.imageUrl) {
+    const page = element("article");
+    page.className = "object-detail";
+    const text = element("section");
+    const labels = {beeldbank:"Beeldbank", archief:"Documenten", artikelen:"Heemskring-artikelen", library:"Bibliotheek", bidprent:"Bidprentjes", objecten:"Objecten", transcripties:"Transcripties"};
+    const fields = p.fields || {};
+    const title = recordTitle(p);
+    text.append(element("p", (labels[p.collection] || p.collection) + " · " + p.ident), element("h1", title));
+    if (fields.Straatnaam) text.append(element("p", fields.Straatnaam));
+    if (p.description && p.description !== title) text.append(element("p", p.description));
+    function external(label, url) {
+      const a = element("a", label);
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      return a;
+    }
+    if (p.originalUrl) text.append(external("Bekijk het origineel in ZCBS ↗", p.originalUrl));
+    const keyFields = ["Straatnaam", "Wijk in Heemskerk", "Datum opname", "Fotograaf", "Thema", "Uit Map of Album", "Auteur(s)", "Uitgever", "Jaar"];
+    function fieldList(entries) {
+      const list = element("dl");
+      for (const [key, value] of entries) if (value) list.append(element("dt", key), element("dd", value));
+      return list;
+    }
+    const primary = keyFields.filter(key => fields[key]).map(key => [key, fields[key]]);
+    if (p.year && !fields.Jaar) primary.push(["Jaar", p.year]);
+    if (primary.length) text.append(fieldList(primary));
+    const all = element("details");
+    all.append(element("summary", "Alle bronvelden"), fieldList(Object.entries(fields)));
+    if (Object.keys(fields).length) text.append(all);
+    if (p.documentText) {
+      const transcript = element("details");
+      transcript.append(element("summary", "Documenttekst lezen"), element("p", p.documentText));
+      text.append(transcript);
+    }
+    const visual = element("div");
+    const picture = p.imageUrl || p.thumbnailUrl;
+    if (picture) {
       const img = element("img");
-      img.className = "cover";
-      img.src = mediaUrl(p.imageUrl);
-      img.alt = recordTitle(p);
-      results.append(img);
+      img.alt = title;
+      img.src = mediaUrl(picture);
+      const zoom = element("button");
+      zoom.className = "object-zoom";
+      zoom.setAttribute("aria-label", "Afbeelding vergroten");
+      zoom.append(img);
+      zoom.onclick = () => {
+        const dialog = element("dialog");
+        dialog.className = "object-lightbox";
+        dialog.setAttribute("aria-label", title);
+        const close = element("button", "Sluiten");
+        close.onclick = () => dialog.close();
+        dialog.append(close, img.cloneNode());
+        document.body.append(dialog);
+        dialog.onclose = () => { dialog.remove(); zoom.focus({preventScroll:true}); };
+        dialog.showModal();
+      };
+      visual.append(zoom, external("Afbeelding openen ↗", img.src));
     }
-    if (p.pdfUrl) {
-      const a = element("a", "Open het document");
-      a.href = apiUrl(p.pdfUrl);
-      results.append(a);
-    }
-    results.scrollIntoView();
+    if (p.pdfUrl) visual.append(external("Document openen (PDF) ↗", mediaUrl(p.pdfUrl)));
+    if (picture || p.pdfUrl) page.append(visual);
+    page.append(text);
+    results.replaceChildren(page);
   } catch (e) {
     results.textContent = e.message;
   }

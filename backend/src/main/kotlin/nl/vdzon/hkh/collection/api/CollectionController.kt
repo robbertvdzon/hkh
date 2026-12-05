@@ -53,6 +53,7 @@ data class CollectionItemDetail(
     val documentText: String? = null,
     /** Afbeelding van de eerste PDF-pagina, ook als het object een aparte foto heeft. */
     val thumbnailUrl: String? = null,
+    val originalUrl: String? = null,
 )
 
 data class SearchResponse(
@@ -141,6 +142,7 @@ private fun CollectionItem.toDetail() = CollectionItemDetail(
     pdfUrl = CollectionLinks.media(pdfUrl),
     thumbnailUrl = CollectionLinks.thumbnail(pdfUrl),
     detailUrl = CollectionLinks.detail(collection, ident),
+    originalUrl = detailUrl.takeIf { CollectionLinks.isImportUrl(it) && java.net.URI(it).path == "/cgi-bin/$collection.pl" },
     fields = fields,
     documentText = documentText?.takeIf(String::isNotBlank),
 )
