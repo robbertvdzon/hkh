@@ -693,3 +693,20 @@ body:has(.article-prompt[open]) { overflow: hidden; }
 .object-lightbox img { width: min(80rem, 88vw); height: 76dvh; object-fit: contain; }
 .object-lightbox::backdrop { background: rgb(16 32 25 / 75%); }
 @media (max-width: 700px) { .object-detail:has(.object-zoom) { grid-template-columns: 1fr; } }
+
+.site-search-link { font-weight: 600; }
+.site-lookup { margin: 1.5rem 0; }
+.site-lookup label { display: block; font-weight: 650; margin-bottom: .35rem; }
+.site-lookup > div { display: flex; gap: .55rem; }
+.site-lookup input { flex: 1; min-width: 0; }
+.social-links { display: grid; align-content: start; gap: .15rem; }
+.social-links strong { margin-bottom: .35rem; }
+.page-links { list-style: none; padding: 0; max-width: 48rem; }
+.page-links li { border-top: 1px solid var(--line); padding: .8rem 0; }
+.page-links small, .overview-list small { display: block; font: 500 .9rem/1.5 system-ui,sans-serif; }
+.page-links a { font-weight: 650; }
+.overview-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap: 0 2rem; }
+.overview-list a { border-top: 1px solid var(--line); display: flex; align-items: center; gap: 1rem; min-height: 7rem; padding: .7rem 0; font: 500 1.4rem/1.25 Baskerville,Georgia,serif; text-decoration: none; }
+.overview-list a:hover span { text-decoration: underline; }
+.overview-list img { width: 5.5rem; height: 5rem; object-fit: cover; border-radius: 3px; }
+@media (max-width: 720px) { .mast-actions { flex-wrap: wrap; } .site-search-link { font-size: .9rem; } }

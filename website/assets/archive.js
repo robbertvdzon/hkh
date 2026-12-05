@@ -372,7 +372,7 @@ function follow(session, sequence, promptForArticle = false) {
 
   let prompt;
   function updatePrompt(state, source) {
-    const eligible = state === "searching" || state === "answered";
+    const eligible = state === "searching" && !source.answerHtml;
     if (prompt?.open && !eligible) prompt.close();
     if (promptForArticle && eligible) {
       promptForArticle = false;
@@ -393,9 +393,6 @@ function follow(session, sequence, promptForArticle = false) {
         };
       }
       prompt.showModal();
-    }
-    if (prompt?.open && state === "answered") {
-      prompt.querySelector("p").textContent = "Uw korte antwoord is klaar. Wilt u meer lezen? Het aanvullende onderzoek voor een artikel duurt een paar minuten.";
     }
   }
 

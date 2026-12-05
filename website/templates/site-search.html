@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block main %}<section class="reading band">
+<a class="crumb" href="/">← Naar de homepage</a><h1>Zoeken op de website</h1>
+<p>Vind nieuws, activiteiten, verhalen en informatie over de vereniging. Voor foto’s en archiefstukken kunt u <a href="/archief/">in het archief zoeken</a>.</p>
+{% include 'site-search-form.html' %}
+<p id="site-status" role="status"></p><ul class="page-links" id="site-results"></ul>
+<noscript>Schakel JavaScript in om de website te doorzoeken, of kies een onderdeel uit het hoofdmenu.</noscript>
+<script defer src="{{ assets['site-search.js'] }}"></script></section>{% endblock %}

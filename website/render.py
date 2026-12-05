@@ -49,6 +49,18 @@ def read(name):
 def seed():
     archive = read("archive")
     pages = {(p["section"], p["slug"]): p for p in archive["records"] + read("current")}
+    corrections = {
+        ("ontdek", "Expositie-Deutzstraat"): "Expositie Deutzstraat",
+        ("vereniging", "historisch huis"): "Heemsstichting",
+        ("agenda", "Wie Wat Waar’"): "Wie Wat Waar",
+    }
+    for page in pages.values():
+        if page["section"] == "ontdek" and page["title"].startswith("Kastelen - "):
+            name = page["title"].removeprefix("Kastelen - ")
+            page["title"] = "Kasteel Assumburg" if name == "Assumburg" else name
+        page["title"] = corrections.get((page["section"], page["title"]), page["title"])
+        if page["section"] == "educatie" and page.get("category") == "Nog te bepalen":
+            page.pop("category")
     return list(pages.values()), archive["photos"]
 
 
@@ -110,7 +122,7 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
     now = datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 
     def write(path, template, **ctx):
-        target = dest / path / "index.html"
+        target = dest / path if path.endswith(".html") else dest / path / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
             env.get_template(template + ".html").render(
@@ -124,6 +136,16 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             )
         )
 
+    search_entries = []
+    def add_entry(title, url, section, words):
+        search_entries.append(dict(title=title, url=url, section=section, text=" ".join(words.split())))
+
+    for section, label in SECTIONS.items():
+        add_entry(label, f"/{section}/", "Onderdeel", "")
+    add_entry("Contact en openingstijden", "/contact/", "Praktische informatie",
+              f"Adres route telefoon e-mailadres bezoek Historisch Huis {settings['address']} {settings['opening']}")
+    add_entry("Lid worden", "/lid-worden/", "Praktische informatie",
+              f"Lidmaatschap contributie kosten {settings['fee']}")
     by = {section: [] for section in SECTIONS}
     castles = sorted(
         (
@@ -138,6 +160,11 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
         if section not in by or not re.fullmatch(r"[\w%-]+", page["slug"]):
             raise ValueError("Ongeldig pagina-adres")
         by[section].append(page)
+        words = [page.get(field) or "" for field in ("category", "area", "location", "narrator")]
+        for block in page.get("blocks", []):
+            words.extend([block.get("text") or "", block.get("caption") or ""])
+            words.extend(block.get("items") or [])
+        add_entry(page["title"], href(page), SECTIONS[section], " ".join(words))
         write(
             section + "/" + page["slug"],
             "detail",
@@ -181,6 +208,16 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             items=without_area,
             past=[],
         )
+    association_order = {
+        slug: position for position, slug in enumerate([
+            "over-historische-kring-heemskerk", "openstelling-historisch-huis", "bestuursleden-hkh",
+            "werkgroepen", "uitgaven", "heemsstichting", "links", "financien", "beleidsplan",
+        ])
+    }
+    by["vereniging"].sort(key=lambda p: (
+        p["slug"] in ("juridische-disclaimer", "privacy-integriteitsregeling"),
+        association_order.get(p["slug"], len(association_order)), p["title"].casefold()
+    ))
     for section, items in by.items():
         categories = []
         if section in ("geheugen", "ontdek"):
@@ -225,6 +262,9 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
         agenda=future[:3],
         news=by["nieuws"][:3],
     )
+    write("website-zoeken", "site-search", section="", title="Zoeken op de website")
+    (dest / "website-zoeken" / "paginas.json").write_text(json.dumps(search_entries, ensure_ascii=False, separators=(",", ":")))
+    write("404.html", "not-found", section="", title="Pagina niet gevonden")
     write("zoeken", "archief", section="archief", title="Zoekscherm", search_only=True)
     write(
         "archief/medewerkers",
