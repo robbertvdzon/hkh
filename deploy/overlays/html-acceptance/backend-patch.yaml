@@ -11,7 +11,12 @@ spec:
       containers:
       - name: backend
         image: ghcr.io/robbertvdzon/hkh-backend:html-api-e72ed0c5837182a5e702f4110cc527d647d9a3f7
+        # Een PDF-voorbeeld decodeert één volledige archiefscan naast de actieve API.
+        resources:
+          requests: {memory: 384Mi}
+          limits: {memory: 512Mi}
         env:
+        - {name: JAVA_TOOL_OPTIONS, value: "-Xmx256m -XX:+UseSerialGC"}
         - {name: HKH_PUBLIC_ORIGIN, value: "https://hkh-acceptance.vdzonsoftware.nl"}
         - {name: HKH_PREVIEW_ENABLED, value: "false"}
         - {name: HKH_PREVIEW_MARKER, value: ""}
