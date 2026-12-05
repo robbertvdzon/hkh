@@ -9,6 +9,7 @@ import org.springframework.http.server.ServerHttpResponse
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice
 import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.node.ObjectNode
 
 /** Apply at read time too: answers and article versions already stored must remain usable. */
 @RestControllerAdvice(basePackages = ["nl.vdzon.hkh"])
@@ -19,7 +20,12 @@ class PublicOutputAdvice(private val mapper: ObjectMapper) : ResponseBodyAdvice<
         selectedConverterType: Class<out HttpMessageConverter<*>>, request: ServerHttpRequest,
         response: ServerHttpResponse): Any? {
         if (body == null || !MediaType.APPLICATION_JSON.isCompatibleWith(selectedContentType)) return body
-        return mapper.valueToTree(rewrite(mapper.convertValue(body, Any::class.java)))
+        val json = mapper.valueToTree(rewrite(mapper.convertValue(body, Any::class.java)))
+        // Alleen de expliciete bronverwijzing van een collectieobject verwijst naar ZCBS.
+        if (body is CollectionItemDetail && body.originalUrl != null && json is ObjectNode) {
+            json.put("originalUrl", body.originalUrl)
+        }
+        return json
     }
 
     private fun rewrite(value: Any?): Any? = when (value) {

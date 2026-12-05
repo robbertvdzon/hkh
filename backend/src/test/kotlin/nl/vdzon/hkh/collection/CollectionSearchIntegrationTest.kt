@@ -90,11 +90,12 @@ class CollectionSearchIntegrationTest(
         val detail = mockMvc.get("/api/collections/artikelen/local-links").andExpect {
             status { isOk() }
             jsonPath("$.detailUrl") { value(CollectionLinks.detail("artikelen", "local-links")) }
+            jsonPath("$.originalUrl") { value("$origin/cgi-bin/artikelen.pl?ident=local-links") }
             jsonPath("$.imageUrl") { value(CollectionLinks.media("$origin/objecten/foto.jpg")) }
             jsonPath("$.pdfUrl") { value(CollectionLinks.media("$origin/objecten/artikel.pdf")) }
             jsonPath("$.thumbnailUrl") { value(CollectionLinks.thumbnail("$origin/objecten/artikel.pdf")) }
         }.andReturn().response.contentAsString
-        assertFalse(detail.contains("historischekringheemskerk", true))
+        assertFalse(detail.replaceFirst("$origin/cgi-bin/artikelen.pl?ident=local-links", "").contains("historischekringheemskerk", true))
         val result = mockMvc.get("/api/collections/search?q=Unieke%20linkcontrole")
             .andExpect { status { isOk() } }.andReturn().response.contentAsString
         assertFalse(result.contains("historischekringheemskerk", true))
