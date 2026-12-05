@@ -7,7 +7,8 @@
 <div class="sheet ask-card">
 <form id="ask">
 <input id="question" aria-label="Uw archiefvraag" required minlength="3" maxlength="1000" placeholder="Wie was burgemeester Nielen?">
-<button disabled>Vraag stellen</button></form>
+{% include 'antwoordkeuze.html' %}
+<button type="submit" disabled>Vraag stellen</button></form>
 <div class="archive-tools"><a href="{{ archive_base }}?zoeken=handmatig">Handmatig zoeken</a>
 <a href="{{ archive_base }}?weergave=mijn-vragen">Mijn archiefvragen</a><a data-staff-link hidden href="/archief/medewerkers/">Onderzoek voor medewerkers</a></div>
 </div>
@@ -34,6 +35,17 @@
 <h2>Eerdere vragen</h2><div id="sessions"></div></section>
 <div id="research-nav" class="research-nav" hidden><a href="{{ archive_base }}">← Naar het archief</a><a href="{{ archive_base }}?weergave=mijn-vragen">Mijn archiefvragen</a></div>
 <div id="results" tabindex="-1"></div>
+<template id="article-prompt">
+<dialog class="article-prompt" aria-labelledby="article-prompt-title" aria-describedby="article-prompt-intro">
+<h2 id="article-prompt-title">Wilt u ook een uitgebreid artikel?</h2>
+<p id="article-prompt-intro">Uw onderzoek loopt al. Het korte antwoord is meestal binnen 25 seconden klaar. Voor het artikel onderzoekt de AI de bronnen verder. Dat duurt een paar minuten.</p>
+<label class="remember-choice"><input type="checkbox"> Niet meer vragen op dit apparaat</label>
+<p class="preference-hint">Uw keuze kunt u later wijzigen bij het vraagveld.</p>
+<div class="prompt-actions">
+<button type="button" class="secondary" value="short" autofocus>Alleen het korte antwoord</button>
+<button type="button" value="article">Ja, ook een artikel</button>
+</div>
+</dialog></template>
 <template id="investigation">
 <section class="research-card">
 <strong class="phase" role="status"></strong>

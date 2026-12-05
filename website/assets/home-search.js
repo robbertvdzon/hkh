@@ -1,6 +1,6 @@
 const homeSearch = document.querySelector("#home-search");
 const questionField = document.querySelector("#home-question");
-const submitQuestion = homeSearch.querySelector("button");
+const submitQuestion = homeSearch.querySelector("button[type=submit]");
 const homeStatus = homeSearch.querySelector("output");
 
 homeSearch.onsubmit = async (event) => {
@@ -15,8 +15,9 @@ homeSearch.onsubmit = async (event) => {
   submitQuestion.disabled = true;
   homeStatus.textContent = "Uw archiefonderzoek wordt gestart…";
   try {
-    const session = await startArchiveQuestion(question);
-    location.assign("/archief/#onderzoek=" + encodeURIComponent(session.id));
+    const choice = answerChoice.value;
+    const session = await startArchiveQuestion(question, choice);
+    location.assign("/archief/#onderzoek=" + encodeURIComponent(session.id) + (choice === "ask" ? "&artikelkeuze" : ""));
   } catch (error) {
     homeStatus.textContent = error.message;
     submitQuestion.disabled = false;

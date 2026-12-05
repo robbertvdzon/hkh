@@ -660,3 +660,18 @@ body:has(.source-preview[open]) { overflow: hidden; }
 .source-body dt { font-weight: 650; }
 .source-body dd { margin: 0 0 .65rem; }
 .source-footer { border-top: 1px solid var(--line); }
+
+.answer-choice { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; margin: .25rem 0 1rem; }
+.sheet .answer-choice label { font: inherit; margin: 0; color: var(--ink); }
+.sheet .answer-choice select { width: auto; max-width: 100%; margin: 0; border: 0; border-bottom: 1px solid var(--line); padding: .35rem .15rem; background: transparent; color: var(--green); }
+#ask .save-choice, .home-intro .ask-card .save-choice { width: auto; background: none; border: 0; color: var(--green); padding: .35rem 0; text-decoration: underline; }
+.choice-status:empty { display: none; }
+.article-prompt { width: min(32rem, calc(100% - 2rem)); max-height: 90dvh; margin: auto; padding: clamp(1.25rem, 4vw, 2rem); color: var(--ink); border: 1px solid var(--line); border-radius: .75rem; background: #fffefa; box-shadow: 0 1rem 4rem #13271b40; }
+.article-prompt::backdrop { background: rgb(16 32 25 / 62%); }
+body:has(.article-prompt[open]) { overflow: hidden; }
+.article-prompt h2 { font-size: clamp(1.65rem, 4vw, 2.1rem); line-height: 1.15; margin: 0; }
+.remember-choice { display: flex; gap: .55rem; align-items: center; cursor: pointer; margin-top: 1.2rem; }
+.remember-choice input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--green); }
+.preference-hint { font-size: .9rem; margin: .2rem 0 1.4rem 1.7rem; }
+.prompt-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.compact-offer { border: 0; background: transparent; padding: 0; }

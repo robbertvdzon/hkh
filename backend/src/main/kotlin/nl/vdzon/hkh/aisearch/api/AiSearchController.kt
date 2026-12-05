@@ -28,6 +28,7 @@ data class AskAiRequest(
     /** FAST, EXTENDED of THOROUGH; ontbrekend of onbekend betekent FAST. */
     val depth: String? = null,
     val quickFirst: Boolean = false,
+    val includeArticle: Boolean = false,
 )
 
 @RestController
@@ -60,7 +61,7 @@ class AiSearchController(private val service: AiSearchService, private val ident
         servletRequest: HttpServletRequest,
         response: HttpServletResponse,
         @Valid @RequestBody request: AskAiRequest,
-    ): AiSearchSessionView = service.start(identities.resolve(visitorCookie, servletRequest, response), request.question, AiResearchDepth.parse(request.depth), request.quickFirst)
+    ): AiSearchSessionView = service.start(identities.resolve(visitorCookie, servletRequest, response), request.question, AiResearchDepth.parse(request.depth), request.quickFirst, request.includeArticle)
 
     @GetMapping("/{sessionId}")
     fun get(

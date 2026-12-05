@@ -293,7 +293,7 @@ function renderProgress(box, turn, cancel) {
   showPreview(turn.preview, box.querySelector(".preview"));
 }
 
-function follow(session, sequence) {
+function follow(session, sequence, promptForArticle = false) {
   if (sequence !== following) return;
   const path = "/api/ai-search/sessions/" + encodeURIComponent(session.id);
   const last = session.turns.at(-1);
@@ -328,6 +328,7 @@ function follow(session, sequence) {
     else if (!steps && offer.parentNode !== results) quick.after(offer);
     if (offer.dataset.state === state) return;
     offer.dataset.state = state;
+    offer.classList.remove("compact-offer");
     offer.hidden = state === "hidden";
     offer.replaceChildren();
     if (offer.hidden) return;
@@ -342,31 +343,59 @@ function follow(session, sequence) {
       return;
     }
     const retry = state === "retry";
-    const button = element("button", retry ? "Artikel opnieuw aanvragen" : "Ja, maak ook een artikel");
+    const button = element("button", retry ? "Artikel opnieuw aanvragen" : "Uitgebreid artikel aanvragen");
     button.className = "secondary";
-    const text = state === "searching"
-      ? "U krijgt meestal binnen 25 seconden een kort antwoord. Voor een artikel onderzoekt de AI de bronnen verder. Dat duurt een paar minuten."
-      : "De AI kan de bronnen verder onderzoeken. Het artikel verschijnt onder uw antwoord. Dat duurt een paar minuten.";
-    if (retry) offer.append(button);
-    else offer.append(element("h2", "Wilt u ook een uitgebreid artikel?"), element("p", text), button);
-    button.onclick = async () => {
-      if (sending) return;
-      sending = true;
-      button.disabled = true;
-      const endpoint = source.quickFirst && !retry ? "article" : "expand";
-      try {
-        const updated = await request(path + "/turns/" + encodeURIComponent(source.id) + "/" + endpoint, { method: "POST" });
-        if (sequence !== following) return;
-        ++revision;
-        session = updated;
-        notice.textContent = "";
-        paint();
-      } catch {
-        if (sequence === following) notice.textContent = "We konden de aanvraag niet bevestigen. Probeer het opnieuw.";
-        button.disabled = false;
-      } finally { sending = false; }
-    };
+    offer.classList.add("compact-offer");
+    offer.append(button);
+    button.onclick = () => requestArticle(source, button, retry);
   }
+  async function requestArticle(source, button, retry = false) {
+    if (sending) return;
+    sending = true;
+    button.disabled = true;
+    const endpoint = source.quickFirst && !retry ? "article" : "expand";
+    try {
+      const updated = await request(path + "/turns/" + encodeURIComponent(source.id) + "/" + endpoint, { method: "POST" });
+      if (sequence !== following) return;
+      ++revision;
+      session = updated;
+      notice.textContent = "";
+      paint();
+    } catch {
+      if (sequence === following) notice.textContent = "We konden de aanvraag niet bevestigen. Probeer het opnieuw.";
+      button.disabled = false;
+    } finally { sending = false; }
+  }
+
+  let prompt;
+  function updatePrompt(state, source) {
+    const eligible = state === "searching" || state === "answered";
+    if (prompt?.open && !eligible) prompt.close();
+    if (promptForArticle && eligible) {
+      promptForArticle = false;
+      prompt = document.querySelector("#article-prompt").content.firstElementChild.cloneNode(true);
+      results.append(prompt);
+      prompt.addEventListener("close", () => {
+        prompt.remove();
+        if (sequence === following) results.focus({preventScroll:true});
+      }, {once:true});
+      for (const action of prompt.querySelectorAll("button")) {
+        action.onclick = () => {
+          if (prompt.querySelector("input").checked) {
+            if (rememberAnswer(action.value)) resetAnswerChoice();
+            else notice.textContent = "Uw keuze kon niet worden onthouden op dit apparaat.";
+          }
+          prompt.close();
+          if (action.value === "article") requestArticle(source, offer.querySelector("button"));
+        };
+      }
+      prompt.showModal();
+    }
+    if (prompt?.open && state === "answered") {
+      prompt.querySelector("p").textContent = "Uw korte antwoord is klaar. Wilt u meer lezen? Het aanvullende onderzoek voor een artikel duurt een paar minuten.";
+    }
+  }
+
   async function cancel(button) {
     button.disabled = true;
     try {
@@ -392,6 +421,7 @@ function follow(session, sequence) {
     }
     if (expanded && ["CANCELLED", "FAILED"].includes(expanded.status) && source.moreAvailable) state = "retry";
     showOffer(state, source);
+    updatePrompt(state, source);
     if (expanded) {
       const label = expanded.answerHtml ? "Lees het uitgebreide artikel ↓" :
         active(expanded) ? "Het artikel wordt geschreven. Bekijk de voortgang ↓" : "Bekijk de status van uw artikel ↓";
@@ -440,25 +470,26 @@ questionForm.onsubmit = async (event) => {
     return;
   }
   const sequence = ++following;
-  const button = questionForm.querySelector("button");
+  const button = questionForm.querySelector("button[type=submit]");
   button.disabled = true;
   showDetail("Uw onderzoek wordt gestart…");
   try {
-    const session = await startArchiveQuestion(question);
+    const choice = answerChoice.value;
+    const session = await startArchiveQuestion(question, choice);
     if (sequence !== following) return;
     history.pushState(
       null,
       "",
       archiveBase + "#onderzoek=" + encodeURIComponent(session.id),
     );
-    await follow(session, sequence);
+    await follow(session, sequence, choice === "ask");
   } catch (error) {
     if (sequence === following) results.textContent = error.message;
   } finally {
     button.disabled = false;
   }
 };
-questionForm.querySelector("button").disabled = false;
+questionForm.querySelector("button[type=submit]").disabled = false;
 document.querySelector("#question").oninput = (event) =>
   event.target.setCustomValidity("");
 archive.onsubmit = async (event) => {
@@ -681,13 +712,14 @@ document.querySelector("#add-filter").onclick = () => {
 async function routeArchive() {
   const sequence = ++following;
   results.replaceChildren();
-  const match = /^#onderzoek=([a-f0-9-]{36})$/i.exec(location.hash);
+  const match = /^#onderzoek=([a-f0-9-]{36})(&artikelkeuze)?$/i.exec(location.hash);
   if (match) {
+    if (match[2]) history.replaceState(null, "", location.pathname + location.search + "#onderzoek=" + match[1]);
     showDetail("Uw onderzoek wordt geopend…");
     try {
       await follow(
         await request("/api/ai-search/sessions/" + match[1]),
-        sequence,
+        sequence, Boolean(match[2]),
       );
     } catch (error) {
       if (sequence === following) results.textContent = error.message;
@@ -702,8 +734,9 @@ async function routeArchive() {
       accountButton();
       listSessions();
     } else {
+      resetAnswerChoice();
       showView(params.get("zoeken") === "handmatig" ? "manual" : "research");
-      questionForm.querySelector("button").disabled = false;
+      questionForm.querySelector("button[type=submit]").disabled = false;
     }
   }
 }

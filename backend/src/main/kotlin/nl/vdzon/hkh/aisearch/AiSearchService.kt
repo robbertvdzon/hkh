@@ -66,12 +66,12 @@ class AiSearchService(
 
     // ---- Persoonlijke zoekopdrachten (account of bezoekerscookie) ----
 
-    fun start(identity: AiSearchIdentity, question: String, depth: AiResearchDepth = AiResearchDepth.DEFAULT, quickFirst: Boolean = false): AiSearchSessionView {
+    fun start(identity: AiSearchIdentity, question: String, depth: AiResearchDepth = AiResearchDepth.DEFAULT, quickFirst: Boolean = false, includeArticle: Boolean = false): AiSearchSessionView {
         ensureAvailable()
         ensureCapacity()
         val cleaned = validateQuestion(question)
         val sessionId = repository.createSession(AiSearchOwner(visitorId = identity.visitorId, userId = identity.userId, userEmail = identity.userEmail))
-        schedule(logged(repository.createTurn(sessionId, cleaned, depth = depth, method = if (quickFirst) AiResearchMethod.PIPELINE else modelSettings.method(), quickFirst = quickFirst), identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
+        schedule(logged(repository.createTurn(sessionId, cleaned, depth = depth, method = if (quickFirst) AiResearchMethod.PIPELINE else modelSettings.method(), quickFirst = quickFirst, articleRequested = quickFirst && includeArticle), identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
         return get(identity, sessionId)
     }
 

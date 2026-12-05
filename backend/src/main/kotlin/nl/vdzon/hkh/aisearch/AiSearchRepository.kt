@@ -136,7 +136,7 @@ class AiSearchRepository(
         dossierId,
     ) > 0
 
-    fun createTurn(sessionId: String, question: String, dossierContext: String? = null, depth: AiResearchDepth = AiResearchDepth.DEFAULT, method: AiResearchMethod = AiResearchMethod.AGENT, benchmarkQuestionId: Long? = null, expandsTurnId: String? = null, quickFirst: Boolean = false): AiSearchTurn {
+    fun createTurn(sessionId: String, question: String, dossierContext: String? = null, depth: AiResearchDepth = AiResearchDepth.DEFAULT, method: AiResearchMethod = AiResearchMethod.AGENT, benchmarkQuestionId: Long? = null, expandsTurnId: String? = null, quickFirst: Boolean = false, articleRequested: Boolean = false): AiSearchTurn {
         val id = UUID.randomUUID().toString()
         val number = jdbc.queryForObject(
             "SELECT COALESCE(MAX(turn_number), 0) + 1 FROM ai_search_turn WHERE session_id = ?::uuid",
@@ -145,10 +145,10 @@ class AiSearchRepository(
         ) ?: 1
         jdbc.update(
             """
-            INSERT INTO ai_search_turn (id, session_id, turn_number, question, status, progress_percent, progress_message, dossier_context, research_depth, control_token, research_method, benchmark_question_id, expands_turn_id, quick_first)
-            VALUES (?::uuid, ?::uuid, ?, ?, 'SUBMITTING', 2, 'De vraag wordt voorbereid', ?, ?, ?, ?, ?, ?::uuid, ?)
+            INSERT INTO ai_search_turn (id, session_id, turn_number, question, status, progress_percent, progress_message, dossier_context, research_depth, control_token, research_method, benchmark_question_id, expands_turn_id, quick_first, article_requested)
+            VALUES (?::uuid, ?::uuid, ?, ?, 'SUBMITTING', 2, 'De vraag wordt voorbereid', ?, ?, ?, ?, ?, ?::uuid, ?, ?)
             """.trimIndent(),
-            id, sessionId, number, question, dossierContext, depth.name, newControlToken(), method.name, benchmarkQuestionId, expandsTurnId, quickFirst,
+            id, sessionId, number, question, dossierContext, depth.name, newControlToken(), method.name, benchmarkQuestionId, expandsTurnId, quickFirst, articleRequested,
         )
         return requireNotNull(findTurn(id))
     }
