@@ -722,3 +722,8 @@ body:has(.article-prompt[open]) { overflow: hidden; }
   .collapsible nav .wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: .4rem; }
   .collapsible nav a { padding-block: .65rem; }
 }
+@media (max-width: 720px) {
+  footer > .wrap:first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1.25rem; }
+  footer > .wrap:first-child > :first-child { grid-column: 1/-1; }
+  footer .social-links strong { font-size: 1.15rem; }
+}
