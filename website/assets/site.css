@@ -694,7 +694,7 @@ body:has(.article-prompt[open]) { overflow: hidden; }
 .object-lightbox::backdrop { background: rgb(16 32 25 / 75%); }
 @media (max-width: 700px) { .object-detail:has(.object-zoom) { grid-template-columns: 1fr; } }
 
-.site-search-link { font-weight: 600; }
+.site-header .site-search-link { color: #fffaf1; text-underline-offset: .22em; font-weight: 600; }
 .site-lookup { margin: 1.5rem 0; }
 .site-lookup label { display: block; font-weight: 650; margin-bottom: .35rem; }
 .site-lookup > div { display: flex; gap: .55rem; }
