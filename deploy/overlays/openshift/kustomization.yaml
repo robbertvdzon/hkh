@@ -3,10 +3,17 @@ kind: Kustomization
 namespace: hkh
 resources:
 - ../../base
+- ../../components/html-website
 - postgres-backup.yaml
 - sealed-secret-ai-access.yaml
 - sealed-central-postgres.yaml
 images:
+- name: hkh-html-web
+  newName: ghcr.io/robbertvdzon/hkh-frontend
+  newTag: html-92da742857d07f95729542a2b20979d787596582
+- name: hkh-html-cms
+  newName: ghcr.io/robbertvdzon/hkh-backend
+  newTag: html-92da742857d07f95729542a2b20979d787596582
 - name: admin-image
   newName: ghcr.io/robbertvdzon/hkh-admin
   newTag: sha-522d4f7
@@ -17,6 +24,7 @@ images:
   newName: ghcr.io/robbertvdzon/hkh-frontend
   newTag: sha-9cc788d
 patches:
+- path: redactie-env.yaml
 - path: agent-access-patch.yaml
 - path: central-postgres-patch.yaml
 - path: hkh_prod-retired-database.yaml

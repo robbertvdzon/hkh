@@ -7,7 +7,8 @@ import sys
 paths = sys.stdin.read().splitlines()
 force = os.environ.get('GITHUB_EVENT_NAME') in ('pull_request', 'workflow_dispatch')
 workflow = any(p.startswith('.github/') for p in paths)
-components = [('backend', 'backend'), ('frontend', 'frontend'), ('admin', 'frontend-admin')]
+components = [('backend', 'backend'), ('frontend', 'frontend'), ('admin', 'frontend-admin'),
+              ('website', 'website'), ('redactie', 'website')]
 selected = [dict(image=image, context=context) for image, context in components
             if force or workflow or any(p.startswith(context + '/') for p in paths)]
 with open(os.environ['GITHUB_OUTPUT'], 'a') as out:

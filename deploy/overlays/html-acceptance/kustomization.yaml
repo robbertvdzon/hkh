@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: hkh-acceptance
 resources:
 - ../acceptance
-- website.yaml
+- ../../components/html-website
 - sealed-runtime.yaml
 - sealed-google-beheer.yaml
 images:
@@ -14,6 +14,7 @@ images:
   newName: ghcr.io/robbertvdzon/hkh-backend
   newTag: html-92da742857d07f95729542a2b20979d787596582
 patches:
+- path: redactie-env.yaml
 - target: {kind: Route, name: frontend}
   patch: |-
     - {op: replace, path: /spec/to/name, value: website}

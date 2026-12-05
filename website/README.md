@@ -1,8 +1,8 @@
-# HKH-website op acceptatie
+# HKH-website
 
-De publieke site bestaat uit gewone HTML-bestanden, CSS, JavaScript en lokale media. De webserver heeft alleen leestoegang tot de publicatiemap. De redactie-API gebruikt de eigen acceptatiedatabase en de Kotlin-API voor de bestaande Google-sessies. Het archief en de AI gebruiken dezelfde Kotlin-API als de bestaande HKH-app.
+De publieke site bestaat uit gewone HTML-bestanden, CSS, JavaScript en lokale media. De webserver heeft alleen leestoegang tot de publicatiemap. De redactie-API gebruikt de database van de betreffende omgeving en de Kotlin-API voor de bestaande Google-sessies. Het archief en de AI gebruiken dezelfde Kotlin-API als de bestaande HKH-app.
 
-De branch `feature/html-website` bouwt de twee containers en werkt uitsluitend de imageversies in `deploy/overlays/html-acceptance` bij. De ArgoCD-Application voor acceptatie staat in de infrastructuurrepository. De productieomgeving volgt haar bestaande overlay.
+De branch `feature/html-website` bouwt de twee containers en werkt uitsluitend de imageversies in `deploy/overlays/html-acceptance` bij. De ArgoCD-Application voor acceptatie staat in de infrastructuurrepository. Op `main` bouwt de reguliere releaseworkflow de website en de redactie-API bij wijzigingen onder `website/`. Argo CD publiceert de vastgelegde images uit `deploy/overlays/openshift` op productie.
 
 ## Publiceren
 

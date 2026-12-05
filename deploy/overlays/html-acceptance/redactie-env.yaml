@@ -1,0 +1,12 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redactie}
+spec:
+  template:
+    spec:
+      containers:
+      - name: cms
+        env:
+        - {name: HKH_ENVIRONMENT_LABEL, value: "acceptatie"}
+        - {name: HKH_INITIAL_STAFF_EMAIL, valueFrom: {secretKeyRef: {name: html-google-beheer, key: admin}}}
+        - {name: HKH_AGENT_RUNTIME_TOKEN, valueFrom: {secretKeyRef: {name: html-agent-runtime, key: token}}}

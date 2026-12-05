@@ -540,6 +540,9 @@ async function access() {
 async function start() {
   await sharedSessionReady;
   config = await (await fetch("/admin/config.json")).json();
+  const publicSite = new URL(location.origin);
+  publicSite.hostname = publicSite.hostname.replace(/^hkh-admin(?=[.-])/, "hkh");
+  config.publicOrigin ||= publicSite.origin;
   if (sessionStorage.getItem(sessionKey)) {
     try {
       await dashboard();

@@ -28,10 +28,13 @@ class MatrixTest(unittest.TestCase):
         self.assertEqual(self.select(['frontend-admin/lib/main.dart'])[1], ['admin'])
         self.assertEqual(self.select(['backend/pom.xml', 'frontend/lib/main.dart'])[1], ['backend', 'frontend'])
 
+    def test_html_builds_web_and_cms(self):
+        self.assertEqual(self.select(['website/templates/home.html'])[1], ['website', 'redactie'])
+
     def test_workflow_or_manual_or_pr_checks_all(self):
         for paths, event in [(['.github/scripts/image-matrix.py'], 'push'),
                              ([], 'workflow_dispatch'), (['README.md'], 'pull_request')]:
-            self.assertEqual(self.select(paths, event)[1], ['backend', 'frontend', 'admin'])
+            self.assertEqual(self.select(paths, event)[1], ['backend', 'frontend', 'admin', 'website', 'redactie'])
 
 if __name__ == '__main__':
     unittest.main()
