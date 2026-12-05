@@ -402,6 +402,18 @@ class ResearchPipelineServiceTest {
     }
 
     @Test
+    fun `a separate article request always delivers the short answer first even for an article shaped question`() {
+        val found = listOf(card("1", "Kerklaan", "De familie Oostrum.", image = true))
+        val (runner, requests) = runner(quick("artikel"))
+        val outcome = ResearchPipelineService(runner, FakeSearch(found), FakeDocuments(found), mapper)
+            .research(shortInput("Schrijf een artikel over de Kerklaan").copy(separateArticle = true), Listener())
+
+        assertEquals(listOf("t-quick"), requests.map { it.idempotencyKey })
+        assertEquals(ResearchStats.KIND_SHORT, outcome.stats.kind)
+        assertTrue(outcome.result.path("moreAvailable").asBoolean())
+    }
+
+    @Test
     fun `the article after a short answer skips searching and writes from the stored selection`() {
         val found = listOf(card("1", "Kerklaan 13a", "Toos en Cis Oostrum voor hun huis.", image = true), card("3", "Pastorie", "Grard Oostrom als huishoudster.", text = true))
         val (runner, requests) = runner(

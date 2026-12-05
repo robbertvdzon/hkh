@@ -496,6 +496,15 @@ body:has(.archive-page) { background: #f8f5ed; }
 .article-offer h2 { font-size: 1.45rem; margin: 0; }
 .article-offer p { margin: .4rem 0 .85rem; }
 .article-offer p:last-child { margin-bottom: 0; }
+.research-detail .text-action {
+  background: transparent;
+  color: var(--green);
+  border: 0;
+  padding: .3rem 0;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 .archive-article:not(:empty) { border-top: 1px solid var(--line); margin-top: 2rem; }
 .research-actions {
   display: flex;

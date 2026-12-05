@@ -306,11 +306,21 @@ function follow(session, sequence) {
   const quick = element("section");
   const offer = element("aside");
   offer.className = "article-offer";
+  const articleStatus = element("p");
+  articleStatus.setAttribute("role", "status");
+  const articleLink = element("button");
+  articleLink.className = "text-action";
   const article = element("section");
+  article.tabIndex = -1;
+  articleLink.onclick = (event) => {
+    event.preventDefault();
+    article.focus({ preventScroll: true });
+    article.scrollIntoView({ block: "start" });
+  };
   article.className = "archive-article";
   const notice = element("p");
   notice.setAttribute("role", "status");
-  results.replaceChildren(title, quick, offer, article, notice);
+  results.replaceChildren(title, articleStatus, quick, offer, article, notice);
   showDetail();
   let timer, revision = 0, failures = 0;
   let sending = false;
@@ -334,23 +344,25 @@ function follow(session, sequence) {
       offer.append(element("p", "De onderzoeker vond te weinig bronnen voor een aanvullend artikel."));
       return;
     }
-    const button = element("button", "Ja, maak ook een artikel");
+    const retry = state === "retry";
+    const button = element("button", retry ? "Artikel opnieuw aanvragen" : "Ja, maak ook een artikel");
     button.className = "secondary";
     const text = state === "searching"
       ? "U krijgt meestal binnen 25 seconden een kort antwoord. Voor een artikel onderzoekt de AI de bronnen verder. Dat duurt een paar minuten."
       : "De AI kan de bronnen verder onderzoeken. Het artikel verschijnt onder uw antwoord. Dat duurt een paar minuten.";
-    offer.append(element("h2", "Wilt u ook een uitgebreid artikel?"), element("p", text), button);
+    if (retry) offer.append(button);
+    else offer.append(element("h2", "Wilt u ook een uitgebreid artikel?"), element("p", text), button);
     button.onclick = async () => {
       if (sending) return;
       sending = true;
       button.disabled = true;
-      const endpoint = source.quickFirst ? "article" : "expand";
+      const endpoint = source.quickFirst && !retry ? "article" : "expand";
       try {
         const updated = await request(path + "/turns/" + encodeURIComponent(source.id) + "/" + endpoint, { method: "POST" });
         if (sequence !== following) return;
         ++revision;
         session = updated;
-        notice.textContent = "Uw artikel is aangevraagd.";
+        notice.textContent = "";
         paint();
       } catch {
         if (sequence === following) notice.textContent = "We konden de aanvraag niet bevestigen. Probeer het opnieuw.";
@@ -381,8 +393,19 @@ function follow(session, sequence) {
       else if (source.answerHtml && source.moreAvailable) state = source.articleRequested ? "waiting" : "answered";
       else if (source.answerHtml && source.articleRequested) state = "no-sources";
     }
+    if (expanded && ["CANCELLED", "FAILED"].includes(expanded.status) && source.moreAvailable) state = "retry";
     showOffer(state, source);
     if (expanded) {
+      const label = expanded.answerHtml ? "Lees het uitgebreide artikel ↓" :
+        active(expanded) ? "Het artikel wordt geschreven. Bekijk de voortgang ↓" : "Bekijk de status van uw artikel ↓";
+      if (articleLink.textContent !== label) {
+        articleLink.textContent = label;
+        articleStatus.replaceChildren(articleLink);
+      }
+      if (article.dataset.turn !== expanded.id) {
+        article.replaceChildren();
+        article.dataset.turn = expanded.id;
+      }
       if (expanded.answerHtml) renderAnswer(article, expanded, "Uitgebreid artikel");
       else {
         if (!article.firstElementChild) article.append(element("h2", "Uitgebreid artikel"), element("div"));
