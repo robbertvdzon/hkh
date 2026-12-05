@@ -231,10 +231,7 @@ function renderAnswer(container, turn, heading) {
     section.append(body);
     content.append(section);
   }
-  for (const link of content.querySelectorAll("a[href]")) {
-    const u = new URL(link.href, location.href);
-    if (u.hash.startsWith("#/objecten/")) link.href = archiveBase + u.hash;
-  }
+  for (const link of content.querySelectorAll("a[href]")) enableSourcePreview(link, archiveBase);
   const pdf = element("button", "Download antwoord als PDF");
   pdf.onclick = async () => {
     pdf.disabled = true;

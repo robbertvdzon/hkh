@@ -693,11 +693,9 @@ async function techCapacity(box, ids) {
           const body = el("div");
           body.innerHTML = html;
           for (const a of body.querySelectorAll("a[href]")) {
-            const url = new URL(a.href, location.href);
-            if (url.hash.startsWith("#/objecten/"))
-              a.href = new URL("/archief/" + url.hash, config.publicOrigin);
             a.target = "_blank";
             a.rel = "noopener noreferrer";
+            enableSourcePreview(a, new URL("/archief/", config.publicOrigin));
           }
           card.append(el("h3", label), body);
         }

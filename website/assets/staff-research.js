@@ -200,8 +200,7 @@ async function mountStaffResearch(panel, api, publicOrigin) {
                 encodeURIComponent(hit.ident),
               publicOrigin,
             );
-            title.target = "_blank";
-            title.rel = "noopener";
+            enableSourcePreview(title, new URL("/archief/", publicOrigin));
             item.append(
               title,
               node(
@@ -240,7 +239,7 @@ async function mountStaffResearch(panel, api, publicOrigin) {
                 const a = node("a"," [" + source.label + "]");
                 a.href = new URL("/archief/#/objecten/"+encodeURIComponent(source.collection)+"/"+encodeURIComponent(source.ident),publicOrigin);
                 a.title = source.title;
-                a.target = "_blank"; a.rel = "noopener";
+                enableSourcePreview(a, new URL("/archief/", publicOrigin));
                 p.append(a);
               }
               article.append(p);
