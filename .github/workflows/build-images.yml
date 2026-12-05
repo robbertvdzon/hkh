@@ -128,7 +128,7 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
         run: |
           # Don't let a slow old run overwrite a newer release.
-          if ! git diff --quiet "$RELEASE_SHA" HEAD -- backend frontend frontend-admin website .github; then
+          if ! git diff --quiet "$RELEASE_SHA" HEAD -- backend frontend frontend-admin website .github/workflows/build-images.yml .github/scripts; then
             echo 'A newer source change exists; its run will pin the release.'
             exit 0
           fi

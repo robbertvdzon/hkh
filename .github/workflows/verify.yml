@@ -45,8 +45,35 @@ jobs:
       - name: Verify backend
         if: matrix.image == 'backend'
         run: mvn -B --no-transfer-progress -f backend/pom.xml clean verify
+      - uses: actions/setup-python@v5
+        if: matrix.context == 'website'
+        with:
+          python-version: '3.13'
+      - name: Install website dependencies
+        if: matrix.context == 'website'
+        run: python -m pip install -r website/requirements.txt
+      - name: Verify static website export
+        if: matrix.image == 'website'
+        run: |
+          python website/render.py "$RUNNER_TEMP/public"
+          test -s "$RUNNER_TEMP/public/index.html"
+          test -s "$RUNNER_TEMP/public/website-zoeken/paginas.json"
+          for file in website/assets/*.js website/admin/*.js; do node --check "$file"; done
+      - name: Verify editorial API with isolated PostgreSQL
+        if: matrix.image == 'redactie'
+        working-directory: website
+        env:
+          HKH_DATABASE_URL: postgresql://127.0.0.1:15432/postgres
+          HKH_DATABASE_USER: postgres
+        run: |
+          export HKH_WEB_DATA="$RUNNER_TEMP/publications"
+          export HKH_DATABASE_PASSWORD="$(openssl rand -hex 24)"
+          docker run -d --name hkh-test-db -p 127.0.0.1:15432:5432 -e POSTGRES_PASSWORD="$HKH_DATABASE_PASSWORD" postgres:16
+          for i in {1..30}; do docker exec hkh-test-db pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
+          python cms.py
+          python -m unittest test_editorial test_staff_research
       - uses: subosito/flutter-action@v2
-        if: matrix.image != 'backend'
+        if: matrix.image == 'frontend' || matrix.image == 'admin'
         with:
           flutter-version: '3.44.7'
           channel: stable
@@ -54,7 +81,7 @@ jobs:
           pub-cache-path: ${{ runner.tool_cache }}/pub-${{ matrix.image }}
           pub-cache-key: pub-${{ runner.os }}-${{ matrix.image }}-${{ hashFiles(format('{0}/pubspec.lock', matrix.context)) }}
       - name: Verify frontend
-        if: matrix.image != 'backend'
+        if: matrix.image == 'frontend' || matrix.image == 'admin'
         working-directory: ${{ matrix.context }}
         run: |
           flutter pub get --enforce-lockfile
