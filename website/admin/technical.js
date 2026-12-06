@@ -269,8 +269,8 @@ async function techCollection(box) {
     job.append(
       action(
         "Import stoppen",
-        async () => {
-          if (confirm("De lopende import stoppen?")) {
+        async button => {
+          if (await askInline(button, "De lopende import stoppen?", "", "Import stoppen")) {
             await adminApi("collections/scrape/stop", {});
             await showTechnical();
           }
@@ -291,11 +291,9 @@ async function techCollection(box) {
       "Ook eerder verwerkte stukken opnieuw verwerken",
     );
     job.append(
-      action("Bijwerken starten", async () => {
+      action("Bijwerken starten", async button => {
         if (
-          !confirm(
-            "Start " + mode.selectedOptions[0].text + " in deze omgeving?",
-          )
+          !await askInline(button, mode.selectedOptions[0].text + " bijwerken?", "", "Bijwerken starten")
         )
           return;
         await adminApi(
@@ -440,8 +438,8 @@ async function techCompare(box) {
       q.depth,
       action(
         "Verwijderen",
-        async () => {
-          if (confirm("Deze testvraag verwijderen?")) {
+        async button => {
+          if (await askInline(button, "Deze testvraag verwijderen?", "", "Verwijderen", "Behouden")) {
             await aiApi("benchmark/" + q.id, undefined, "DELETE");
             await showTechnical();
           }
@@ -475,8 +473,8 @@ async function techCompare(box) {
     bench.append(
       action(
         "Testvragen uitvoeren",
-        async () => {
-          if (confirm("De testset uitvoeren met de AI-dienst?")) {
+        async button => {
+          if (await askInline(button, "De testset uitvoeren met de AI-dienst?", "", "Test starten")) {
             await aiApi("benchmark/run", {});
             await showTechnical();
           }
@@ -754,10 +752,10 @@ async function techCapacity(box, ids) {
         controls.append(
           action(
             label,
-            async () => {
+            async button => {
               if (
                 key === "stop" &&
-                !confirm("De test stoppen en lopende jobs annuleren?")
+                !await askInline(button, "De test stoppen?", "Lopende opdrachten worden geannuleerd.", "Test stoppen")
               )
                 return;
               await capacity(base + "/" + key, {});
@@ -934,12 +932,10 @@ async function techCapacity(box, ids) {
     alias = techField(panel, "Accountnaam", "default"),
     version = techField(panel, "Versie van de collectie", "onbekend");
   panel.append(
-    action("Capaciteitstest starten", async () => {
+    action("Capaciteitstest starten", async button => {
       if (!name.value.trim()) throw Error("Geef de test een naam.");
       if (
-        !confirm(
-          "Start deze capaciteitstest met maximaal " + max.value + " vragen?",
-        )
+        !await askInline(button, "Capaciteitstest starten?", "De test gebruikt maximaal " + max.value + " vragen.", "Test starten")
       )
         return;
       const {

@@ -176,3 +176,28 @@ input[type=file][hidden] { display: none; }
 .format-icon[data-command=bold] { font-weight: 800; }
 .format-icon[data-command=italic] { font-family: Georgia,serif; font-style: italic; }
 .article-toolbar button[aria-pressed=true] { color: white; background: var(--green); }
+.agenda-metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+.agenda-metadata input { min-width: 0; max-width: 100%; }
+.registration-choice { margin: 1rem 0; padding: 0; border: 0; }
+.registration-choice legend { padding: 0; font-weight: 650; }
+.editor .registration-choice label { display: inline-flex; gap: .45rem; align-items: center; padding: .5rem .85rem .5rem 0; margin: 0; font-weight: 400; cursor: pointer; }
+.registration-choice input[type=radio] { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--green); }
+.draft-help { color: #536357; margin-bottom: .3rem; }
+@media (max-width: 600px) {
+  .agenda-metadata { grid-template-columns: 1fr; }
+}
+.editor .inline-photo label { display: flex; align-items: center; gap: .5rem; margin-block: .4rem; font-size: .9rem; }
+.inline-photo select { font: inherit; width: auto; }
+.publication-choice { border: 0; padding: 0; margin: 1.5rem 0 0; }
+.publication-choice legend { font-weight: 650; margin-bottom: .4rem; }
+.editor .publication-choice label { display: inline-flex; position: relative; align-items: center; padding: .5rem 1rem; margin: 0; background: white; border: 1px solid var(--green); color: var(--green); cursor: pointer; }
+.publication-choice label:first-of-type { border-radius: .35rem 0 0 .35rem; }
+.publication-choice label:last-of-type { border-radius: 0 .35rem .35rem 0; border-left: 0; }
+.editor .publication-choice label:has(:checked) { background: var(--green); color: white; }
+.publication-choice input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.publication-choice label:focus-within { outline: 2px solid currentColor; outline-offset: -4px; }
+.inline-confirm { padding: .85rem 1rem; background: #fffaf0; border: 1px solid #cdb990; border-radius: .4rem; margin-block: .5rem; }
+.inline-confirm p { margin: .25rem 0 .75rem; }
+.inline-confirm .row-actions { margin-top: .5rem; }
+.register-list .confirm-row td { display: table-cell; }
+.register-list .confirm-row td::before { content: none; }

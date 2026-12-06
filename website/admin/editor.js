@@ -29,7 +29,7 @@ function roleSwitcher(account) {
     select.add(new Option(label, value));
   select.value = account.activeRole;
   select.onchange = async () => {
-    if (editorChanged && !confirm("Wilt u uw wijzigingen weggooien en de rol veranderen?")) {
+    if (editorChanged && !await askInline(select, "Van rol wisselen?", "Uw laatste wijzigingen zijn nog niet opgeslagen.", "Weggooien en wisselen", "Verder bewerken")) {
       select.value = account.activeRole;
       return;
     }
@@ -57,13 +57,59 @@ function el(tag, text, cls) {
   if (cls) node.className = cls;
   return node;
 }
+let dismissConfirmation;
+function askInline(trigger, question, detail, proceed, keep = "Annuleren") {
+  dismissConfirmation?.();
+  const panel = el("section", undefined, "inline-confirm");
+  const heading = el("strong", question);
+  heading.id = "confirm-heading";
+  panel.setAttribute("aria-labelledby", heading.id);
+  panel.append(heading);
+  if (detail) panel.append(el("p", detail));
+  const buttons = el("div", undefined, "row-actions");
+  panel.append(buttons);
+  const row = trigger.closest("tr");
+  let host = panel;
+  if (row) {
+    host = el("tr", undefined, "confirm-row");
+    const cell = host.insertCell();
+    cell.colSpan = row.cells.length;
+    cell.append(panel);
+    row.after(host);
+  } else {
+    const group = trigger.closest(".toolbar, #trail, .account-tools") || trigger;
+    group.after(panel);
+  }
+  return new Promise(resolve => {
+    function finish(answer, restoreFocus = false) {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside, true);
+      document.removeEventListener("keydown", escape, true);
+      dismissConfirmation = null;
+      host.remove();
+      resolve(answer);
+      if (restoreFocus) requestAnimationFrame(() => trigger.focus());
+    }
+    function outside(e) { if (!panel.contains(e.target)) finish(false); }
+    function escape(e) {
+      if (e.key === "Escape") { e.preventDefault(); finish(false, true); }
+    }
+    dismissConfirmation = () => finish(false);
+    const cancel = action(keep, () => finish(false, true), "secondary");
+    buttons.append(cancel, action(proceed, () => finish(true)));
+    cancel.focus();
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside, true);
+    document.addEventListener("keydown", escape, true);
+  });
+}
 function action(text, fn, cls) {
   const b = el("button", text, cls);
   b.type = "button";
   b.onclick = async () => {
     b.disabled = true;
     try {
-      await fn();
+      await fn(b);
     } catch (e) {
       statusLine.textContent = e.message;
     } finally {
@@ -78,18 +124,20 @@ function localImage(blob) {
   localImages.push(url);
   return url;
 }
+async function leaveEditor(back, trigger) {
+  if (editorChanged && !await askInline(trigger, "Bewerken afsluiten?", "Uw laatste wijzigingen zijn nog niet opgeslagen.", "Wijzigingen weggooien", "Verder bewerken")) return;
+  editorChanged = false;
+  return back();
+}
 function view(title, back) {
+  dismissConfirmation?.();
   localImages.forEach(url => URL.revokeObjectURL(url));
   localImages = [];
   document.querySelector("#title").textContent = title;
   screen.replaceChildren();
   trail.replaceChildren();
   statusLine.textContent = "";
-  if (back) trail.append(action("← Terug", () => {
-    if (editorChanged && !confirm("Uw wijzigingen zijn nog niet opgeslagen. Wilt u ze weggooien en teruggaan?")) return;
-    editorChanged = false;
-    return back();
-  }, "plain"));
+  if (back) trail.append(action("← Terug", button => leaveEditor(back, button), "plain"));
 }
 async function api(path, body, method) {
   const token = sessionStorage.getItem(sessionKey);
@@ -299,6 +347,8 @@ function edit(s, row, back = () => openSection(s)) {
   form.append(titleLabel);
   const fields = {};
   if (["agenda", "nieuws"].includes(s)) {
+    const metadata = el("div", undefined, s === "agenda" ? "agenda-metadata" : "");
+    form.append(metadata);
     for (const [key, text] of s === "agenda"
       ? [
           ["date", "Begint op"],
@@ -308,7 +358,7 @@ function edit(s, row, back = () => openSection(s)) {
         ]
       : [["date", "Publicatiedatum"]]) {
       const type = ["date", "end"].includes(key)
-        ? "datetime-local"
+        ? (p[key]?.length === 10 ? "date" : "datetime-local")
         : key === "capacity"
           ? "number"
           : "text";
@@ -318,11 +368,24 @@ function edit(s, row, back = () => openSection(s)) {
         type,
       );
       fields[key] = f;
-      form.append(label);
+      if (key === "capacity") f.min = 0;
+      metadata.append(label);
     }
   }
-  if (["agenda","educatie"].includes(s)) {
-    const [label, field] = input(s === "agenda" ? "Toon het inschrijfformulier" : "Dit lesprogramma kan worden aangevraagd", "", "checkbox");
+  if (s === "agenda") {
+    const choices = el("fieldset", undefined, "registration-choice");
+    choices.append(el("legend", "Kunnen bezoekers zich inschrijven?"));
+    for (const [enabled, text] of [[true, "Ja, inschrijven mogelijk"], [false, "Nee, alleen informatie"]]) {
+      const [label, field] = input(text, "", "radio");
+      field.name = "registration";
+      field.checked = enabled === (p.registration !== false);
+      if (enabled) fields.registration = field;
+      label.prepend(field);
+      choices.append(label);
+    }
+    form.append(choices);
+  } else if (s === "educatie") {
+    const [label, field] = input("Dit lesprogramma kan worden aangevraagd", "", "checkbox");
     field.className = "inline";
     label.prepend(field);
     field.checked = p.registration !== false;
@@ -356,6 +419,28 @@ function edit(s, row, back = () => openSection(s)) {
   pdf.accept = "application/pdf";
   form.append(pdfLabel);
   const foot = el("div", undefined, "toolbar");
+  let publishChoice;
+  if (s === "agenda") {
+    const group = el("fieldset", undefined, "publication-choice");
+    group.append(el("legend", "Publicatiestatus"));
+    const help = el("p", "", "draft-help");
+    const explain = () => {
+      help.textContent = publishChoice.checked ? "Na opslaan is dit agenda-item zichtbaar op de website."
+        : row.online ? "Na opslaan verdwijnt dit agenda-item van de website. U kunt het later weer publiceren."
+        : "Dit concept is alleen in het beheer te zien. U kunt er later aan verder werken.";
+    };
+    for (const [publish, text] of [[false, "Concept"], [true, "Gepubliceerd"]]) {
+      const [label, field] = input(text, "", "radio");
+      field.name = "publication";
+      field.checked = publish === Boolean(row.online);
+      field.onchange = explain;
+      if (publish) publishChoice = field;
+      label.prepend(field);
+      group.append(label);
+    }
+    explain();
+    form.append(group,help);
+  }
   form.append(foot);
   async function save(publish, withdraw = false) {
     if (!title.value.trim()) {
@@ -400,27 +485,27 @@ function edit(s, row, back = () => openSection(s)) {
       ? "De pagina is teruggezet naar concept."
       : publish
         ? "Gepubliceerd. Uw wijziging staat op de website."
-        : "Concept opgeslagen.";
+        : "Concept opgeslagen. U kunt later verder werken.";
   }
-  foot.append(
-    action("Publiceren", () => save(true)),
-    action("Concept opslaan", () => save(false), "secondary"),
-  );
-  if (row.online)
-    foot.append(
-      action(
-        "Van de website halen",
-        async () => {
-          if (
-            confirm(
-              "Wilt u deze pagina terugzetten naar concept? De tekst blijft bewaard.",
-            )
-          )
-            await save(false, true);
-        },
-        "secondary",
-      ),
-    );
+  if (s === "agenda") {
+    foot.append(action("Opslaan", async button => {
+      const publish = publishChoice.checked;
+      const withdraw = row.online && !publish;
+      if (withdraw && !await askInline(button, "Agenda-item terugzetten naar concept?", "Het item verdwijnt van de website. De inschrijflijst blijft bewaard.", "Terugzetten naar concept", "Verder bewerken")) return;
+      form.inert = true;
+      trail.inert = true;
+      try { await save(publish, withdraw); }
+      finally { form.inert = false; trail.inert = false; }
+    }));
+  } else {
+    foot.append(action("Publiceren", () => save(true)),
+      action("Concept opslaan", () => save(false), "secondary"));
+    if (row.online)
+      foot.append(action("Van de website halen", async button => {
+        if (await askInline(button, "Pagina van de website halen?", "De tekst blijft als concept bewaard.", "Van de website halen", "Verder bewerken")) await save(false, true);
+      }, "secondary"));
+  }
+  foot.append(action("Annuleren", button => leaveEditor(back, button), "plain"));
 }
 async function photos(row) {
   view(names.homepage, dashboard);
@@ -546,7 +631,7 @@ async function agendaList(back) {
   const controls = el("div", undefined, "agenda-filters");
   const periodLabel = el("label", "Periode");
   const period = el("select");
-  for (const [value,name] of [["upcoming","Komende activiteiten"],["ongoing","Lopende activiteiten"],
+  for (const [value,name] of [["upcoming","Komende en lopende activiteiten"],["ongoing","Lopende activiteiten"],
                               ["past","Eerdere activiteiten"],["all","Alle activiteiten"],["deleted","Verwijderde activiteiten"]])
     period.add(new Option(name,value));
   period.value = agendaFilter.period;
@@ -558,11 +643,15 @@ async function agendaList(back) {
   function show() {
     Object.assign(agendaFilter, {period:period.value, query:filter.value});
     const visible = events.filter(e => (e.deleted ? period.value === "deleted" :
-      period.value === "all" || period.value === e.phase) && e.title.toLocaleLowerCase().includes(filter.value.trim().toLocaleLowerCase()));
+      period.value === "all" || period.value === e.phase || (period.value === "upcoming" && e.phase === "ongoing")) && e.title.toLocaleLowerCase().includes(filter.value.trim().toLocaleLowerCase()));
     visible.sort((a,b) => (a.date || "").localeCompare(b.date || "") * (period.value === "past" ? -1 : 1) || a.title.localeCompare(b.title,"nl"));
     const rows = visible.map(event => {
       const title = el("div");
       title.append(action(event.title, () => showRegister(event, back), "plain"));
+      if (event.phase === "ongoing") {
+        const until = event.end ? new Intl.DateTimeFormat("nl-NL", {dateStyle:"long", timeZone:"Europe/Amsterdam"}).format(new Date(event.end)) : "";
+        title.append(el("small", until ? "Loopt t/m " + until : "Vandaag bezig", "draft-label"));
+      }
       if (!event.deleted && (event.unpublished || event.changed))
         title.append(el("small",event.unpublished ? "Concept" : "Gewijzigd concept","draft-label"));
       const tools = el("div", undefined, "agenda-actions");
@@ -571,8 +660,8 @@ async function agendaList(back) {
         tools.append(action("Bewerken", async () => {
           const row = await api("/api/redactie/items/agenda/" + encodeURIComponent(event.slug));
           edit("agenda", row, back);
-        }, "plain"), action("Verwijderen", async () => {
-          if (!confirm("Wilt u ‘" + event.title + "’ verwijderen uit de agenda en van de website? De inschrijflijst blijft bewaard onder Verwijderde activiteiten.")) return;
+        }, "plain"), action("Verwijderen", async button => {
+          if (!await askInline(button, "‘" + event.title + "’ verwijderen?", "Dit item verdwijnt uit de agenda en van de website. De inschrijflijst blijft bij Verwijderde activiteiten.", "Verwijderen", "Behouden")) return;
           await api("/api/redactie/items/agenda/" + encodeURIComponent(event.slug), {version:event.version}, "DELETE");
           await back();
           statusLine.textContent = "Agenda-item verwijderd.";
@@ -699,8 +788,8 @@ async function inbox(s) {
             : next === "ontvangen"
               ? "Opnieuw openen"
               : "Markeren als afgehandeld",
-          async () => {
-            if (registration && !confirm("Wilt u deze inschrijving afmelden?"))
+          async button => {
+            if (registration && !await askInline(button, "Deze inschrijving afmelden?", "", "Afmelden", "Behouden"))
               return;
             await api("/api/redactie/aanvragen/" + s + "/" + row.id, {
               status: next,
@@ -800,7 +889,7 @@ async function start() {
   document.head.append(googleScript);
 }
 document.querySelector("#logout").onclick = async () => {
-  if (editorChanged && !confirm("U heeft niet-opgeslagen wijzigingen. Toch uitloggen?")) return;
+  if (editorChanged && !await askInline(document.querySelector("#logout"), "Uitloggen zonder opslaan?", "Uw laatste wijzigingen gaan verloren.", "Uitloggen", "Verder bewerken")) return;
   editorChanged = false;
   try {
     await api("/api/auth/logout", {});

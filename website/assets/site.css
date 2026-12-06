@@ -737,3 +737,7 @@ body:has(.article-prompt[open]) { overflow: hidden; }
 
 .registration-confirmation[hidden] { display: none; }
 .registration-confirmation h2 { margin-top: 0; }
+.inline-photo[data-photo-size] > img { display: block; width: var(--photo-width); height: auto; max-width: 100%; max-height: none; }
+.inline-photo[data-photo-size="small"] { --photo-width: 33%; }
+.inline-photo[data-photo-size="medium"] { --photo-width: 66%; }
+.inline-photo[data-photo-size="large"] { --photo-width: 100%; }

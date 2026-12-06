@@ -327,7 +327,13 @@ def save(section):
                     ):
                         continue
                     if section == "agenda" and isinstance(b, dict):
-                        if b.get("kind") == "image" and set(b) <= {"kind","src","alt","caption"}:
+                        if b.get("kind") == "image" and set(b) <= {"kind","src","alt","caption","size"}:
+                            if "size" in b and b["size"] not in ("small", "medium", "large"):
+                                bad("Kies een geldig fotoformaat.")
+                            # Imported photos may keep their original URL when only their size changes.
+                            image_fields = {k:v for k,v in b.items() if k != "size"}
+                            if any(old.get("kind") == "image" and image_fields == {k:v for k,v in old.items() if k != "size"} for old in previous):
+                                continue
                             if not valid_upload(b.get("src")):
                                 bad("Kies een geüploade foto.")
                             clean(b.get("alt", ""), 400)

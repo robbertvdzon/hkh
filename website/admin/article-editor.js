@@ -75,8 +75,29 @@ function articleEditor(parent, original, agenda) {
     }
     if (agenda && block.kind === "image") {
       const node = editing ? attach(block,"block","") : el("figure");
+      node.classList.add("inline-photo");
+      if (block.size) node.dataset.photoSize = block.size;
       node.append(agenda.image(block.src,block.alt));
       if (block.caption) node.append(el("span",block.caption));
+      if (editing) {
+        const label = el("label", "Fotoformaat");
+        const select = el("select");
+        for (const [value,name] of [["","Oorspronkelijk"],["small","Klein"],["medium","Middel"],["large","Groot"]])
+          select.add(new Option(name,value));
+        select.value = block.size || "";
+        select.onchange = () => {
+          if (select.value) {
+            block.size = select.value;
+            node.dataset.photoSize = select.value;
+          } else {
+            delete block.size;
+            delete node.dataset.photoSize;
+          }
+          changed();
+        };
+        label.append(select);
+        node.append(label);
+      }
       return node;
     }
     const label = {image:"Afbeelding · " + (block.alt || block.caption || "Bestaande foto"),
@@ -230,8 +251,11 @@ function articleEditor(parent, original, agenda) {
       const {title,meta,cover} = agenda.preview();
       const article = el("article",undefined,"reading");
       article.append(el("h1", title || "Nieuwe activiteit"), el("p", meta,"meta"));
-      if (cover) article.append(agenda.image(cover,""));
-      article.append(...read().map(b => displayBlock(b,false)));
+      const blocks = read();
+      if (cover && !blocks.some(b => b.kind === "image" && b.src === cover && b.size))
+        article.append(agenda.image(cover,""));
+      for (const b of blocks)
+        if (b.kind !== "image" || b.src !== cover || b.size) article.append(displayBlock(b,false));
       dialog.append(close,article);
       dialog.onclose = () => dialog.remove();
       document.body.append(dialog);

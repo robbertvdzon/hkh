@@ -208,6 +208,8 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             "detail",
             page=page,
             castles=castles,
+            inline_cover=any(b.get("kind") == "image" and b.get("size") and b.get("src") == page.get("image")
+                             for b in page.get("blocks", [])),
             activity_open=section == "agenda" and agenda_phase(page, now) != "past",
             section=section,
             title=page["title"],
