@@ -643,7 +643,7 @@ async function agendaList(back) {
     visible.sort((a,b) => (a.date || "").localeCompare(b.date || "") * (period.value === "past" ? -1 : 1) || a.title.localeCompare(b.title,"nl"));
     const rows = visible.map(event => {
       const title = el("div");
-      title.append(action(event.title, () => showRegister(event, back), "plain"));
+      title.append(el("strong", event.title));
       if (event.phase === "ongoing") {
         const until = event.end ? new Intl.DateTimeFormat("nl-NL", {dateStyle:"long", timeZone:"Europe/Amsterdam"}).format(new Date(event.end)) : "";
         title.append(el("small", until ? "Loopt t/m " + until : "Vandaag bezig", "draft-label"));
@@ -651,7 +651,7 @@ async function agendaList(back) {
       if (!event.deleted && (event.unpublished || event.changed))
         title.append(el("small",event.unpublished ? "Concept" : "Gewijzigd concept","draft-label"));
       const tools = el("div", undefined, "agenda-actions");
-      tools.append(action("Wachtlijst", () => showRegister(event, back, true), "plain"));
+      tools.append(action("Deelnemerslijst", () => showRegister(event, back), "secondary"));
       if (permissions.includes("agenda") && !event.deleted) {
         tools.append(action("Bewerken", async () => {
           const row = await api("/api/redactie/items/agenda/" + encodeURIComponent(event.slug));
@@ -663,9 +663,7 @@ async function agendaList(back) {
           statusLine.textContent = "Agenda-item verwijderd.";
         }, "plain"));
       }
-      const registrations = action(String(event.registered), () => showRegister(event, back), "plain");
-      registrations.setAttribute("aria-label", "Inschrijflijst voor " + event.title + " (" + event.registered + " personen)");
-      return [eventDate(event),title,registrations,event.waiting,tools];
+      return [eventDate(event),title,event.registered,event.waiting,tools];
     });
     list.replaceChildren(labelledTable(["Datum","Titel","Ingeschreven","Wachtlijst","Acties"], rows,
       filter.value ? "Geen activiteiten met deze titel gevonden." : "Geen activiteiten in deze selectie."));
@@ -674,32 +672,54 @@ async function agendaList(back) {
   show();
 }
 
-async function showRegister(event, back, waiting = false) {
+async function showRegister(event, back) {
   const rows = await api("/api/redactie/aanvragen/inschrijvingen?activiteit=" + encodeURIComponent(event.slug));
-  const refresh = () => showRegister(event, back, waiting);
+  const refresh = () => showRegister(event, back);
   view(event.title, back);
   const total = status => rows.filter(r => r.status === status).reduce((n,r) => n + r.details.count, 0);
   const registered = total("ingeschreven");
   const free = Math.max(0,event.capacity - registered);
-  screen.append(el("p", eventDate(event), "meta"), el("h2",waiting ? "Wachtlijst" : "Inschrijflijst"),
+  screen.append(el("p", eventDate(event), "meta"), el("h2","Deelnemerslijst"),
     el("p", registered + (registered === 1 ? " persoon ingeschreven · " : " personen ingeschreven · ") +
       (event.capacity ? free + (free === 1 ? " plaats vrij" : " plaatsen vrij") : "Geen maximumaantal plaatsen") +
       " · " + total("wachtlijst") + " op de wachtlijst"));
-  screen.append(action(waiting ? "Bekijk de inschrijflijst" : "Bekijk de wachtlijst", () => showRegister(event, back, !waiting), "secondary"));
-  function table(entries, empty) {
-    const body = entries.map(r => [r.details.name, r.details.email, r.details.count, r.status, r.details.message || "—",
-      event.deleted ? "—" : action("Bewerken", () => editRegistration(r, event, refresh), "secondary")]);
-    return labelledTable(["Naam","E-mailadres","Personen","Status","Toelichting","Actie"], body, empty);
+  function rowActions(row) {
+    if (event.deleted) return "—";
+    const tools = el("div", undefined, "row-actions");
+    tools.append(action("Bewerken", () => editRegistration(row, event, refresh), "secondary"));
+    if (row.status !== "afgemeld") {
+      tools.append(action("Verwijderen", async button => {
+        const {name, count} = row.details;
+        const people = count === 1 ? "1 persoon" : count + " personen";
+        const detail = "De inschrijving voor " + people + " komt onder Afgemelde inschrijvingen te staan.";
+        if (!await askInline(button, "Inschrijving van " + name + " verwijderen?", detail, "Verwijderen", "Behouden")) return;
+        await updateRegistration(row, {status:"afgemeld"});
+        await refresh();
+        statusLine.textContent = "De inschrijving van " + name + " is afgemeld.";
+      }, "plain"));
+    }
+    return tools;
   }
-  if (waiting) rows.sort((a,b) => a.id - b.id);
-  screen.append(table(rows.filter(r => r.status === (waiting ? "wachtlijst" : "ingeschreven")),
-    waiting ? "Er staat niemand op de wachtlijst." : "Er zijn nog geen inschrijvingen."));
+  function table(entries, empty) {
+    const body = entries.map(r => [r.details.name, r.details.email, r.details.count, r.status, r.details.message || "—", rowActions(r)]);
+    return labelledTable(["Naam","E-mailadres","Personen","Status","Toelichting","Acties"], body, empty);
+  }
+  const confirmed = rows.filter(r => r.status === "ingeschreven");
+  const waiting = rows.filter(r => r.status === "wachtlijst").sort((a,b) => a.id - b.id);
+  screen.append(table([...confirmed, ...waiting], "Er zijn nog geen inschrijvingen voor deze activiteit."));
   const cancelled = rows.filter(r => r.status === "afgemeld");
-  if (!waiting && cancelled.length) {
+  if (cancelled.length) {
     const details = el("details");
     details.append(el("summary", "Afgemelde inschrijvingen (" + cancelled.length + ")"), table(cancelled));
     screen.append(details);
   }
+}
+
+function updateRegistration(row, changes) {
+  return api("/api/redactie/aanvragen/inschrijvingen/" + row.id, {
+    ...row.details, status:row.status, ...changes,
+    previous:{details:row.details,status:row.status},
+  }, "PUT");
 }
 
 function editRegistration(row, event, back) {
@@ -732,10 +752,10 @@ function editRegistration(row, event, back) {
     e.preventDefault();
     save.disabled = true;
     try {
-      await api("/api/redactie/aanvragen/inschrijvingen/" + row.id, {
+      await updateRegistration(row, {
         name:fields.name.value, email:fields.email.value, count:fields.count.valueAsNumber, message:fields.message.value,
-        status:status.value, previous:{details:row.details,status:row.status},
-      }, "PUT");
+        status:status.value,
+      });
       editorChanged = false;
       await back();
       statusLine.textContent = "Inschrijving bijgewerkt.";
