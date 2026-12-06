@@ -119,6 +119,38 @@ class EditorialWorkflow(unittest.TestCase):
         with patch.object(cms, "rights", return_value=["agenda"]):
             self.assertEqual(self.client.get(url).status_code, 403)
 
+    def test_imported_and_inline_links_survive_edit_and_publication(self):
+        from psycopg.types.json import Jsonb
+        url = "/api/redactie/items/nieuws"
+        old = {"kind": "text", "text": "Luister naar de podcast.", "links": [
+            {"title": "de podcast", "href": "https://example.org/podcast"},
+            {"title": "Agenda", "href": "/agenda/"},
+        ]}
+        page = dict(section="nieuws", slug=self.slug, title="Podcast", blocks=[old])
+        with cms.db() as conn:
+            conn.execute("insert into web_page (section,slug,draft) values ('nieuws',%s,%s)",
+                         (self.slug, Jsonb(page)))
+        with patch.object(cms, "rights", return_value=["nieuws"]):
+            def reopen():
+                return next(r for r in self.client.get(url).get_json() if r["draft"]["slug"] == self.slug)
+
+            row = reopen()
+            block = row["draft"]["blocks"][0]
+            self.assertEqual(block["text"], "Luister naar de podcast. Agenda")
+            self.assertEqual([(r["text"], r["href"]) for r in block["runs"] if "href" in r],
+                             [("de podcast", "https://example.org/podcast"), ("Agenda", "/agenda/")])
+            run = {"text": "Mail ons", "bold": True, "italic": True, "href": "mailto:redactie@example.org"}
+            numbered = {"kind": "list", "ordered": True, "items": ["Mail ons"], "lines": [[run]]}
+            body = {**page, "blocks": [block, numbered], "version": row["version"], "publish": True}
+            self.assertEqual(self.client.post(url, json=body).status_code, 200)
+            self.assertEqual(reopen()["draft"]["blocks"], body["blocks"])
+            html = (cms.DATA / "current" / "nieuws" / self.slug / "index.html").read_text()
+            self.assertIn('naar <a href="https://example.org/podcast">de podcast</a>.', html)
+            self.assertIn('<ol><li><a href="mailto:redactie@example.org"><strong><em>Mail ons</em>', html)
+            for address in ("javascript:void(0)", "//example.org", "/\\example.org", "https://[invalid"):
+                run["href"] = address
+                self.assertEqual(self.client.post(url, json={**body, "version": 2}).status_code, 400)
+
     def test_registration_correction_capacity_and_removal(self):
         item_url = "/api/redactie/items/agenda"
         event_url = item_url + "/" + self.slug

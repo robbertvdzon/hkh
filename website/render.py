@@ -33,6 +33,43 @@ env = Environment(
 )
 
 
+def inline_imported_links(block):
+    """Match imported link labels to their text. Standalone links follow the paragraph."""
+    if not block.get("links"):
+        return block
+    text = block["text"]
+    spans, following = [], []
+    for link in block["links"]:
+        label = link["title"] or link["href"]
+        start = text.find(label) if label else -1
+        while start >= 0 and any(start < end and start + len(label) > begin for begin, end, _ in spans):
+            start = text.find(label, start + 1)
+        if start >= 0:
+            spans.append((start, start + len(label), link["href"]))
+        else:
+            following.append((label, link["href"]))
+
+    runs = []
+    offset = 0
+    for run in block.get("runs") or [{"text": text, "bold": False}]:
+        end = offset + len(run["text"])
+        cuts = sorted({offset, end} | {pos for a, b, _ in spans for pos in (a, b) if offset < pos < end})
+        for left, right in zip(cuts, cuts[1:]):
+            part = {**run, "text": text[left:right]}
+            for a, b, href in spans:
+                if a <= left < b:
+                    part["href"] = href
+                    break
+            runs.append(part)
+        offset = end
+    for label, href in following:
+        if runs:
+            runs.append({"text": " ", "bold": False})
+        runs.append({"text": label, "bold": False, "href": href})
+    result = {k: v for k, v in block.items() if k != "links"}
+    return {**result, "text": "".join(r["text"] for r in runs), "runs": runs}
+
+
 def date_label(value):
     if not value:
         return ""
@@ -206,7 +243,7 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
         write(
             section + "/" + page["slug"],
             "detail",
-            page=page,
+            page={**page, "blocks": [inline_imported_links(b) for b in page.get("blocks", [])]},
             castles=castles,
             inline_cover=any(b.get("kind") == "image" and b.get("size") and b.get("src") == page.get("image")
                              for b in page.get("blocks", [])),

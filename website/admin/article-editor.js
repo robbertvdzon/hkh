@@ -20,6 +20,125 @@ function articleImageLoader(section, slug) {
   };
 }
 
+function articleLinkTools(paper, control, changed) {
+  const panel = el("form", undefined, "article-link-panel");
+  panel.hidden = true;
+  const heading = el("strong");
+  const [textLabel, label] = input("Linktekst", "");
+  const [urlLabel, address] = input("Linkadres", "");
+  label.required = address.required = true;
+  address.placeholder = "https://…";
+  const message = el("p", "");
+  message.setAttribute("role", "status");
+  const apply = el("button", "Link invoegen");
+  apply.type = "submit";
+  let range, anchor;
+  function selectRange() {
+    paper.focus();
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  function close() {
+    panel.hidden = true;
+    selectRange();
+  }
+  const cancel = action("Annuleren", close, "secondary");
+  const remove = action("Link verwijderen", () => {
+    range.selectNodeContents(anchor);
+    selectRange();
+    document.execCommand("unlink");
+    range = getSelection().getRangeAt(0).cloneRange();
+    changed();
+    close();
+  }, "secondary");
+  const actions = el("div", undefined, "toolbar");
+  actions.append(apply, cancel, remove);
+  panel.append(heading, textLabel, urlLabel, message, actions);
+
+  function open(clicked) {
+    const selection = getSelection();
+    const selected = selection.rangeCount && selection.getRangeAt(0);
+    if (selected && paper.contains(selected.commonAncestorContainer)) {
+      range = selected.cloneRange();
+    } else {
+      range = document.createRange();
+      range.selectNodeContents(paper);
+      range.collapse(false);
+    }
+    const container = range.commonAncestorContainer;
+    const element = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
+    anchor = clicked || element.closest("a");
+    if (anchor) range.selectNodeContents(anchor);
+    const fragment = range.cloneContents();
+    const crossesBlocks = fragment.querySelector("p,div,h2,li,[data-attachment]");
+    panel.hidden = false;
+    heading.textContent = anchor ? "Link bewerken" : "Link toevoegen";
+    label.value = range.toString();
+    address.value = anchor?.getAttribute("href") || "";
+    address.setCustomValidity("");
+    remove.hidden = !anchor;
+    apply.disabled = Boolean(crossesBlocks);
+    apply.textContent = anchor ? "Wijziging toepassen" : "Link invoegen";
+    message.textContent = crossesBlocks ? "Selecteer tekst binnen één alinea." : "";
+    (crossesBlocks ? cancel : label.value ? address : label).focus();
+  }
+  control("Link", () => open());
+  paper.addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (link) { event.preventDefault(); open(link); }
+  });
+  paper.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      open();
+    }
+  });
+  panel.onkeydown = event => {
+    if (event.key === "Escape") { event.preventDefault(); close(); }
+  };
+  for (const type of ["input", "change"]) panel.addEventListener(type, event => event.stopPropagation());
+  address.oninput = () => address.setCustomValidity("");
+  panel.onsubmit = event => {
+    event.preventDefault();
+    let href = address.value.trim();
+    if (/^www\./i.test(href)) href = "https://" + href;
+    let valid = false;
+    try {
+      const url = new URL(href, location.origin);
+      valid = !/[\s\\\x00-\x1f\x7f]/.test(href) && href.length <= 4096 &&
+        (/^https?:\/\//i.test(href) || /^\/(?!\/)/.test(href) ||
+          (/^(mailto|tel):[^/]/i.test(href) && Boolean(url.pathname)));
+    } catch { /* The field below explains how to correct the address. */ }
+    if (!valid) {
+      address.setCustomValidity("Gebruik een webadres, een pad vanaf /, mailto: of tel:.");
+      address.reportValidity();
+      return;
+    }
+    const title = label.value.trim();
+    if (!title) { label.value = ""; label.reportValidity(); return; }
+    selectRange();
+    if (anchor) {
+      anchor.setAttribute("href", href);
+      if (title !== anchor.textContent) anchor.textContent = title;
+      range.setStartAfter(anchor);
+    } else if (!range.collapsed && title === range.toString()) {
+      document.execCommand("createLink", false, href);
+      range = getSelection().getRangeAt(0).cloneRange();
+    } else {
+      const link = el("a", title);
+      link.setAttribute("href", href);
+      range.deleteContents();
+      range.insertNode(link);
+      range.setStartAfter(link);
+    }
+    range.collapse(false);
+    changed();
+    close();
+  };
+  return panel;
+}
+
 // Store typed blocks. The editor and the public site never publish pasted HTML.
 function articleEditor(parent, original, options) {
   const toolbar = el("div", undefined, "article-toolbar");
@@ -34,16 +153,17 @@ function articleEditor(parent, original, options) {
   const attachments = new Map(), pending = new Map();
   let dirty = false;
   function changed() { dirty = true; editorChanged = true; }
-  function attach(block, type, label) {
+  function attach(block, label) {
     const node = el("span", label, "article-attachment");
     node.contentEditable = "false";
     const key = String(attachments.size);
     node.dataset.attachment = key;
-    attachments.set(key, {block,type});
+    attachments.set(key, block);
     return node;
   }
   function putText(node, text, runs) {
     if (!runs) { node.append(document.createTextNode(text)); return; }
+    let link;
     for (const run of runs) {
       let content = document.createTextNode(run.text);
       for (const tag of [run.italic && "em", run.bold && "strong"].filter(Boolean)) {
@@ -51,21 +171,27 @@ function articleEditor(parent, original, options) {
         wrapper.append(content);
         content = wrapper;
       }
-      node.append(content);
+      if (run.href) {
+        if (!link || link.getAttribute("href") !== run.href) {
+          link = el("a");
+          link.setAttribute("href", run.href);
+          node.append(link);
+        }
+        link.append(content);
+      } else {
+        link = null;
+        node.append(content);
+      }
     }
   }
   function displayBlock(block, editing) {
     if (block.kind === "text" || block.kind === "heading") {
       const node = el(block.kind === "heading" ? "h2" : "p");
       putText(node, block.text, block.runs);
-      if (block.links?.length) {
-        const label = block.links.map(l => l.title || l.href).join(" · ");
-        node.append(editing ? attach(block,"links","Link · " + label) : el("small", label));
-      }
       return node;
     }
     if (block.kind === "list") {
-      const list = el("ul");
+      const list = el(block.ordered ? "ol" : "ul");
       block.items.forEach((text,i) => {
         const li = el("li");
         putText(li,text,block.lines?.[i]);
@@ -74,7 +200,7 @@ function articleEditor(parent, original, options) {
       return list;
     }
     if (block.kind === "image") {
-      const node = editing ? attach(block,"block","") : el("figure");
+      const node = editing ? attach(block,"") : el("figure");
       node.classList.add("inline-photo");
       if (block.size) node.dataset.photoSize = block.size;
       node.append(options.image(block.src,block.alt));
@@ -102,7 +228,7 @@ function articleEditor(parent, original, options) {
     }
     const label = block.kind === "document" ? "Document · " + block.text : "Bestaand onderdeel";
     const p = el("p");
-    p.append(editing ? attach(block,"block",label) : label);
+    p.append(editing ? attach(block,label) : label);
     return p;
   }
   for (const block of original) paper.append(displayBlock(block,true));
@@ -144,6 +270,8 @@ function articleEditor(parent, original, options) {
   command("Vet","bold",null,"B");
   command("Cursief","italic",null,"I");
   command("Opsomming","insertUnorderedList",null,"☷");
+  command("Genummerde lijst","insertOrderedList",null,"1.");
+  const linkPanel = articleLinkTools(paper, control, changed);
   const file = el("input");
   file.type = "file";
   file.accept = "image/*";
@@ -178,16 +306,16 @@ function articleEditor(parent, original, options) {
   };
   paper.ondrop = event => event.preventDefault();
   paper.oninput = changed;
-  parent.append(el("h2","Artikeltekst"), toolbar, paper);
+  parent.append(el("h2","Artikeltekst"), toolbar, linkPanel, paper);
 
   function read() {
     if (!dirty) return original;
     const blocks = [];
-    let runs = [], links, kind = "text", list = null;
-    function addText(text,bold,italic) {
+    let runs = [], kind = "text", list = null;
+    function addText(text,bold,italic,href) {
       if (!text) return;
-      if (runs.length && runs.at(-1).bold === bold && Boolean(runs.at(-1).italic) === italic) runs.at(-1).text += text;
-      else runs.push({text,bold,...(italic ? {italic:true} : {})});
+      if (runs.length && runs.at(-1).bold === bold && Boolean(runs.at(-1).italic) === italic && runs.at(-1).href === href) runs.at(-1).text += text;
+      else runs.push({text,bold,...(italic ? {italic:true} : {}),...(href ? {href} : {})});
     }
     function flush() {
       if (runs.length) {
@@ -196,30 +324,30 @@ function articleEditor(parent, original, options) {
       }
       runs = runs.filter(r => r.text);
       const text = runs.map(r => r.text).join("");
-      const styled = runs.some(r => r.bold || r.italic) ? runs : null;
-      if (list && !links && text) {
+      const styled = runs.some(r => r.bold || r.italic || r.href) ? runs : null;
+      if (list && text) {
         list.items.push(text);
         list.lines.push(styled);
-      } else if (text || links) {
-        blocks.push({kind,text,...(styled ? {runs:styled} : {}),...(links ? {links} : {})});
+      } else if (text) {
+        blocks.push({kind,text,...(styled ? {runs:styled} : {})});
       }
       runs = [];
-      links = undefined;
     }
-    function visit(node,bold = false,italic = false) {
-      if (node.nodeType === Node.TEXT_NODE) { addText(node.textContent,bold,italic); return; }
+    function visit(node,bold = false,italic = false,href) {
+      if (node.nodeType === Node.TEXT_NODE) { addText(node.textContent,bold,italic,href); return; }
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const item = attachments.get(node.dataset.attachment);
       if (item) {
-        if (item.type === "links") links = (links || []).concat(item.block.links);
-        else { flush(); blocks.push(item.block); }
+        flush();
+        blocks.push(item);
         return;
       }
-      if (node.tagName === "BR") { addText("\n",bold,italic); return; }
-      if (node.tagName === "UL") {
+      if (node.tagName === "BR") { addText("\n",bold,italic,href); return; }
+      if (["UL","OL"].includes(node.tagName)) {
         flush();
         const outer = list;
         list = {kind:"list", items:[], lines:[]};
+        if (node.tagName === "OL") list.ordered = true;
         const block = list;
         blocks.push(block);
         node.childNodes.forEach(n => visit(n,bold,italic));
@@ -233,7 +361,8 @@ function articleEditor(parent, original, options) {
       const weight = node.style.fontWeight;
       const isBold = weight ? weight === "bold" || Number(weight) >= 600 : bold || ["STRONG","B"].includes(node.tagName);
       const isItalic = node.style.fontStyle ? node.style.fontStyle === "italic" : italic || ["EM","I"].includes(node.tagName);
-      node.childNodes.forEach(n => visit(n,isBold,isItalic));
+      const address = node.tagName === "A" ? node.getAttribute("href") : href;
+      node.childNodes.forEach(n => visit(n,isBold,isItalic,address));
       if (boundary) { flush(); kind = previous; }
     }
     paper.childNodes.forEach(n => visit(n));
@@ -251,6 +380,12 @@ function articleEditor(parent, original, options) {
       article.append(options.image(cover,""));
     for (const b of blocks)
       if (b.kind !== "image" || b.src !== cover || b.size) article.append(displayBlock(b,false));
+    for (const link of article.querySelectorAll("a[href]")) {
+      const href = link.getAttribute("href");
+      link.href = new URL(config.media?.[href] || href, config.publicOrigin);
+      link.target = "_blank";
+      link.rel = "noopener";
+    }
     dialog.append(close,article);
     dialog.onclose = () => dialog.remove();
     document.body.append(dialog);

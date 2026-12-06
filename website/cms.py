@@ -9,6 +9,7 @@ import shutil
 import uuid
 import tempfile
 import zipfile
+from urllib.parse import urlsplit
 from datetime import datetime
 from pathlib import Path
 import psycopg
@@ -19,7 +20,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
 import staff_research
-from render import ROOT, SECTIONS, HOME_DEFAULTS, AMSTERDAM, agenda_phase, agenda_times, build, seed
+from render import ROOT, SECTIONS, HOME_DEFAULTS, AMSTERDAM, agenda_phase, agenda_times, build, seed, inline_imported_links
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
@@ -214,16 +215,22 @@ def account():
                        canSwitchRole=bool(role or is_admin), activeRole="admin" if is_admin else role)
 
 
+def editable_row(row):
+    if "blocks" in row["draft"]:
+        row["draft"]["blocks"] = [inline_imported_links(b) for b in row["draft"]["blocks"]]
+    return row
+
+
 @app.get("/api/redactie/items/<section>")
 def items(section):
     with db() as c:
         require(c, section)
-        return jsonify(
-            c.execute(
+        return jsonify([
+            editable_row(row) for row in c.execute(
                 "select draft,version,published is not null as online,draft is distinct from published as gewijzigd from web_page where section=%s and not deleted order by draft->>'date' desc nulls last,draft->>'title'",
                 (section,),
             ).fetchall()
-        )
+        ])
 
 
 @app.post("/api/redactie/items/<section>")
@@ -339,7 +346,9 @@ def save(section):
                             clean(b.get("alt", ""), 400)
                             clean(b.get("caption", ""), 400)
                             continue
-                        if b.get("kind") == "list" and set(b) <= {"kind","items","lines"}:
+                        if b.get("kind") == "list" and set(b) <= {"kind","items","lines","ordered"}:
+                            if not isinstance(b.get("ordered", False), bool):
+                                bad("Controleer de nummering.")
                             lines = b.get("items")
                             if not isinstance(lines, list) or not 1 <= len(lines) <= 400:
                                 bad("Controleer de opsomming.")
@@ -388,14 +397,32 @@ def save(section):
         return jsonify(version=version)
 
 
+def valid_href(value):
+    if not isinstance(value, str) or not 1 <= len(value) <= 4096:
+        return False
+    if re.search(r"[\s\x00-\x1f\x7f\\]", value):
+        return False
+    if value.startswith("/"):
+        return not value.startswith("//")
+    try:
+        parts = urlsplit(value)
+        if parts.scheme in ("https", "http"):
+            return bool(parts.hostname) and parts.port != 0
+        return parts.scheme in ("mailto", "tel") and bool(parts.path) and not parts.netloc
+    except ValueError:
+        return False
+
+
 def check_runs(text, runs):
     if runs is None:
         return
     if not isinstance(runs, list) or len(runs) > 2000:
         bad("Controleer de tekstopmaak.")
     for run in runs:
-        if not isinstance(run, dict) or not {"text", "bold"} <= run.keys() <= {"text", "bold", "italic"} or not all(isinstance(run.get(key, False), bool) for key in ("bold", "italic")):
+        if not isinstance(run, dict) or not {"text", "bold"} <= run.keys() <= {"text", "bold", "italic", "href"} or not all(isinstance(run.get(key, False), bool) for key in ("bold", "italic")):
             bad("Controleer de tekstopmaak.")
+        if "href" in run and not valid_href(run["href"]):
+            bad("Vul een geldig linkadres in.")
         clean(run["text"], 20000)
     if "".join(run["text"] for run in runs) != text:
         bad("Tekst en opmaak komen niet overeen.")
@@ -491,7 +518,7 @@ def agenda_item(slug):
         """, (slug,)).fetchone()
         if not page:
             abort(404)
-        return jsonify(page)
+        return jsonify(editable_row(page))
 
 
 @app.delete("/api/redactie/items/agenda/<slug>")

@@ -207,3 +207,7 @@ input[type=file][hidden] { display: none; }
 @media (min-width: 701px) {
   .agenda-actions { flex-wrap: nowrap; }
 }
+.article-link-panel { padding: .8rem 1rem; border-inline: 1px solid var(--line); background: white; }
+.article-link-panel label { margin: .4rem 0; }
+.article-link-panel [role=status]:empty { display: none; }
+.article-paper a { color: var(--green); text-decoration: underline; cursor: pointer; }
