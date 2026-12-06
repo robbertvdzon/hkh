@@ -201,3 +201,9 @@ input[type=file][hidden] { display: none; }
 .inline-confirm .row-actions { margin-top: .5rem; }
 .register-list .confirm-row td { display: table-cell; }
 .register-list .confirm-row td::before { content: none; }
+.agenda-removal { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.agenda-removal > button { color: #962e2b; border-color: currentColor; }
+.agenda-removal .inline-confirm .row-actions button:last-child { background: #962e2b; border-color: #962e2b; }
+@media (min-width: 701px) {
+  .agenda-actions { flex-wrap: nowrap; }
+}

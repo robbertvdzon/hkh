@@ -487,6 +487,27 @@ function edit(s, row, back = () => openSection(s)) {
     finally { form.inert = false; trail.inert = false; }
   }));
   foot.append(action("Annuleren", button => leaveEditor(back, button), "plain"));
+  if (s === "agenda" && row.version > 0) {
+    const removal = el("div", undefined, "agenda-removal");
+    removal.append(action("Agenda-item verwijderen", async button => {
+      const confirmed = await askInline(button, "‘" + p.title + "’ verwijderen?",
+        "Dit item verdwijnt uit de agenda en van de website. De deelnemerslijst blijft bij Verwijderde activiteiten.",
+        "Verwijderen", "Behouden");
+      if (!confirmed) return;
+      form.inert = true;
+      trail.inert = true;
+      try {
+        await api("/api/redactie/items/agenda/" + encodeURIComponent(p.slug), {version:row.version}, "DELETE");
+        editorChanged = false;
+        await back();
+        statusLine.textContent = "Agenda-item verwijderd.";
+      } finally {
+        form.inert = false;
+        trail.inert = false;
+      }
+    }, "secondary"));
+    form.append(removal);
+  }
 }
 async function photos(row) {
   view(names.homepage, dashboard);
@@ -656,11 +677,6 @@ async function agendaList(back) {
         tools.append(action("Bewerken", async () => {
           const row = await api("/api/redactie/items/agenda/" + encodeURIComponent(event.slug));
           edit("agenda", row, back);
-        }, "plain"), action("Verwijderen", async button => {
-          if (!await askInline(button, "‘" + event.title + "’ verwijderen?", "Dit item verdwijnt uit de agenda en van de website. De inschrijflijst blijft bij Verwijderde activiteiten.", "Verwijderen", "Behouden")) return;
-          await api("/api/redactie/items/agenda/" + encodeURIComponent(event.slug), {version:event.version}, "DELETE");
-          await back();
-          statusLine.textContent = "Agenda-item verwijderd.";
         }, "plain"));
       }
       return [eventDate(event),title,event.registered,event.waiting,tools];
