@@ -133,9 +133,11 @@ async function dashboard() {
     statusLine.textContent = "Er zijn nog geen beheerrollen aan uw account toegewezen.";
     return;
   }
+  const agendaOnly = permissions.every(s => ["agenda", "inschrijvingen"].includes(s));
+  if (agendaOnly) return agendaOverview(true);
   const quick = el("div", undefined, "toolbar");
   for (const [section, label] of [
-    ["agenda", "Activiteit toevoegen"],
+    ["agenda", "Agenda-item toevoegen"],
     ["nieuws", "Nieuwsbericht schrijven"],
   ]) {
     if (permissions.includes(section))
@@ -153,11 +155,14 @@ async function dashboard() {
     mountStaffResearch(panel, (path, body) => api(path, body), config.publicOrigin);
   }, "secondary");
   if (data.isStaff) quick.append(research);
+  if (permissions.includes("inschrijvingen")) {
+    screen.append(el("h2", "Agenda"));
+    await agendaList(dashboard);
+  }
   const groups = [
     [
       "Website bijwerken",
       [
-        "agenda",
         "nieuws",
         "homepage",
         "ontdek",
@@ -166,7 +171,7 @@ async function dashboard() {
         "vereniging",
       ],
     ],
-    ["Aanmeldingen en berichten", ["inschrijvingen", "contact", "lid-worden"]],
+    ["Aanmeldingen en berichten", ["contact", "lid-worden"]],
     ["Beheer", ["toegang", "techniek"]],
   ];
   for (const [heading, sections] of groups) {
@@ -211,25 +216,35 @@ function input(label, value = "", type = "text") {
   wrap.append(field);
   return [wrap, field];
 }
+function filePicker(label, multiple = false) {
+  const box = el("div", undefined, "file-picker");
+  const field = el("input");
+  field.type = "file";
+  field.hidden = true;
+  field.multiple = multiple;
+  const selection = el("span", "", "hint");
+  selection.setAttribute("aria-live", "polite");
+  field.addEventListener("change", () => {
+    selection.textContent = Array.from(field.files, file => file.name).join(", ");
+  });
+  box.append(action(label, () => field.click(), "secondary"), field, selection);
+  return [box, field];
+}
 async function openSection(s) {
   if (s === "toegang") return access();
   if (s === "techniek") {
     location.assign(config.technicalAdmin);
     return;
   }
-  if (s === "inschrijvingen") return registrationOverview();
+  if (s === "agenda" || s === "inschrijvingen") return agendaOverview();
   if (["contact", "lid-worden"].includes(s)) return inbox(s);
-  const [rows, registers] = await Promise.all([
-    api("/api/redactie/items/" + s),
-    s === "agenda" ? api("/api/redactie/agenda/inschrijflijsten") : [],
-  ]);
-  const bySlug = new Map(registers.map(r => [r.slug, r]));
+  const rows = await api("/api/redactie/items/" + s);
   if (s === "homepage") return photos(rows[0]);
   view(names[s], dashboard);
   const bar = el("div", undefined, "toolbar");
   bar.append(
     action(
-      s === "agenda" ? "Activiteit toevoegen" : "Nieuw item toevoegen",
+      "Nieuw item toevoegen",
       () => edit(s, { draft: { title: "", blocks: [] }, version: 0 }),
     ),
   );
@@ -251,7 +266,6 @@ async function openSection(s) {
       const text = el("div");
       text.append(
         el("strong", row.draft.title),
-        ...(s === "agenda" && row.draft.date ? [el("span",new Date(row.draft.date).toLocaleString("nl-NL",{dateStyle:"long",timeStyle:"short"}),"hint")] : []),
         el(
           "div",
           row.gewijzigd ? "Concept" : row.online ? "Gepubliceerd" : "Nieuw",
@@ -262,13 +276,6 @@ async function openSection(s) {
         text,
         action("Bewerken", () => edit(s, row), "secondary"),
       );
-      const register = bySlug.get(row.draft.slug);
-      if (register) {
-        const tools = el("div", undefined, "row-actions");
-        tools.append(action("Inschrijflijst (" + register.registered + ")", () =>
-          showRegister(register, () => openSection(s)), "secondary"), line.lastChild);
-        line.append(tools);
-      }
       list.append(line);
     }
     if (!list.childElementCount) list.append(el("p", filter.value ? "Geen titels gevonden. Probeer een ander zoekwoord." : "Hier staan nog geen items."));
@@ -281,9 +288,9 @@ async function fileUpload(file, s) {
   body.append("file", file);
   return (await api("/api/redactie/upload/" + s, body)).url;
 }
-function edit(s, row) {
+function edit(s, row, back = () => openSection(s)) {
   const p = structuredClone(row.draft);
-  view(p.title || "Nieuw item", () => openSection(s));
+  view(p.title || (s === "agenda" ? "Agenda-item toevoegen" : "Nieuw item"), back);
   const form = el("div", undefined, "editor");
   form.addEventListener("input", () => { editorChanged = true; });
   form.addEventListener("change", () => { editorChanged = true; });
@@ -322,7 +329,7 @@ function edit(s, row) {
     fields.registration = field;
     form.append(label);
   }
-  const [photoLabel, photo] = input(p.image ? "Hoofdfoto vervangen" : "Hoofdfoto kiezen", "", "file");
+  const [photoLabel, photo] = filePicker(p.image ? "Hoofdfoto vervangen" : "Hoofdfoto kiezen");
   photo.accept = "image/*";
   form.append(photoLabel);
   const agendaImage = s === "agenda" ? agendaImageLoader(p.slug) : null;
@@ -345,7 +352,7 @@ function edit(s, row) {
       cover,
     }),
   } : null);
-  const [pdfLabel, pdf] = input("PDF toevoegen (optioneel)", "", "file");
+  const [pdfLabel, pdf] = filePicker("PDF toevoegen (optioneel)");
   pdf.accept = "application/pdf";
   form.append(pdfLabel);
   const foot = el("div", undefined, "toolbar");
@@ -388,7 +395,7 @@ function edit(s, row) {
     if (photo.files.length) data.image = await fileUpload(photo.files[0], s);
     await api("/api/redactie/items/" + s, data);
     editorChanged = false;
-    await openSection(s);
+    await back();
     statusLine.textContent = withdraw
       ? "De pagina is teruggezet naar concept."
       : publish
@@ -486,7 +493,7 @@ async function photos(row) {
     });
   }
   refresh();
-  const [label, file] = input("Foto’s toevoegen", "", "file");
+  const [label, file] = filePicker("Foto’s toevoegen", true);
   file.onchange = () => { editorChanged = true; };
   file.multiple = true;
   file.accept = "image/*";
@@ -513,62 +520,144 @@ async function photos(row) {
   );
 }
 function eventDate(event) {
-  return event.date ? new Date(event.date).toLocaleString("nl-NL", {dateStyle:"long", timeStyle:"short"}) : "";
+  return event.date ? new Date(event.date).toLocaleString("nl-NL", {dateStyle:"long", timeStyle:"short", timeZone:"Europe/Amsterdam"}) : "";
 }
-async function registrationOverview() {
-  const events = await api("/api/redactie/agenda/inschrijflijsten");
-  view("Inschrijflijsten per activiteit", dashboard);
-  const [label, filter] = input("Zoek een activiteit");
-  const list = el("div");
-  screen.append(label, list);
-  function show() {
-    list.replaceChildren();
-    for (const event of events.filter(e => e.title.toLocaleLowerCase().includes(filter.value.toLocaleLowerCase()))) {
-      const row = el("div", undefined, "row");
-      const info = el("div");
-      info.append(el("strong", event.title), el("span", eventDate(event), "hint"));
-      row.append(info, action("Inschrijflijst (" + event.registered + ")", () => showRegister(event, registrationOverview), "secondary"));
-      list.append(row);
-    }
-    if (!list.childElementCount) list.append(el("p","Geen activiteiten gevonden."));
+const agendaFilter = { period: "upcoming", query: "" };
+
+async function agendaOverview(home = false) {
+  const back = () => agendaOverview(home);
+  view(permissions.includes("agenda") ? "Agenda" : "Inschrijflijsten", home ? null : dashboard);
+  if (permissions.includes("agenda")) {
+    screen.append(action("Agenda-item toevoegen", () => edit("agenda", {draft:{blocks:[]}, version:0}, back)));
   }
-  filter.oninput = show;
+  await agendaList(back);
+}
+
+function labelledTable(labels, rows, empty) {
+  const wrap = techTable(labels, rows, empty);
+  wrap.classList.add("register-list");
+  for (const tr of wrap.querySelectorAll("tbody tr"))
+    Array.from(tr.cells).forEach((td,i) => { td.dataset.label = labels[i]; });
+  return wrap;
+}
+
+async function agendaList(back) {
+  const events = await api("/api/redactie/agenda/inschrijflijsten");
+  const controls = el("div", undefined, "agenda-filters");
+  const periodLabel = el("label", "Periode");
+  const period = el("select");
+  for (const [value,name] of [["upcoming","Komende activiteiten"],["ongoing","Lopende activiteiten"],
+                              ["past","Eerdere activiteiten"],["all","Alle activiteiten"],["deleted","Verwijderde activiteiten"]])
+    period.add(new Option(name,value));
+  period.value = agendaFilter.period;
+  periodLabel.append(period);
+  const [label, filter] = input("Zoek op titel", agendaFilter.query, "search");
+  controls.append(periodLabel,label);
+  const list = el("div");
+  screen.append(controls,list);
+  function show() {
+    Object.assign(agendaFilter, {period:period.value, query:filter.value});
+    const visible = events.filter(e => (e.deleted ? period.value === "deleted" :
+      period.value === "all" || period.value === e.phase) && e.title.toLocaleLowerCase().includes(filter.value.trim().toLocaleLowerCase()));
+    visible.sort((a,b) => (a.date || "").localeCompare(b.date || "") * (period.value === "past" ? -1 : 1) || a.title.localeCompare(b.title,"nl"));
+    const rows = visible.map(event => {
+      const title = el("div");
+      title.append(action(event.title, () => showRegister(event, back), "plain"));
+      if (!event.deleted && (event.unpublished || event.changed))
+        title.append(el("small",event.unpublished ? "Concept" : "Gewijzigd concept","draft-label"));
+      const tools = el("div", undefined, "agenda-actions");
+      tools.append(action("Wachtlijst", () => showRegister(event, back, true), "plain"));
+      if (permissions.includes("agenda") && !event.deleted) {
+        tools.append(action("Bewerken", async () => {
+          const row = await api("/api/redactie/items/agenda/" + encodeURIComponent(event.slug));
+          edit("agenda", row, back);
+        }, "plain"), action("Verwijderen", async () => {
+          if (!confirm("Wilt u ‘" + event.title + "’ verwijderen uit de agenda en van de website? De inschrijflijst blijft bewaard onder Verwijderde activiteiten.")) return;
+          await api("/api/redactie/items/agenda/" + encodeURIComponent(event.slug), {version:event.version}, "DELETE");
+          await back();
+          statusLine.textContent = "Agenda-item verwijderd.";
+        }, "plain"));
+      }
+      const registrations = action(String(event.registered), () => showRegister(event, back), "plain");
+      registrations.setAttribute("aria-label", "Inschrijflijst voor " + event.title + " (" + event.registered + " personen)");
+      return [eventDate(event),title,registrations,event.waiting,tools];
+    });
+    list.replaceChildren(labelledTable(["Datum","Titel","Ingeschreven","Wachtlijst","Acties"], rows,
+      filter.value ? "Geen activiteiten met deze titel gevonden." : "Geen activiteiten in deze selectie."));
+  }
+  period.onchange = filter.oninput = show;
   show();
 }
-async function showRegister(event, back) {
+
+async function showRegister(event, back, waiting = false) {
   const rows = await api("/api/redactie/aanvragen/inschrijvingen?activiteit=" + encodeURIComponent(event.slug));
+  const refresh = () => showRegister(event, back, waiting);
   view(event.title, back);
   const total = status => rows.filter(r => r.status === status).reduce((n,r) => n + r.details.count, 0);
   const registered = total("ingeschreven");
   const free = Math.max(0,event.capacity - registered);
-  screen.append(el("p", eventDate(event), "meta"), el("h2","Inschrijflijst"),
+  screen.append(el("p", eventDate(event), "meta"), el("h2",waiting ? "Wachtlijst" : "Inschrijflijst"),
     el("p", registered + (registered === 1 ? " persoon ingeschreven · " : " personen ingeschreven · ") +
       (event.capacity ? free + (free === 1 ? " plaats vrij" : " plaatsen vrij") : "Geen maximumaantal plaatsen") +
       " · " + total("wachtlijst") + " op de wachtlijst"));
-  function table(entries) {
-    const body = entries.map(r => {
-      const cancel = r.status === "afgemeld" ? "—" : action("Afmelden", async () => {
-        if (!confirm("Wilt u de inschrijving van " + r.details.name + " afmelden?")) return;
-        await api("/api/redactie/aanvragen/inschrijvingen/" + r.id, {status:"afgemeld"});
-        await showRegister(event, back);
-        statusLine.textContent = "De afmelding is verwerkt.";
-      }, "secondary");
-      return [r.details.name, r.details.email, r.details.count, r.status, r.details.message || "—", cancel];
-    });
-    const labels = ["Naam","E-mailadres","Personen","Status","Toelichting","Actie"];
-    const wrap = techTable(labels, body, "Er zijn nog geen actieve inschrijvingen.");
-    wrap.classList.add("register-list");
-    for (const tr of wrap.querySelectorAll("tbody tr"))
-      Array.from(tr.cells).forEach((td,i) => { td.dataset.label = labels[i]; });
-    return wrap;
+  screen.append(action(waiting ? "Bekijk de inschrijflijst" : "Bekijk de wachtlijst", () => showRegister(event, back, !waiting), "secondary"));
+  function table(entries, empty) {
+    const body = entries.map(r => [r.details.name, r.details.email, r.details.count, r.status, r.details.message || "—",
+      event.deleted ? "—" : action("Bewerken", () => editRegistration(r, event, refresh), "secondary")]);
+    return labelledTable(["Naam","E-mailadres","Personen","Status","Toelichting","Actie"], body, empty);
   }
-  screen.append(table(rows.filter(r => r.status === "ingeschreven").concat(rows.filter(r => r.status === "wachtlijst"))));
+  if (waiting) rows.sort((a,b) => a.id - b.id);
+  screen.append(table(rows.filter(r => r.status === (waiting ? "wachtlijst" : "ingeschreven")),
+    waiting ? "Er staat niemand op de wachtlijst." : "Er zijn nog geen inschrijvingen."));
   const cancelled = rows.filter(r => r.status === "afgemeld");
-  if (cancelled.length) {
+  if (!waiting && cancelled.length) {
     const details = el("details");
     details.append(el("summary", "Afgemelde inschrijvingen (" + cancelled.length + ")"), table(cancelled));
     screen.append(details);
   }
+}
+
+function editRegistration(row, event, back) {
+  view("Inschrijving bewerken", back);
+  screen.append(el("p", event.title + " · " + eventDate(event), "meta"));
+  const form = el("form", undefined, "editor");
+  const fields = {};
+  for (const [key,label,type] of [["name","Naam","text"],["email","E-mailadres","email"],["count","Aantal personen","number"],["message","Toelichting","textarea"]]) {
+    const [wrap,field] = input(label, row.details[key], type);
+    fields[key] = field;
+    field.required = key !== "message";
+    if (key === "count") { field.min = 1; field.max = 100000; }
+    form.append(wrap);
+  }
+  const label = el("label", "Status");
+  const status = el("select");
+  for (const value of ["ingeschreven","wachtlijst","afgemeld"])
+    status.add(new Option(value[0].toUpperCase()+value.slice(1),value));
+  status.value = row.status;
+  label.append(status);
+  const save = el("button", "Wijzigingen opslaan");
+  const controls = el("div", undefined, "toolbar");
+  controls.append(save,action("Annuleren", () => trail.querySelector("button").click(), "secondary"));
+  const feedback = el("p");
+  feedback.setAttribute("role","alert");
+  form.append(label,controls,feedback);
+  screen.append(form);
+  form.oninput = () => { editorChanged = true; };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    save.disabled = true;
+    try {
+      await api("/api/redactie/aanvragen/inschrijvingen/" + row.id, {
+        name:fields.name.value, email:fields.email.value, count:fields.count.valueAsNumber, message:fields.message.value,
+        status:status.value, previous:{details:row.details,status:row.status},
+      }, "PUT");
+      editorChanged = false;
+      await back();
+      statusLine.textContent = "Inschrijving bijgewerkt.";
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally { save.disabled = false; }
+  };
 }
 async function inbox(s) {
   const rows = await api("/api/redactie/aanvragen/" + s);

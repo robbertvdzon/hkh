@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% macro inline(text, runs) -%}
-{% if runs %}{% for run in runs %}{% if run.bold %}<strong>{{ run.text }}</strong>{% else %}{{ run.text }}{% endif %}{% endfor %}{% else %}{{ text }}{% endif %}
+{% if runs %}{% for run in runs %}{% if run.bold %}<strong>{% endif %}{% if run.italic %}<em>{% endif %}{{ run.text }}{% if run.italic %}</em>{% endif %}{% if run.bold %}</strong>{% endif %}{% endfor %}{% else %}{{ text }}{% endif %}
 {%- endmacro %}{% block main %}<article class="reading band"><a class="crumb" href="/{{ section }}/">← {{ sections[section] }}</a><h1>{{ title }}</h1>
 {% if page.date %}<p class="meta">{{ page.date|datum }}{% if page.end and page.end[:10]!=page.date[:10] %} – {{ page.end|datum }}{% elif section=='agenda' %} · {{ page.date[11:16] }}{% endif %}{% if page.location %} · {{ page.location }}{% endif %}</p>{% endif %}
 {% if page.narrator %}<p class="meta">Aan het woord · {{ page.narrator }}</p>{% endif %}

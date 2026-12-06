@@ -44,8 +44,15 @@ function articleEditor(parent, original, agenda) {
   }
   function putText(node, text, runs) {
     if (!runs) { node.append(document.createTextNode(text)); return; }
-    for (const run of runs)
-      node.append(run.bold ? el("strong", run.text) : document.createTextNode(run.text));
+    for (const run of runs) {
+      let content = document.createTextNode(run.text);
+      for (const tag of [run.italic && "em", run.bold && "strong"].filter(Boolean)) {
+        const wrapper = el(tag);
+        wrapper.append(content);
+        content = wrapper;
+      }
+      node.append(content);
+    }
   }
   function displayBlock(block, editing) {
     if (block.kind === "text" || block.kind === "heading") {
@@ -93,23 +100,32 @@ function articleEditor(parent, original, agenda) {
     toolbar.append(btn);
     return btn;
   }
-  function command(label, name, value) {
-    const button = control(label, () => {
+  function command(label, name, value, icon) {
+    const button = control(icon || label, () => {
       paper.focus();
       document.execCommand(name,false,value);
+      syncToolbar();
     });
-    if (name === "bold") button.style.fontWeight = "bold";
-    if (name === "insertUnorderedList") {
-      const bullets = el("span", "☷ ");
-      bullets.setAttribute("aria-hidden", "true");
-      button.prepend(bullets);
+    button.title = label;
+    button.setAttribute("aria-label",label);
+    if (icon) {
+      button.classList.add("format-icon");
+      button.dataset.command = name;
+      button.setAttribute("aria-pressed","false");
     }
   }
+  function syncToolbar() {
+    for (const button of toolbar.querySelectorAll("[data-command]"))
+      button.setAttribute("aria-pressed", String(document.queryCommandState(button.dataset.command)));
+  }
+  paper.addEventListener("keyup", syncToolbar);
+  paper.addEventListener("mouseup", syncToolbar);
   command("Gewone tekst","formatBlock","p");
   command("Tussenkop","formatBlock","h2");
   if (agenda) {
-    command("Vet","bold");
-    command("Opsomming","insertUnorderedList");
+    command("Vet","bold",null,"B");
+    command("Cursief","italic",null,"I");
+    command("Opsomming","insertUnorderedList",null,"☷");
     const file = el("input");
     file.type = "file";
     file.accept = "image/*";
@@ -151,10 +167,10 @@ function articleEditor(parent, original, agenda) {
     if (!dirty) return original;
     const blocks = [];
     let runs = [], links, kind = "text", list = null;
-    function addText(text,bold) {
+    function addText(text,bold,italic) {
       if (!text) return;
-      if (runs.length && runs.at(-1).bold === bold) runs.at(-1).text += text;
-      else runs.push({text,bold});
+      if (runs.length && runs.at(-1).bold === bold && Boolean(runs.at(-1).italic) === italic) runs.at(-1).text += text;
+      else runs.push({text,bold,...(italic ? {italic:true} : {})});
     }
     function flush() {
       if (runs.length) {
@@ -163,7 +179,7 @@ function articleEditor(parent, original, agenda) {
       }
       runs = runs.filter(r => r.text);
       const text = runs.map(r => r.text).join("");
-      const styled = runs.some(r => r.bold) ? runs : null;
+      const styled = runs.some(r => r.bold || r.italic) ? runs : null;
       if (list && !links && text) {
         list.items.push(text);
         list.lines.push(styled);
@@ -173,8 +189,8 @@ function articleEditor(parent, original, agenda) {
       runs = [];
       links = undefined;
     }
-    function visit(node,bold = false) {
-      if (node.nodeType === Node.TEXT_NODE) { addText(node.textContent,bold); return; }
+    function visit(node,bold = false,italic = false) {
+      if (node.nodeType === Node.TEXT_NODE) { addText(node.textContent,bold,italic); return; }
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const item = attachments.get(node.dataset.attachment);
       if (item) {
@@ -182,14 +198,14 @@ function articleEditor(parent, original, agenda) {
         else { flush(); blocks.push(item.block); }
         return;
       }
-      if (node.tagName === "BR") { addText("\n",bold); return; }
+      if (node.tagName === "BR") { addText("\n",bold,italic); return; }
       if (agenda && node.tagName === "UL") {
         flush();
         const outer = list;
         list = {kind:"list", items:[], lines:[]};
         const block = list;
         blocks.push(block);
-        node.childNodes.forEach(n => visit(n,bold));
+        node.childNodes.forEach(n => visit(n,bold,italic));
         flush();
         if (!block.lines.some(Boolean)) delete block.lines;
         list = outer;
@@ -199,7 +215,8 @@ function articleEditor(parent, original, agenda) {
       if (boundary) { flush(); kind = node.tagName === "H2" ? "heading" : "text"; }
       const weight = node.style.fontWeight;
       const isBold = weight ? weight === "bold" || Number(weight) >= 600 : bold || ["STRONG","B"].includes(node.tagName);
-      node.childNodes.forEach(n => visit(n,Boolean(agenda && isBold)));
+      const isItalic = node.style.fontStyle ? node.style.fontStyle === "italic" : italic || ["EM","I"].includes(node.tagName);
+      node.childNodes.forEach(n => visit(n,Boolean(agenda && isBold),Boolean(agenda && isItalic)));
       if (boundary) { flush(); kind = previous; }
     }
     paper.childNodes.forEach(n => visit(n));

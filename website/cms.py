@@ -19,7 +19,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
 import staff_research
-from render import ROOT, SECTIONS, HOME_DEFAULTS, AMSTERDAM, agenda_phase, build, seed
+from render import ROOT, SECTIONS, HOME_DEFAULTS, AMSTERDAM, agenda_phase, agenda_times, build, seed
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
@@ -220,7 +220,7 @@ def items(section):
         require(c, section)
         return jsonify(
             c.execute(
-                "select draft,version,published is not null as online,draft is distinct from published as gewijzigd from web_page where section=%s order by draft->>'date' desc nulls last,draft->>'title'",
+                "select draft,version,published is not null as online,draft is distinct from published as gewijzigd from web_page where section=%s and not deleted order by draft->>'date' desc nulls last,draft->>'title'",
                 (section,),
             ).fetchall()
         )
@@ -238,9 +238,11 @@ def save(section):
         if not SAFE_SLUG.fullmatch(slug):
             bad("Het pagina-adres is ongeldig.")
         row = c.execute(
-            "select draft,version from web_page where section=%s and slug=%s for update",
+            "select draft,version,deleted from web_page where section=%s and slug=%s for update",
             (section, slug),
         ).fetchone()
+        if row and row["deleted"]:
+            abort(409)
         if (row["version"] if row else 0) != body.get("version"):
             abort(409)
         p = row["draft"] if row else dict(section=section, slug=slug, blocks=[])
@@ -386,7 +388,7 @@ def check_runs(text, runs):
     if not isinstance(runs, list) or len(runs) > 2000:
         bad("Controleer de tekstopmaak.")
     for run in runs:
-        if not isinstance(run, dict) or set(run) != {"text","bold"} or not isinstance(run["bold"], bool):
+        if not isinstance(run, dict) or not {"text", "bold"} <= run.keys() <= {"text", "bold", "italic"} or not all(isinstance(run.get(key, False), bool) for key in ("bold", "italic")):
             bad("Controleer de tekstopmaak.")
         clean(run["text"], 20000)
     if "".join(run["text"] for run in runs) != text:
@@ -473,18 +475,53 @@ def permissions():
         return jsonify(message="Toegang opgeslagen.")
 
 
+@app.get("/api/redactie/items/agenda/<slug>")
+def agenda_item(slug):
+    with db() as c:
+        require(c, "agenda")
+        page = c.execute("""
+            select draft,version,published is not null as online from web_page
+            where section='agenda' and slug=%s and not deleted
+        """, (slug,)).fetchone()
+        if not page:
+            abort(404)
+        return jsonify(page)
+
+
+@app.delete("/api/redactie/items/agenda/<slug>")
+def remove_event(slug):
+    with db() as c:
+        require(c, "agenda")
+        lock(c)
+        removed = c.execute("""
+            update web_page set published=null, deleted=true, version=version+1
+            where section='agenda' and slug=%s and version=%s and not deleted
+            returning slug
+        """, (slug, request.get_json().get("version"))).fetchone()
+        if not removed:
+            abort(409)
+        publish_files(c)
+        return jsonify(message="Agenda-item verwijderd.")
+
+
 @app.get("/api/redactie/agenda/inschrijflijsten")
 def registration_lists():
     with db() as c:
         require(c, "inschrijvingen")
         rows = c.execute("""
-            select p.slug, p.draft->>'title' as title, p.draft->>'date' as date,
+            select p.slug, p.draft->>'title' as title, p.draft->>'date' as date, p.draft->>'end' as end,
+                   p.version,p.deleted,p.published is null as unpublished,p.draft is distinct from p.published as changed,
                    coalesce((coalesce(p.published,p.draft)->>'capacity')::int,0) as capacity,
                    coalesce(sum((s.details->>'count')::int) filter(where s.status='ingeschreven'),0) as registered,
                    coalesce(sum((s.details->>'count')::int) filter(where s.status='wachtlijst'),0) as waiting
             from web_page p left join web_submission s on s.kind='inschrijving' and s.slug=p.slug
             where p.section='agenda' group by p.section,p.slug order by p.draft->>'date' desc
         """).fetchall()
+        now = datetime.now(AMSTERDAM)
+        for row in rows:
+            row["phase"] = agenda_phase(row, now) if row["date"] else "undated"
+            if row["date"]:
+                row["date"] = agenda_times(row)[0].isoformat()
         return jsonify(rows)
 
 
@@ -518,6 +555,46 @@ def submissions(section):
                 (section, request.args.get("activiteit"), request.args.get("activiteit")),
             ).fetchall()
         )
+
+
+@app.put("/api/redactie/aanvragen/inschrijvingen/<int:number>")
+def edit_registration(number):
+    body = request.get_json()
+    with db() as c:
+        require(c, "inschrijvingen")
+        lock(c)
+        row = c.execute("""
+            select s.slug,s.status,s.details,coalesce(p.published,p.draft) as page
+            from web_submission s join web_page p on p.section='agenda' and p.slug=s.slug
+            where s.id=%s and s.kind='inschrijving' and not p.deleted for update of s
+        """, (number,)).fetchone()
+        if not row:
+            abort(404)
+        if body.get("previous") != {"status": row["status"], "details": row["details"]}:
+            abort(409)
+        details = dict(row["details"])
+        for field, limit in (("name", 200), ("email", 254), ("message", 3000)):
+            details[field] = clean(body.get(field), limit)
+        if not details["name"] or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", details["email"]):
+            bad("Vul een naam en een geldig e-mailadres in.")
+        count = body.get("count")
+        if type(count) is not int or not 1 <= count <= 100000:
+            bad("Vul een geldig aantal personen in.")
+        status = body.get("status")
+        if status not in ("ingeschreven", "wachtlijst", "afgemeld"):
+            bad("Kies een geldige status.")
+        details["count"] = count
+        before = row["details"]["count"] if row["status"] == "ingeschreven" else 0
+        after = count if status == "ingeschreven" else 0
+        capacity = row["page"].get("capacity")
+        if capacity and after > before and occupied(c, row["slug"]) + after - before > capacity:
+            bad("Er zijn te weinig plaatsen. Kies een kleiner aantal of zet de inschrijving op de wachtlijst.")
+        c.execute("update web_submission set details=%s,status=%s where id=%s", (Jsonb(details), status, number))
+        if after < before or (row["status"] == "wachtlijst" and
+                              (status != "wachtlijst" or count < row["details"]["count"])):
+            skip = number if status == "wachtlijst" and row["status"] != status else None
+            promote_waitlist(c, row["slug"], skip)
+        return jsonify(message="Inschrijving bijgewerkt.")
 
 
 @app.post("/api/redactie/aanvragen/<section>/<int:number>")
@@ -718,7 +795,7 @@ def occupied(c, slug):
     ).fetchone()["n"]
 
 
-def promote_waitlist(c, slug):
+def promote_waitlist(c, slug, skip=None):
     page = c.execute(
         "select published from web_page where section='agenda' and slug=%s", (slug,)
     ).fetchone()
@@ -727,8 +804,8 @@ def promote_waitlist(c, slug):
     cap = page["published"].get("capacity")
     remaining = cap - occupied(c, slug) if cap else float("inf")
     for row in c.execute(
-        "select id,details from web_submission where slug=%s and status='wachtlijst' order by id",
-        (slug,),
+        "select id,details from web_submission where slug=%s and status='wachtlijst' and id is distinct from %s::bigint order by id",
+        (slug, skip),
     ):
         if row["details"]["count"] > remaining:
             break

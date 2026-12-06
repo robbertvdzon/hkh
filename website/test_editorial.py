@@ -95,6 +95,48 @@ class EditorialWorkflow(unittest.TestCase):
             states = [row["status"] for row in rows if row["slug"] == self.slug]
             self.assertEqual(states, ["ingeschreven", "afgemeld"])
 
+    def test_registration_correction_capacity_and_removal(self):
+        item_url = "/api/redactie/items/agenda"
+        event_url = item_url + "/" + self.slug
+        roster = "/api/redactie/aanvragen/inschrijvingen"
+        page = dict(slug=self.slug, title="Proefwandeling", date="2031-02-01T10:00", capacity=4,
+                    blocks=[], version=0, publish=True)
+        def participants():
+            rows = self.client.get(roster + "?activiteit=" + self.slug).get_json()
+            return {r["details"]["name"]: r for r in rows}
+
+        def correction(row, **changes):
+            return self.client.put(roster + "/" + str(row["id"]), json={
+                **row["details"], "status": row["status"], **changes,
+                "previous": {"details": row["details"], "status": row["status"]},
+            })
+
+        with patch.object(cms, "rights", return_value=["agenda","inschrijvingen"]):
+            self.assertEqual(self.client.post(item_url, json=page).status_code, 200)
+            for name,count in [("Familie",3),("Gast",2)]:
+                self.client.post("/api/redactie/formulieren", json=dict(kind="inschrijving", slug=self.slug,
+                    name=name,email="test@example.invalid",count=count))
+            family, guest = (participants()[key] for key in ("Familie", "Gast"))
+            self.assertEqual(guest["status"], "wachtlijst")
+            self.assertEqual(correction(guest, status="ingeschreven").status_code, 400)
+            self.assertEqual(correction(family, count=2, name="Gezin",email="nieuw@example.invalid",message="Samen").status_code, 200)
+            self.assertEqual(correction(family, count=1).status_code, 409)
+            current = participants()
+            self.assertEqual(current["Gast"]["status"], "ingeschreven")
+            self.assertEqual(current["Gezin"]["details"]["message"], "Samen")
+            self.assertEqual(current["Gezin"]["details"]["email"], "nieuw@example.invalid")
+            self.assertEqual(correction(current["Gast"],status="wachtlijst").status_code, 200)
+            event = next(e for e in self.client.get("/api/redactie/agenda/inschrijflijsten").get_json() if e["slug"] == self.slug)
+            self.assertEqual((event["phase"],event["registered"],event["waiting"]), ("upcoming",2,2))
+            with patch.object(cms,"rights",return_value=["inschrijvingen"]):
+                self.assertEqual(self.client.delete(event_url,json={"version":1}).status_code,403)
+            self.assertEqual(self.client.delete(event_url,json={"version":0}).status_code,409)
+            self.assertEqual(self.client.delete(event_url,json={"version":1}).status_code,200)
+            self.assertEqual(self.client.get(event_url).status_code,404)
+            self.assertEqual(self.client.get("/api/redactie/agenda/"+self.slug+"/plaatsen").status_code,404)
+            self.assertEqual(len(participants()),2)
+            self.assertFalse((cms.DATA/"current"/"agenda"/self.slug/"index.html").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

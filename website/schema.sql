@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS web_page (
  published jsonb, version integer NOT NULL DEFAULT 1,
  PRIMARY KEY(section,slug)
 );
+ALTER TABLE web_page ADD COLUMN IF NOT EXISTS deleted boolean NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS web_permission (
  email text PRIMARY KEY, sections text[] NOT NULL
 );
