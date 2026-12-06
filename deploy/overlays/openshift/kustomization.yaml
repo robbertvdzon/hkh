@@ -19,10 +19,10 @@ images:
   newTag: sha-65eeb1a
 - name: hkh-html-cms
   newName: ghcr.io/robbertvdzon/hkh-backend
-  newTag: redactie-sha-d94cd1f
+  newTag: redactie-sha-410b78b
 - name: hkh-html-web
   newName: ghcr.io/robbertvdzon/hkh-frontend
-  newTag: website-sha-d94cd1f
+  newTag: website-sha-410b78b
 patches:
 - patch: '- {op: replace, path: /spec/to/name, value: website}'
   target:
