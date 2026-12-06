@@ -19,14 +19,20 @@
 {% endfor %}
 </div></section>
 <section id="manual" hidden><a class="crumb" href="{{ archive_base }}">← Vraag het archief</a><h1>Handmatig zoeken</h1>
-<form id="archive" class="sheet"><label>Zoekwoord<input name="q" maxlength="1000" placeholder="Een straat, naam of onderwerp"></label>
-<details><summary>Uitgebreid zoeken</summary>
-<label>Collectie<select name="collection"><option value="">Alle collecties</option>{% for key,name in [('archief','Krantenknipsels en documenten'),('beeldbank','Beeldbank'),('library','Bibliotheek'),('bidprent','Bidprentjes'),('artikelen','Heemskring-artikelen'),('objecten','Objecten'),('transcripties','Transcripties')] %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
-<div id="facet-controls" hidden><label>Filter op<select id="facet-key"></select></label><label>Zoek een filterwaarde<input id="facet-query" placeholder="Typ om te zoeken" autocomplete="off"></label><label>Filterwaarde<select id="facet-value"></select></label><button type="button" class="secondary" id="add-filter">Filter toepassen</button></div><div id="filters"></div>
-<div class="toolbar"><label>Vanaf jaar<input name="from" type="number" min="1" max="2100"></label><label>Tot en met jaar<input name="to" type="number" min="1" max="2100"></label></div>
+<form id="archive" class="sheet">
+<div class="manual-query"><label>Zoekwoord<input name="q" type="search" maxlength="1000" placeholder="Een straat, naam of onderwerp"></label><button type="submit">Zoeken</button></div>
+<fieldset class="collection-picker"><legend>Zoeken in</legend>
+{% for key,name in [('', 'Alle collecties'),('archief','Krantenknipsels en documenten'),('beeldbank','Beeldbank'),('library','Bibliotheek'),('bidprent','Bidprentjes'),('artikelen','Heemskring-artikelen'),('objecten','Objecten'),('transcripties','Transcripties')] %}
+<label><input type="radio" name="collection" value="{{ key }}"{% if not key %} checked{% endif %}><span>{{ name }}</span><small hidden></small></label>
+{% endfor %}</fieldset>
+<details id="manual-options"><summary>Gericht zoeken en filters</summary>
+<div class="manual-fields">
+<label>Titel bevat<input name="title" maxlength="1000"></label><label>Beschrijving bevat<input name="description" maxlength="1000"></label>
+<label>Vanaf jaar<input name="from" type="number" min="1" max="2100"></label><label>Tot en met jaar<input name="to" type="number" min="1" max="2100"></label>
 <label>Zoekwijze<select name="mode"><option value="web">Gewoon zoeken</option><option value="and">Alle woorden</option><option value="or">Een van de woorden</option><option value="phrase">Exact deze tekst</option></select></label>
-<label>Sorteren op<select name="sort"><option value="relevance">Relevantie</option><option value="title">Titel</option><option value="newest">Nieuwste eerst</option><option value="oldest">Oudste eerst</option><option value="number">Inventarisnummer</option></select></label>
-</details><button>Zoek in de collectie</button></form></section>
+<label>Sorteren op<select name="sort"><option value="relevance">Relevantie</option><option value="title">Titel</option><option value="newest">Nieuwste eerst</option><option value="oldest">Oudste eerst</option><option value="number">Inventarisnummer</option></select></label></div>
+<div id="facet-controls" hidden><label>Filter op<select id="facet-key"></select></label><div class="manual-fields"><label>Zoek een filterwaarde<input id="facet-query" placeholder="Typ om te zoeken" autocomplete="off"></label><label>Filterwaarde<select id="facet-value"></select></label></div><button type="button" class="secondary" id="add-filter">Filter toepassen</button></div><div id="filters"></div>
+<button type="submit" class="secondary">Zoek met deze filters</button></details></form></section>
 <section id="history" hidden>
 <a class="crumb" href="{{ archive_base }}">← Naar het archief</a>
 <h1>Mijn archiefvragen</h1><p id="account-intro">Log in met Google om uw archiefvragen ook op een ander apparaat terug te vinden.</p>

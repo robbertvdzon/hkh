@@ -741,3 +741,30 @@ body:has(.article-prompt[open]) { overflow: hidden; }
 .inline-photo[data-photo-size="small"] { --photo-width: 33%; }
 .inline-photo[data-photo-size="medium"] { --photo-width: 66%; }
 .inline-photo[data-photo-size="large"] { --photo-width: 100%; }
+
+.archive-page:has(#manual:not([hidden])) { max-width: 980px; }
+#manual h1 { font-size: clamp(2.1rem, 3.2vw, 3rem); }
+#archive { margin-block: 1rem; }
+.manual-query { display: flex; align-items: flex-end; gap: .6rem; }
+#archive .manual-query label { flex: 1; min-width: 0; margin: 0; }
+#archive .manual-query input { margin-bottom: 0; height: 2.8rem; }
+.manual-query button { min-height: 2.8rem; }
+.collection-picker { min-width: 0; padding: 0; margin: 1rem 0 0; border: 0; }
+.collection-picker legend { padding: 0; margin-bottom: .35rem; font-weight: 650; }
+#archive .collection-picker label { display: inline-flex; align-items: center; gap: .4rem; position: relative; margin: 0 .18rem .4rem 0; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 2rem; background: #fffefa; color: var(--green); font-size: .94rem; font-weight: 500; cursor: pointer; }
+#archive .collection-picker input { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; clip-path: inset(50%); }
+#archive .collection-picker label:has(:checked) { color: white; border-color: var(--green); background: var(--green); }
+.collection-picker label:focus-within { outline: 3px solid #97722c; outline-offset: 2px; }
+.collection-picker small { font: inherit; font-variant-numeric: tabular-nums; }
+.collection-picker small:not([hidden]) { border-left: 1px solid currentColor; padding-left: .4rem; }
+#archive details { margin: .55rem 0 0; border-top: 1px solid var(--line); padding-top: .65rem; }
+.manual-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; margin-top: .65rem; }
+.manual-records.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1rem; align-items: start; }
+#results .manual-records details { margin: 0; }
+#results .manual-records.gallery details { padding: .8rem; background: #fffefa; border: 1px solid var(--line); border-radius: .6rem; }
+#results .gallery .record-summary img { display: block; width: 100%; height: 9rem; object-fit: contain; background: var(--sage); margin: 0 0 .6rem; }
+.gallery .record-caption { max-width: 100%; }
+@media (max-width: 560px) {
+  .manual-fields { grid-template-columns: 1fr; }
+  .manual-query button { padding-inline: .85rem; }
+}

@@ -27,27 +27,68 @@ function mediaUrl(value) {
   }
   return apiUrl(value);
 }
-async function search(query, page = 0) {
-  const sequence = ++following;
-  results.textContent = "De collectie wordt doorzocht…";
+const collectionPicker = archive.querySelector(".collection-picker");
+const collectionChoices = [...collectionPicker.querySelectorAll("input")];
+let lastManualSearch;
+
+function showCollectionCounts(counts) {
+  const values = new Map((counts || []).map(entry => [entry.collection, entry.count]));
+  const total = [...values.values()].reduce((sum, n) => sum + n, 0);
+  for (const choice of collectionChoices) {
+    const badge = choice.parentElement.querySelector("small");
+    badge.hidden = !counts;
+    badge.textContent = counts ? (choice.value ? values.get(choice.value) || 0 : total).toLocaleString("nl-NL") : "";
+  }
+}
+
+function manualParams() {
   const params = new URLSearchParams(new FormData(archive));
+  for (const key of ["title", "description"]) {
+    const value = params.get(key).trim();
+    if (value) params.append("fq", key + ":" + value);
+    params.delete(key);
+  }
+  params.set("q", params.get("q").trim());
   for (const [key, value] of [...params]) if (!value) params.delete(key);
   for (const entry of activeFilters) params.append("filter", entry);
-  params.set("q", query);
+  return params;
+}
+
+function hasManualCriteria(params) {
+  return ["q", "from", "to", "fq", "filter"].some(key => params.has(key));
+}
+
+async function search(criteria, page = 0, focusResults = false) {
+  const sequence = ++following;
+  const params = new URLSearchParams(criteria);
   params.set("page", String(page));
-  const data = await request("/api/collections/search?" + params);
+  lastManualSearch = {criteria, page};
+  results.textContent = "De collectie wordt doorzocht…";
+  let data;
+  try {
+    data = await request("/api/collections/search?" + params);
+  } catch (error) {
+    if (sequence === following) {
+      results.textContent = error.message;
+      showCollectionCounts(null);
+    }
+    return;
+  }
   if (sequence !== following) return;
-  results.replaceChildren(
-    element(
-      "h2",
-      data.total === 1 ? "1 resultaat" : data.total + " resultaten",
-    ),
-  );
+  showCollectionCounts(data.collectionCounts);
+  const scope = criteria.get("collection");
+  const collectionLabel = collectionChoices.find(choice => choice.value === scope)?.nextElementSibling.textContent;
+  const heading = element("h2", data.total.toLocaleString("nl-NL") + (data.total === 1 ? " resultaat" : " resultaten") +
+    (collectionLabel ? " in " + collectionLabel : ""));
+  results.replaceChildren(heading);
   if (!data.total)
     results.append(
       element("p", "Probeer een ander zoekwoord of gebruik minder filters."),
     );
-  results.focus();
+  if (focusResults) results.focus();
+  const records = element("div");
+  records.className = ["beeldbank", "objecten"].includes(scope) ? "manual-records gallery" : "manual-records";
+  results.append(records);
   for (const item of data.items) {
     const row = document.createElement("details");
     const summary = element("summary");
@@ -93,14 +134,14 @@ async function search(query, page = 0) {
           row.append(link);
         }
         const full = element("a", "Bekijk het archiefstuk");
-        full.href = archiveBase + "#/objecten/" + encodeURIComponent(item.collection) + "/" + encodeURIComponent(item.ident);
+        full.href = location.pathname + location.search + "#/objecten/" + encodeURIComponent(item.collection) + "/" + encodeURIComponent(item.ident);
         row.append(full);
         row.dataset.loaded = "1";
       } catch (e) {
         row.append(element("p", e.message));
       }
     });
-    results.append(row);
+    records.append(row);
   }
   for (const [label, next] of [
     ["Vorige", page - 1],
@@ -108,10 +149,7 @@ async function search(query, page = 0) {
   ]) {
     if (next < 0 || next * data.pageSize >= data.total) continue;
     const button = element("button", label);
-    button.onclick = () =>
-      search(query, next).catch((e) => {
-        results.textContent = e.message;
-      });
+    button.onclick = () => search(criteria, next, true);
     results.append(button);
   }
 }
@@ -499,16 +537,23 @@ archive.onsubmit = async (event) => {
     archive.elements.to.value &&
     +archive.elements.from.value > +archive.elements.to.value
   ) {
+    ++following;
+    showCollectionCounts(null);
     results.textContent =
       "Het eindjaar moet gelijk zijn aan of na het beginjaar liggen.";
     results.focus();
     return;
   }
-  try {
-    await search(archive.elements.q.value.trim());
-  } catch (error) {
-    results.textContent = error.message;
+  const criteria = manualParams();
+  if (!hasManualCriteria(criteria)) {
+    ++following;
+    lastManualSearch = null;
+    showCollectionCounts(null);
+    results.textContent = "Vul een zoekwoord in of kies een zoekfilter.";
+    archive.elements.q.focus();
+    return;
   }
+  await search(criteria);
 };
 async function openObject() {
   if (!location.hash.startsWith("#/objecten/")) return;
@@ -686,17 +731,16 @@ function paintFilters() {
     remove.onclick = () => {
       activeFilters.delete(entry);
       paintFilters();
+      archive.requestSubmit();
     };
     list.append(remove);
   }
 }
 async function loadValues() {
   const version = ++facetRequest;
-  const params = new URLSearchParams({
-    collection: collectionSelect.value,
-    facet: fieldSelect.value,
-    facetQuery: fragment.value,
-  });
+  const params = manualParams();
+  params.set("facet", fieldSelect.value);
+  params.set("facetQuery", fragment.value);
   const add = document.querySelector("#add-filter");
   function prompt(text) {
     const option = element("option", text);
@@ -724,7 +768,7 @@ async function loadValues() {
     if (version === facetRequest) prompt("Waarden niet beschikbaar");
   }
 }
-collectionSelect.onchange = () => {
+collectionPicker.onchange = () => {
   activeFilters.clear();
   paintFilters();
   fieldSelect.replaceChildren();
@@ -732,7 +776,19 @@ collectionSelect.onchange = () => {
   const keys = facetFields[collectionSelect.value] || [];
   facetBox.hidden = !keys.length;
   for (const key of keys) fieldSelect.append(element("option", key));
-  loadValues();
+  ++facetRequest;
+  if (document.querySelector("#manual-options").open) loadValues();
+  const criteria = manualParams();
+  if (hasManualCriteria(criteria)) archive.requestSubmit();
+  else {
+    ++following;
+    lastManualSearch = null;
+    results.replaceChildren();
+    showCollectionCounts(null);
+  }
+};
+document.querySelector("#manual-options").ontoggle = event => {
+  if (event.target.open && !facetBox.hidden) loadValues();
 };
 fieldSelect.onchange = () => {
   fragment.value = "";
@@ -748,6 +804,7 @@ document.querySelector("#add-filter").onclick = () => {
   if (valueSelect.value) {
     activeFilters.add(fieldSelect.value + ":" + valueSelect.value);
     paintFilters();
+    archive.requestSubmit();
   }
 };
 
@@ -777,7 +834,9 @@ async function routeArchive() {
       listSessions();
     } else {
       resetAnswerChoice();
-      showView(params.get("zoeken") === "handmatig" ? "manual" : "research");
+      const manual = params.get("zoeken") === "handmatig";
+      showView(manual ? "manual" : "research");
+      if (manual && lastManualSearch) search(lastManualSearch.criteria, lastManualSearch.page);
       questionForm.querySelector("button[type=submit]").disabled = false;
     }
   }
