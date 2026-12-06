@@ -125,14 +125,23 @@ def rights(conn, user=None):
     user = user if user is not None else identity()
     if "ADMIN" in user.get("roles", []):
         return SECTIONS_EDIT + ["onderzoek", "toegang", "techniek"]
-    row = conn.execute(
-        "select sections from web_permission where email=%s",
-        (user["email"].strip().lower(),),
-    ).fetchone()
-    return row["sections"] if row else []
+    if user.get("editorialRole"):
+        selected = user["editorialRole"]
+        sections = [selected] if selected in SECTIONS_EDIT + ["onderzoek"] else []
+    else:
+        row = conn.execute(
+            "select sections from web_permission where email=%s",
+            (user["email"].strip().lower(),),
+        ).fetchone()
+        sections = list(row["sections"]) if row else []
+    if "agenda" in sections and "inschrijvingen" not in sections:
+        sections.append("inschrijvingen")
+    return sections
 
 
 def is_staff(conn, user):
+    if user.get("editorialRole"):
+        return user["editorialRole"] == "onderzoek"
     return conn.execute(
         "select exists(select 1 from web_permission where email=%s and 'onderzoek'=any(sections)) as member",
         (user["email"].strip().lower(),),
@@ -198,7 +207,11 @@ def archive_counts():
 def account():
     with db() as c:
         user = identity()
-        return jsonify(sections=rights(c, user), isStaff=is_staff(c, user))
+        sections = rights(c, user)
+        role = user.get("editorialRole")
+        is_admin = "ADMIN" in user.get("roles", [])
+        return jsonify(sections=sections, isStaff=is_staff(c, user),
+                       canSwitchRole=bool(role or is_admin), activeRole="admin" if is_admin else role)
 
 
 @app.get("/api/redactie/items/<section>")
@@ -311,13 +324,32 @@ def save(section):
                         and clean(b.get("text"), 200)
                     ):
                         continue
+                    if section == "agenda" and isinstance(b, dict):
+                        if b.get("kind") == "image" and set(b) <= {"kind","src","alt","caption"}:
+                            if not valid_upload(b.get("src")):
+                                bad("Kies een geüploade foto.")
+                            clean(b.get("alt", ""), 400)
+                            clean(b.get("caption", ""), 400)
+                            continue
+                        if b.get("kind") == "list" and set(b) <= {"kind","items","lines"}:
+                            lines = b.get("items")
+                            if not isinstance(lines, list) or not 1 <= len(lines) <= 400:
+                                bad("Controleer de opsomming.")
+                            styles = b.get("lines", [None] * len(lines))
+                            if not isinstance(styles, list) or len(styles) != len(lines):
+                                bad("Controleer de opmaak van de opsomming.")
+                            for line, runs in zip(lines, styles):
+                                clean(line, 20000)
+                                check_runs(line, runs)
+                            continue
                     if (
                         not isinstance(b, dict)
                         or b.get("kind") not in ("heading", "text")
-                        or not {"kind", "text"} <= b.keys() <= {"kind", "text", "links"}
+                        or not {"kind", "text"} <= b.keys() <= ({"kind", "text", "links", "runs"} if section == "agenda" else {"kind", "text", "links"})
                     ):
                         bad("Ongeldige alinea.")
                     clean(b["text"], 20000)
+                    check_runs(b["text"], b.get("runs"))
                     if "links" in b:
                         # Only existing imported links may move with edited article text.
                         old_links = [link for old in previous for link in old.get("links", [])]
@@ -342,8 +374,37 @@ def save(section):
                 "update web_page set published=draft where section=%s and slug=%s",
                 (section, slug),
             )
+            if section == "agenda":
+                promote_waitlist(c, slug)
             publish_files(c)
         return jsonify(version=version)
+
+
+def check_runs(text, runs):
+    if runs is None:
+        return
+    if not isinstance(runs, list) or len(runs) > 2000:
+        bad("Controleer de tekstopmaak.")
+    for run in runs:
+        if not isinstance(run, dict) or set(run) != {"text","bold"} or not isinstance(run["bold"], bool):
+            bad("Controleer de tekstopmaak.")
+        clean(run["text"], 20000)
+    if "".join(run["text"] for run in runs) != text:
+        bad("Tekst en opmaak komen niet overeen.")
+
+
+@app.get("/api/redactie/agenda/<slug>/foto/<filename>")
+def draft_photo(slug, filename):
+    url = "/uploads/" + filename
+    with db() as c:
+        require(c, "agenda")
+        page = c.execute("select draft from web_page where section='agenda' and slug=%s", (slug,)).fetchone()
+        if not page or not valid_upload(url):
+            abort(404)
+        draft = page["draft"]
+        if draft.get("image") != url and not any(b.get("src") == url for b in draft.get("blocks", [])):
+            abort(404)
+        return send_file(DATA / "uploads" / filename, mimetype="image/webp")
 
 
 def valid_upload(url, extension="webp"):
@@ -412,6 +473,37 @@ def permissions():
         return jsonify(message="Toegang opgeslagen.")
 
 
+@app.get("/api/redactie/agenda/inschrijflijsten")
+def registration_lists():
+    with db() as c:
+        require(c, "inschrijvingen")
+        rows = c.execute("""
+            select p.slug, p.draft->>'title' as title, p.draft->>'date' as date,
+                   coalesce((coalesce(p.published,p.draft)->>'capacity')::int,0) as capacity,
+                   coalesce(sum((s.details->>'count')::int) filter(where s.status='ingeschreven'),0) as registered,
+                   coalesce(sum((s.details->>'count')::int) filter(where s.status='wachtlijst'),0) as waiting
+            from web_page p left join web_submission s on s.kind='inschrijving' and s.slug=p.slug
+            where p.section='agenda' group by p.section,p.slug order by p.draft->>'date' desc
+        """).fetchall()
+        return jsonify(rows)
+
+
+@app.get("/api/redactie/agenda/<slug>/plaatsen")
+def available_places(slug):
+    with db() as c:
+        row = c.execute("""
+            select published, (select coalesce(sum((details->>'count')::int),0)
+                from web_submission where kind='inschrijving' and slug=%s and status='ingeschreven') as registered
+            from web_page where section='agenda' and slug=%s and published is not null
+        """, (slug, slug)).fetchone()
+        if not row:
+            abort(404)
+        page = row["published"]
+        capacity = page.get("capacity")
+        return jsonify(registered=row["registered"], remaining=max(0, capacity-row["registered"]) if capacity else None,
+                       open=page.get("registration", True) and agenda_phase(page, datetime.now(AMSTERDAM)) != "past")
+
+
 @app.get("/api/redactie/aanvragen/<section>")
 def submissions(section):
     with db() as c:
@@ -422,8 +514,8 @@ def submissions(section):
                           coalesce(p.published->>'title',p.draft->>'title') as title
                    from web_submission s left join web_page p on p.slug=s.slug
                        and p.section=case s.kind when 'inschrijving' then 'agenda' else s.kind end
-                   where s.section=%s order by s.id desc""",
-                (section,),
+                   where s.section=%s and (%s::text is null or s.slug=%s) order by s.id desc""",
+                (section, request.args.get("activiteit"), request.args.get("activiteit")),
             ).fetchall()
         )
 
@@ -480,11 +572,12 @@ def public_cors(response):
     allowed = os.environ.get("HKH_PUBLIC_WEB_ORIGINS", "").split(",")
     public_form = request.path == "/api/redactie/formulieren"
     research_api = request.path == staff_research.ROOT or request.path.startswith(staff_research.ROOT + "/")
-    if (public_form or research_api) and origin and origin in allowed:
+    places_api = request.endpoint == "available_places"
+    if (public_form or places_api or research_api) and origin and origin in allowed:
         response.headers.update(
             {
                 "Access-Control-Allow-Origin": origin,
-                "Access-Control-Allow-Methods": "GET, POST, OPTIONS" if research_api else "POST, OPTIONS",
+                "Access-Control-Allow-Methods": "GET, POST, OPTIONS" if research_api else ("GET, OPTIONS" if places_api else "POST, OPTIONS"),
                 "Access-Control-Allow-Headers": "Content-Type, Authorization" if research_api else "Content-Type",
             }
         )

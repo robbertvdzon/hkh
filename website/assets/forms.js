@@ -25,6 +25,7 @@ form.addEventListener("submit", async (event) => {
     if (!response.ok)
       throw new Error(result.error || "Versturen is niet gelukt.");
     status.textContent = result.message;
+    if (data.kind === "inschrijving") window.dispatchEvent(new Event("hkh-inschrijving"));
     if (result.cancel) {
       const link = document.createElement("a");
       link.href = "/afmelden/#" + result.cancel;

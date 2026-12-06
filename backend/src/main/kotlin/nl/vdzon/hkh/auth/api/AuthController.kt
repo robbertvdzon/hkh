@@ -17,7 +17,8 @@ import org.springframework.web.bind.annotation.RestController
 
 data class GoogleLoginRequest(@field:NotBlank val idToken: String)
 
-data class UserResponse(val email: String, val displayName: String?, val roles: List<String>)
+data class UserResponse(val email: String, val displayName: String?, val roles: List<String>, val editorialRole: String? = null)
+data class EditorialRoleRequest(@field:NotBlank val role: String)
 
 data class LoginResponse(val token: String, val user: UserResponse)
 
@@ -42,6 +43,12 @@ class AuthController(
     fun me(@RequestHeader("Authorization", required = false) authorization: String?): UserResponse =
         sessions.requireUser(authorization).toResponse()
 
+    @PostMapping("/beheerrol")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun selectEditorialRole(@RequestHeader("Authorization", required = false) authorization: String?,
+                           @Valid @RequestBody request: EditorialRoleRequest) =
+        sessions.selectEditorialRole(authorization, request.role)
+
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun logout(@RequestHeader("Authorization", required = false) authorization: String?) =
@@ -59,4 +66,4 @@ class AuthController(
 }
 
 private fun AuthenticatedUser.toResponse() =
-    UserResponse(email, displayName, if (isAdmin) listOf("ADMIN") else emptyList())
+    UserResponse(email, displayName, if (isAdmin) listOf("ADMIN") else emptyList(), editorialRole)

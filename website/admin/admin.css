@@ -140,3 +140,25 @@ button[hidden] {
 .tech img { max-width: 100%; height: auto; }
 .editor input.inline { width: auto; margin: 0 .6rem 0 0; vertical-align: middle; }
 .row strong + span.hint { display: block; }
+.account-tools, .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.account-tools select { width: auto; margin: 0 .4rem; }
+.register-list table { width: 100%; border-collapse: collapse; background: white; }
+.register-list :is(th,td) { text-align: left; vertical-align: top; padding: .65rem; border-bottom: 1px solid var(--line); }
+.register-list th { background: var(--sage); }
+.register-list td { overflow-wrap: anywhere; }
+@media (max-width: 720px) { .row:has(.row-actions), .mast:has(.account-tools) { flex-wrap: wrap; } }
+.article-toolbar { flex-wrap: wrap; }
+.article-paper img, .article-preview img { display: block; max-width: 100%; max-height: 22rem; object-fit: contain; }
+.article-paper [data-attachment]:has(img) { border: 0; padding: .5rem 0; }
+.article-preview { width: min(52rem,92vw); max-height: 85dvh; overflow: auto; padding: 1.5rem; border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); }
+.article-preview::backdrop { background: rgb(18 38 29 / 62%); }
+.article-preview > button { position: sticky; top: 0; margin-left: auto; display: block; }
+
+@media (max-width: 700px) {
+  .register-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .register-list :is(table,tbody) { display: block; }
+  .register-list tr { display: block; padding: .8rem 1rem; border-block-start: 2px solid var(--line); }
+  .register-list td { display: grid; grid-template-columns: 6rem 1fr; gap: .6rem; padding: .35rem 0; border: 0; }
+  .register-list td::before { content: attr(data-label); font-weight: 600; }
+  .register-list td button { justify-self: start; }
+}

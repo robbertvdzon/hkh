@@ -14,6 +14,7 @@ class InMemoryUserAccountStore : UserAccountStore {
         var lastUsedAt: Instant,
         var expiresAt: Instant,
         var revokedAt: Instant?,
+        var editorialRole: String? = null,
     )
 
     override fun findOrCreateUser(email: String, displayName: String?): UserAccount {
@@ -36,7 +37,7 @@ class InMemoryUserAccountStore : UserAccountStore {
     }
 
     override fun findSession(tokenHash: String): StoredSession? = sessions[tokenHash]?.let {
-        StoredSession(it.id, users.getValue(it.userId), it.lastUsedAt, it.expiresAt, it.revokedAt)
+        StoredSession(it.id, users.getValue(it.userId), it.lastUsedAt, it.expiresAt, it.revokedAt, it.editorialRole)
     }
 
     override fun touchSession(id: String, expiresAt: Instant) {
@@ -44,6 +45,10 @@ class InMemoryUserAccountStore : UserAccountStore {
             lastUsedAt = Instant.now()
             this.expiresAt = expiresAt
         }
+    }
+
+    override fun setEditorialRole(tokenHash: String, role: String?) {
+        sessions.getValue(tokenHash).editorialRole = role
     }
 
     override fun revokeSession(tokenHash: String) {

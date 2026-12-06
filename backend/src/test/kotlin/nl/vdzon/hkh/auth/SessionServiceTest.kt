@@ -37,6 +37,24 @@ class SessionServiceTest {
     }
 
     @Test
+    fun `admin switches one session to an editor and back while ordinary logins cannot switch`() {
+        val admin = service(GoogleIdentity("admin@example.com", true))
+        val session = "Bearer " + admin.loginWithGoogle("token").token
+        val secondSession = "Bearer " + admin.loginWithGoogle("token").token
+        admin.selectEditorialRole(session, "agenda")
+        assertFalse(admin.requireUser(session).isAdmin)
+        assertEquals("agenda", admin.requireUser(session).editorialRole)
+        assertTrue(admin.requireUser(secondSession).isAdmin)
+        admin.selectEditorialRole(session, "admin")
+        assertTrue(admin.requireUser(session).isAdmin)
+        val visitor = service()
+        val ordinary = "Bearer " + visitor.loginWithGoogle("token").token
+        assertEquals(HttpStatus.FORBIDDEN, assertFailsWith<ResponseStatusException> {
+            visitor.selectEditorialRole(ordinary, "admin")
+        }.statusCode)
+    }
+
+    @Test
     fun `missing header is anonymous but a bad token is rejected`() {
         val service = service()
         assertNull(service.authenticate(null))

@@ -10,9 +10,41 @@ const names = {
   contact: "Contactberichten",
   "lid-worden": "Lidmaatschappen",
   onderzoek: "Medewerker · toegang tot verdiepend archiefonderzoek",
-  toegang: "Toegang geven",
+  toegang: "Rollen en toegang",
   techniek: "Technisch beheer",
 };
+const roleNames = {
+  agenda: "Agendabeheer", nieuws: "Nieuwsbeheer", ontdek: "Ontdek Heemskerk",
+  geheugen: "Geheugen van Heemskerk", educatie: "Educatiebeheer", vereniging: "Verenigingsbeheer",
+  homepage: "Homepagebeheer", inschrijvingen: "Alleen inschrijvingen", contact: "Contactberichten",
+  "lid-worden": "Ledenadministratie", onderzoek: "Archiefmedewerker",
+};
+function roleSwitcher(account) {
+  const wrapper = document.querySelector("#role-control");
+  wrapper.hidden = !account.canSwitchRole;
+  if (wrapper.hidden) return;
+  const select = wrapper.querySelector("select");
+  select.replaceChildren();
+  for (const [value, label] of Object.entries({admin:"Administrator", ...roleNames, geen:"Geen rol"}))
+    select.add(new Option(label, value));
+  select.value = account.activeRole;
+  select.onchange = async () => {
+    if (editorChanged && !confirm("Wilt u uw wijzigingen weggooien en de rol veranderen?")) {
+      select.value = account.activeRole;
+      return;
+    }
+    select.disabled = true;
+    try {
+      await api("/api/auth/beheerrol", {role:select.value});
+      editorChanged = false;
+      location.replace("/admin/");
+    } catch (error) {
+      select.value = account.activeRole;
+      select.disabled = false;
+      statusLine.textContent = error.message;
+    }
+  };
+}
 const screen = document.querySelector("#screen"),
   statusLine = document.querySelector("#status"),
   trail = document.querySelector("#trail");
@@ -40,7 +72,15 @@ function action(text, fn, cls) {
   };
   return b;
 }
+let localImages = [];
+function localImage(blob) {
+  const url = URL.createObjectURL(blob);
+  localImages.push(url);
+  return url;
+}
 function view(title, back) {
+  localImages.forEach(url => URL.revokeObjectURL(url));
+  localImages = [];
   document.querySelector("#title").textContent = title;
   screen.replaceChildren();
   trail.replaceChildren();
@@ -79,6 +119,7 @@ async function api(path, body, method) {
 async function dashboard() {
   const data = await api("/api/redactie/account");
   permissions = data.sections;
+  roleSwitcher(data);
   view("Wat wilt u doen?");
   document.querySelector("#logout").hidden = false;
   if (location.pathname.startsWith("/techniek/")) {
@@ -88,8 +129,8 @@ async function dashboard() {
     return;
   }
   if (!permissions.length) {
-    screen.textContent =
-      "Uw account heeft nog geen toegang. Vraag de beheerder om toegang.";
+    view("U bent ingelogd");
+    statusLine.textContent = "Er zijn nog geen beheerrollen aan uw account toegewezen.";
     return;
   }
   const quick = el("div", undefined, "toolbar");
@@ -176,8 +217,13 @@ async function openSection(s) {
     location.assign(config.technicalAdmin);
     return;
   }
-  if (["inschrijvingen", "contact", "lid-worden"].includes(s)) return inbox(s);
-  const rows = await api("/api/redactie/items/" + s);
+  if (s === "inschrijvingen") return registrationOverview();
+  if (["contact", "lid-worden"].includes(s)) return inbox(s);
+  const [rows, registers] = await Promise.all([
+    api("/api/redactie/items/" + s),
+    s === "agenda" ? api("/api/redactie/agenda/inschrijflijsten") : [],
+  ]);
+  const bySlug = new Map(registers.map(r => [r.slug, r]));
   if (s === "homepage") return photos(rows[0]);
   view(names[s], dashboard);
   const bar = el("div", undefined, "toolbar");
@@ -216,6 +262,13 @@ async function openSection(s) {
         text,
         action("Bewerken", () => edit(s, row), "secondary"),
       );
+      const register = bySlug.get(row.draft.slug);
+      if (register) {
+        const tools = el("div", undefined, "row-actions");
+        tools.append(action("Inschrijflijst (" + register.registered + ")", () =>
+          showRegister(register, () => openSection(s)), "secondary"), line.lastChild);
+        line.append(tools);
+      }
       list.append(line);
     }
     if (!list.childElementCount) list.append(el("p", filter.value ? "Geen titels gevonden. Probeer een ander zoekwoord." : "Hier staan nog geen items."));
@@ -272,7 +325,14 @@ function edit(s, row) {
   const [photoLabel, photo] = input(p.image ? "Hoofdfoto vervangen" : "Hoofdfoto kiezen", "", "file");
   photo.accept = "image/*";
   form.append(photoLabel);
-  const readArticle = articleEditor(form, p.blocks || []);
+  const readArticle = articleEditor(form, p.blocks || [], s === "agenda" ? {
+    slug:p.slug,
+    preview:() => ({
+      title:title.value,
+      meta:[eventDate({date:fields.date.value}), fields.location.value].filter(Boolean).join(" · "),
+      cover:photo.files[0] ? localImage(photo.files[0]) : p.image,
+    }),
+  } : null);
   const [pdfLabel, pdf] = input("PDF toevoegen (optioneel)", "", "file");
   pdf.accept = "application/pdf";
   form.append(pdfLabel);
@@ -298,7 +358,7 @@ function edit(s, row) {
     const data = {
       slug,
       title: title.value,
-      blocks: readArticle(),
+      blocks: await readArticle(),
       version: row.version,
       publish,
       withdraw,
@@ -440,6 +500,64 @@ async function photos(row) {
     }),
   );
 }
+function eventDate(event) {
+  return event.date ? new Date(event.date).toLocaleString("nl-NL", {dateStyle:"long", timeStyle:"short"}) : "";
+}
+async function registrationOverview() {
+  const events = await api("/api/redactie/agenda/inschrijflijsten");
+  view("Inschrijflijsten per activiteit", dashboard);
+  const [label, filter] = input("Zoek een activiteit");
+  const list = el("div");
+  screen.append(label, list);
+  function show() {
+    list.replaceChildren();
+    for (const event of events.filter(e => e.title.toLocaleLowerCase().includes(filter.value.toLocaleLowerCase()))) {
+      const row = el("div", undefined, "row");
+      const info = el("div");
+      info.append(el("strong", event.title), el("span", eventDate(event), "hint"));
+      row.append(info, action("Inschrijflijst (" + event.registered + ")", () => showRegister(event, registrationOverview), "secondary"));
+      list.append(row);
+    }
+    if (!list.childElementCount) list.append(el("p","Geen activiteiten gevonden."));
+  }
+  filter.oninput = show;
+  show();
+}
+async function showRegister(event, back) {
+  const rows = await api("/api/redactie/aanvragen/inschrijvingen?activiteit=" + encodeURIComponent(event.slug));
+  view(event.title, back);
+  const total = status => rows.filter(r => r.status === status).reduce((n,r) => n + r.details.count, 0);
+  const registered = total("ingeschreven");
+  const free = Math.max(0,event.capacity - registered);
+  screen.append(el("p", eventDate(event), "meta"), el("h2","Inschrijflijst"),
+    el("p", registered + (registered === 1 ? " persoon ingeschreven · " : " personen ingeschreven · ") +
+      (event.capacity ? free + (free === 1 ? " plaats vrij" : " plaatsen vrij") : "Geen maximumaantal plaatsen") +
+      " · " + total("wachtlijst") + " op de wachtlijst"));
+  function table(entries) {
+    const body = entries.map(r => {
+      const cancel = r.status === "afgemeld" ? "—" : action("Afmelden", async () => {
+        if (!confirm("Wilt u de inschrijving van " + r.details.name + " afmelden?")) return;
+        await api("/api/redactie/aanvragen/inschrijvingen/" + r.id, {status:"afgemeld"});
+        await showRegister(event, back);
+        statusLine.textContent = "De afmelding is verwerkt.";
+      }, "secondary");
+      return [r.details.name, r.details.email, r.details.count, r.status, r.details.message || "—", cancel];
+    });
+    const labels = ["Naam","E-mailadres","Personen","Status","Toelichting","Actie"];
+    const wrap = techTable(labels, body, "Er zijn nog geen actieve inschrijvingen.");
+    wrap.classList.add("register-list");
+    for (const tr of wrap.querySelectorAll("tbody tr"))
+      Array.from(tr.cells).forEach((td,i) => { td.dataset.label = labels[i]; });
+    return wrap;
+  }
+  screen.append(table(rows.filter(r => r.status === "ingeschreven").concat(rows.filter(r => r.status === "wachtlijst"))));
+  const cancelled = rows.filter(r => r.status === "afgemeld");
+  if (cancelled.length) {
+    const details = el("details");
+    details.append(el("summary", "Afgemelde inschrijvingen (" + cancelled.length + ")"), table(cancelled));
+    screen.append(details);
+  }
+}
 async function inbox(s) {
   const rows = await api("/api/redactie/aanvragen/" + s);
   view(names[s], dashboard);
@@ -498,7 +616,8 @@ async function inbox(s) {
 }
 async function access() {
   const people = await api("/api/redactie/toegang");
-  view("Toegang geven", dashboard);
+  view("Rollen en toegang", dashboard);
+  screen.append(el("p","Iedereen kan met Google inloggen. Kies welke onderdelen deze persoon mag beheren. Agendabeheer omvat ook de inschrijflijsten."));
   const [label, email] = input("Google-e-mailadres", "", "email");
   screen.append(label);
   const checks = {};
@@ -509,7 +628,7 @@ async function access() {
       box = el("input");
     box.type = "checkbox";
     checks[s] = box;
-    label.append(box, " " + names[s]);
+    label.append(box, " " + roleNames[s]);
     screen.append(label);
   }
   screen.append(
@@ -526,7 +645,7 @@ async function access() {
   for (const p of people.filter(person => person.sections.length))
     screen.append(
       action(
-        p.email + " · " + (p.sections.includes("onderzoek") ? "Medewerker" : "Redacteur"),
+        p.email + " · " + p.sections.map(s => roleNames[s] || s).join(", "),
         () => {
           email.value = p.email;
           for (const [s, b] of Object.entries(checks))

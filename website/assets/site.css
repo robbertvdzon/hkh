@@ -733,3 +733,4 @@ body:has(.article-prompt[open]) { overflow: hidden; }
 .association-photos .card img { aspect-ratio: 3 / 2; border-radius: 3px; }
 .agenda-group + .agenda-group, .agenda-archive, .association-links-title { margin-top: 2rem; }
 .agenda-archive { border-top: 1px solid var(--line); padding-block: 1rem; }
+[data-register][hidden], form[data-kind][hidden] { display: none; }

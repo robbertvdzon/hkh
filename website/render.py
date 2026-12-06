@@ -195,6 +195,9 @@ def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
             section=section,
             title=page["title"],
         )
+        if section == "agenda" and page.get("registration", True) and agenda_phase(page, now) != "past":
+            write(f"agenda/{page['slug']}/inschrijven", "registration", page=page,
+                  section=section, title="Inschrijven · " + page["title"])
     by["nieuws"].sort(key=lambda p: p.get("date", ""), reverse=True)
     calendar = {"upcoming": [], "ongoing": [], "past": []}
     for page in sorted(by["agenda"], key=lambda p: agenda_times(p)[0]):

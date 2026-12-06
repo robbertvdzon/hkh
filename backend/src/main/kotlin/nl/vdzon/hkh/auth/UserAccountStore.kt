@@ -21,6 +21,7 @@ data class StoredSession(
     val lastUsedAt: Instant,
     val expiresAt: Instant,
     val revokedAt: Instant?,
+    val editorialRole: String? = null,
 )
 
 interface UserAccountStore {
@@ -30,6 +31,7 @@ interface UserAccountStore {
     fun createSession(userId: String, tokenHash: String, expiresAt: Instant): String
     fun findSession(tokenHash: String): StoredSession?
     fun touchSession(id: String, expiresAt: Instant)
+    fun setEditorialRole(tokenHash: String, role: String?)
     fun revokeSession(tokenHash: String)
     fun revokeAllSessions(userId: String)
     fun deleteUser(userId: String)
@@ -73,7 +75,7 @@ class JdbcUserAccountStore(private val jdbc: JdbcTemplate) : UserAccountStore {
 
     override fun findSession(tokenHash: String): StoredSession? = jdbc.query(
         """
-        SELECT s.id AS session_id, s.last_used_at, s.expires_at, s.revoked_at, u.*
+        SELECT s.id AS session_id, s.last_used_at, s.expires_at, s.revoked_at, s.editorial_role, u.*
         FROM user_session s JOIN app_user u ON u.id = s.user_id
         WHERE s.token_hash = ?
         """.trimIndent(),
@@ -84,6 +86,7 @@ class JdbcUserAccountStore(private val jdbc: JdbcTemplate) : UserAccountStore {
                 lastUsedAt = rs.getTimestamp("last_used_at").toInstant(),
                 expiresAt = rs.getTimestamp("expires_at").toInstant(),
                 revokedAt = rs.getTimestamp("revoked_at")?.toInstant(),
+                editorialRole = rs.getString("editorial_role"),
             )
         },
         tokenHash,
@@ -94,6 +97,10 @@ class JdbcUserAccountStore(private val jdbc: JdbcTemplate) : UserAccountStore {
             "UPDATE user_session SET last_used_at = CURRENT_TIMESTAMP, expires_at = ? WHERE id = ?::uuid",
             java.sql.Timestamp.from(expiresAt), id,
         )
+    }
+
+    override fun setEditorialRole(tokenHash: String, role: String?) {
+        jdbc.update("UPDATE user_session SET editorial_role = ? WHERE token_hash = ? AND revoked_at IS NULL", role, tokenHash)
     }
 
     override fun revokeSession(tokenHash: String) {

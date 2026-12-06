@@ -16,6 +16,7 @@ data class AuthenticatedUser(
     val email: String,
     val displayName: String?,
     val isAdmin: Boolean,
+    val editorialRole: String? = null,
 )
 
 data class LoginResult(val token: String, val user: AuthenticatedUser)
@@ -69,11 +70,21 @@ class SessionService(
         if (!token.startsWith("ai_") && Duration.between(session.lastUsedAt, now) > TOUCH_INTERVAL) {
             store.touchSession(session.id, now.plus(sessionDuration()))
         }
-        return session.user.toAuthenticated()
+        val user = session.user.toAuthenticated()
+        return if (user.isAdmin && session.editorialRole != null)
+            user.copy(isAdmin = false, editorialRole = session.editorialRole)
+        else user
     }
 
     fun requireUser(authorization: String?): AuthenticatedUser =
         authenticate(authorization) ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Inloggen is vereist")
+
+    fun selectEditorialRole(authorization: String?, role: String) {
+        val user = requireUser(authorization)
+        if (!config.isAllowed(user.email)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        if (role !in EDITORIAL_ROLES) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Onbekende rol")
+        store.setEditorialRole(hash(bearer(authorization)!!), role.takeUnless { it == "admin" })
+    }
 
     fun logout(authorization: String?) {
         bearer(authorization)?.let { store.revokeSession(hash(it)) }
@@ -96,6 +107,8 @@ class SessionService(
     private fun unauthorized() = ResponseStatusException(HttpStatus.UNAUTHORIZED, "De sessie is verlopen. Log opnieuw in.")
 
     companion object {
+        private val EDITORIAL_ROLES = setOf("admin", "geen", "agenda", "nieuws", "ontdek", "geheugen", "educatie",
+            "vereniging", "homepage", "contact", "lid-worden", "inschrijvingen", "onderzoek")
         private val TOUCH_INTERVAL: Duration = Duration.ofHours(1)
 
         fun bearer(authorization: String?): String? = authorization

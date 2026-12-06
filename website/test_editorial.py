@@ -33,6 +33,20 @@ class EditorialWorkflow(unittest.TestCase):
         self.client = cms.app.test_client()
         self.slug = "demo-" + uuid4().hex
 
+    def test_agenda_role_and_admin_in_same_role_share_permissions(self):
+        email = self.slug + "@example.invalid"
+        with cms.db() as conn:
+            conn.execute("insert into web_permission values (%s, array['agenda'])", (email,))
+        for who in [{"email": email, "roles": []},
+                    {"email": "beheer@example.invalid", "roles": [], "editorialRole": "agenda"}]:
+            with patch.object(cms, "identity", return_value=who):
+                account = self.client.get("/api/redactie/account").get_json()
+                self.assertEqual(account["sections"], ["agenda", "inschrijvingen"])
+                self.assertEqual(account["canSwitchRole"], "editorialRole" in who)
+                self.assertFalse(account["isStaff"])
+                self.assertEqual(self.client.get("/api/redactie/agenda/inschrijflijsten").status_code, 200)
+                self.assertEqual(self.client.get("/api/redactie/toegang").status_code, 403)
+
     def test_publish_permission_waitlist_cancel_and_conflicting_edit(self):
         url = "/api/redactie/items/agenda"
         item = dict(
@@ -64,6 +78,10 @@ class EditorialWorkflow(unittest.TestCase):
         )
         first = self.client.post(endpoint, json=data).get_json()
         self.assertIn("opgeslagen", first["message"])
+        places = "/api/redactie/agenda/" + self.slug + "/plaatsen"
+        self.assertEqual(self.client.get(places).get_json(), {"remaining": 0, "registered": 1, "open": True})
+        self.assertNotIn('data-kind="inschrijving"', page.read_text())
+        self.assertIn('data-kind="inschrijving"', (page.parent / "inschrijven/index.html").read_text())
         second = self.client.post(endpoint, json=data).get_json()
         self.assertIn("wachtlijst", second["message"])
         self.assertEqual(
