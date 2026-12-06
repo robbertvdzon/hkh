@@ -325,12 +325,24 @@ function edit(s, row) {
   const [photoLabel, photo] = input(p.image ? "Hoofdfoto vervangen" : "Hoofdfoto kiezen", "", "file");
   photo.accept = "image/*";
   form.append(photoLabel);
+  const agendaImage = s === "agenda" ? agendaImageLoader(p.slug) : null;
+  let cover = p.image;
+  if (agendaImage) {
+    const preview = el("div", undefined, "cover-preview");
+    const showCover = () => preview.replaceChildren(...(cover ? [agendaImage(cover,"Hoofdfoto van de activiteit")] : []));
+    photo.onchange = () => {
+      cover = photo.files[0] ? localImage(photo.files[0]) : p.image;
+      showCover();
+    };
+    showCover();
+    form.append(preview);
+  }
   const readArticle = articleEditor(form, p.blocks || [], s === "agenda" ? {
-    slug:p.slug,
+    image:agendaImage,
     preview:() => ({
       title:title.value,
       meta:[eventDate({date:fields.date.value}), fields.location.value].filter(Boolean).join(" · "),
-      cover:photo.files[0] ? localImage(photo.files[0]) : p.image,
+      cover,
     }),
   } : null);
   const [pdfLabel, pdf] = input("PDF toevoegen (optioneel)", "", "file");
@@ -658,7 +670,7 @@ async function access() {
 }
 async function start() {
   await sharedSessionReady;
-  config = await (await fetch("/admin/config.json")).json();
+  config = await (await fetch(document.documentElement.dataset.config || "/admin/config.json")).json();
   const publicSite = new URL(location.origin);
   publicSite.hostname = publicSite.hostname.replace(/^hkh-admin(?=[.-])/, "hkh");
   config.publicOrigin ||= publicSite.origin;

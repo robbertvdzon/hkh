@@ -162,3 +162,5 @@ button[hidden] {
   .register-list td::before { content: attr(data-label); font-weight: 600; }
   .register-list td button { justify-self: start; }
 }
+
+.cover-preview img { display: block; max-width: 100%; max-height: 11rem; margin-block: .6rem; }

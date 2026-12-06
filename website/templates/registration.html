@@ -4,4 +4,10 @@
 <p class="meta">Inschrijven voor een activiteit</p><h1>{{ page.title }}</h1>
 <p>{{ page.date|datum }}{% if page.date[11:16] %} · {{ page.date[11:16] }} uur{% endif %}{% if page.location %} · {{ page.location }}{% endif %}</p>
 {% include 'places.html' %}{% set kind='inschrijving' %}{% include 'fields.html' %}
+<section class="sheet registration-confirmation" data-confirmation hidden aria-labelledby="registration-result">
+<h2 id="registration-result" tabindex="-1"></h2>
+<p>{{ page.title }} · {{ page.date|datum }}{% if page.date[11:16] %} · {{ page.date[11:16] }} uur{% endif %}</p>
+<p data-cancel hidden><a>Uw persoonlijke afmeldlink</a><br>Bewaar deze link als u zich later wilt afmelden.</p>
+<a class="button" href="{{ href(page) }}">Terug naar de activiteit</a>
+</section>
 </article>{% endblock %}

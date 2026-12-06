@@ -1,13 +1,37 @@
+function agendaImageLoader(slug) {
+  const draftImages = new Map();
+  return function imageNode(url, alt) {
+    const img = el("img");
+    img.alt = alt || "";
+    if (!url.startsWith("/uploads/") || !slug) {
+      img.src = config.media?.[url] || url;
+    } else {
+      if (!draftImages.has(url)) {
+        draftImages.set(url, fetch("/api/redactie/agenda/" + encodeURIComponent(slug) + "/foto/" + encodeURIComponent(url.split("/").pop()), {
+          headers:{Authorization:"Bearer " + sessionStorage.getItem(sessionKey)},
+        }).then(async r => {
+          if (!r.ok) return url;
+          return localImage(await r.blob());
+        }).catch(() => url));
+      }
+      draftImages.get(url).then(src => { img.src = src; });
+    }
+    return img;
+  };
+}
+
 // Store typed blocks. The editor and the public site never publish pasted HTML.
 function articleEditor(parent, original, agenda) {
   const toolbar = el("div", undefined, "article-toolbar");
+  toolbar.setAttribute("role", "group");
+  toolbar.setAttribute("aria-label", "Tekstopmaak");
   const paper = el("div", undefined, "article-paper");
   paper.contentEditable = "true";
   paper.spellcheck = true;
   paper.setAttribute("role", "textbox");
   paper.setAttribute("aria-multiline", "true");
   paper.setAttribute("aria-label", "Artikeltekst");
-  const attachments = new Map(), pending = new Map(), draftImages = new Map();
+  const attachments = new Map(), pending = new Map();
   let dirty = false;
   function changed() { dirty = true; editorChanged = true; }
   function attach(block, type, label) {
@@ -22,24 +46,6 @@ function articleEditor(parent, original, agenda) {
     if (!runs) { node.append(document.createTextNode(text)); return; }
     for (const run of runs)
       node.append(run.bold ? el("strong", run.text) : document.createTextNode(run.text));
-  }
-  function imageNode(url, alt) {
-    const img = el("img");
-    img.alt = alt || "";
-    if (!url.startsWith("/uploads/") || !agenda?.slug) {
-      img.src = config.media?.[url] || url;
-    } else {
-      if (!draftImages.has(url)) {
-        draftImages.set(url, fetch("/api/redactie/agenda/" + encodeURIComponent(agenda.slug) + "/foto/" + encodeURIComponent(url.split("/").pop()), {
-          headers:{Authorization:"Bearer " + sessionStorage.getItem(sessionKey)},
-        }).then(async r => {
-          if (!r.ok) return url;
-          return localImage(await r.blob());
-        }).catch(() => url));
-      }
-      draftImages.get(url).then(src => { img.src = src; });
-    }
-    return img;
   }
   function displayBlock(block, editing) {
     if (block.kind === "text" || block.kind === "heading") {
@@ -62,7 +68,7 @@ function articleEditor(parent, original, agenda) {
     }
     if (agenda && block.kind === "image") {
       const node = editing ? attach(block,"block","") : el("figure");
-      node.append(imageNode(block.src,block.alt));
+      node.append(agenda.image(block.src,block.alt));
       if (block.caption) node.append(el("span",block.caption));
       return node;
     }
@@ -88,10 +94,16 @@ function articleEditor(parent, original, agenda) {
     return btn;
   }
   function command(label, name, value) {
-    control(label, () => {
+    const button = control(label, () => {
       paper.focus();
       document.execCommand(name,false,value);
     });
+    if (name === "bold") button.style.fontWeight = "bold";
+    if (name === "insertUnorderedList") {
+      const bullets = el("span", "☷ ");
+      bullets.setAttribute("aria-hidden", "true");
+      button.prepend(bullets);
+    }
   }
   command("Gewone tekst","formatBlock","p");
   command("Tussenkop","formatBlock","h2");
@@ -201,7 +213,7 @@ function articleEditor(parent, original, agenda) {
       const {title,meta,cover} = agenda.preview();
       const article = el("article",undefined,"reading");
       article.append(el("h1", title || "Nieuwe activiteit"), el("p", meta,"meta"));
-      if (cover) article.append(imageNode(cover,""));
+      if (cover) article.append(agenda.image(cover,""));
       article.append(...read().map(b => displayBlock(b,false)));
       dialog.append(close,article);
       dialog.onclose = () => dialog.remove();

@@ -25,7 +25,22 @@ form.addEventListener("submit", async (event) => {
     if (!response.ok)
       throw new Error(result.error || "Versturen is niet gelukt.");
     status.textContent = result.message;
-    if (data.kind === "inschrijving") window.dispatchEvent(new Event("hkh-inschrijving"));
+    const confirmation = document.querySelector("[data-confirmation]");
+    if (data.kind === "inschrijving" && confirmation) {
+      const heading = confirmation.querySelector("h2");
+      heading.textContent = result.message;
+      if (result.cancel) {
+        const cancel = confirmation.querySelector("[data-cancel]");
+        cancel.querySelector("a").href = "/afmelden/#" + result.cancel;
+        cancel.hidden = false;
+      }
+      form.hidden = true;
+      confirmation.hidden = false;
+      heading.focus();
+      confirmation.scrollIntoView({block:"center"});
+      window.dispatchEvent(new Event("hkh-inschrijving"));
+      return;
+    }
     if (result.cancel) {
       const link = document.createElement("a");
       link.href = "/afmelden/#" + result.cancel;

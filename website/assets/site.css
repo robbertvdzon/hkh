@@ -734,3 +734,6 @@ body:has(.article-prompt[open]) { overflow: hidden; }
 .agenda-group + .agenda-group, .agenda-archive, .association-links-title { margin-top: 2rem; }
 .agenda-archive { border-top: 1px solid var(--line); padding-block: 1rem; }
 [data-register][hidden], form[data-kind][hidden] { display: none; }
+
+.registration-confirmation[hidden] { display: none; }
+.registration-confirmation h2 { margin-top: 0; }

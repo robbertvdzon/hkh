@@ -90,6 +90,23 @@ def agenda_phase(page, now):
     return "upcoming" if now < start else "ongoing"
 
 
+def build_admin(dest):
+    """Package one admin shell with the matching editor, styles and local image catalogue."""
+    dest = Path(dest)
+    shutil.copytree(ROOT / "admin", dest, dirs_exist_ok=True)
+    config_path = dest / "config.json"
+    config = json.loads(config_path.read_text())
+    config["media"] = read("media")
+    config_path.write_text(json.dumps(config, ensure_ascii=False))
+    def versioned(match):
+        area, name = match.groups()
+        asset = (dest if area == "admin" else ROOT / "assets") / name
+        return f"/{area}/{name}?v={sha256(asset.read_bytes()).hexdigest()[:12]}"
+
+    index = dest / "index.html"
+    index.write_text(re.sub(r'/(admin|assets)/([\w.-]+\.(?:js|css|json))(?=")', versioned, index.read_text()))
+
+
 def build(dest, pages, photos, upload_dir=None, home=None, photo_info=None):
     settings = {**HOME_DEFAULTS, **(home or {})}
     dest = Path(dest)
