@@ -95,6 +95,30 @@ class EditorialWorkflow(unittest.TestCase):
             states = [row["status"] for row in rows if row["slug"] == self.slug]
             self.assertEqual(states, ["ingeschreven", "afgemeld"])
 
+    def test_news_editor_can_reopen_formatted_draft_with_uploaded_photo(self):
+        from io import BytesIO
+        from PIL import Image
+
+        upload = BytesIO()
+        Image.new("RGB", (4, 4)).save(upload, format="PNG")
+        upload.seek(0)
+        with patch.object(cms, "rights", return_value=["nieuws"]):
+            result = self.client.post("/api/redactie/upload/nieuws", data={"file": (upload, "nieuws.png")})
+            self.assertEqual(result.status_code, 200)
+            src = result.get_json()["url"]
+            blocks = [
+                {"kind":"list", "items":["Heemskerk"], "lines":[[{"text":"Heemskerk","bold":True,"italic":True}]]},
+                {"kind":"image", "src":src, "size":"medium"},
+            ]
+            body = dict(slug=self.slug, title="Nieuws uit de kring", blocks=blocks, image=src, version=0)
+            self.assertEqual(self.client.post("/api/redactie/items/nieuws", json=body).status_code, 200)
+            url = f"/api/redactie/nieuws/{self.slug}/foto/{src.split('/')[-1]}"
+            with self.client.get(url) as photo:
+                self.assertEqual(photo.status_code, 200)
+                self.assertEqual(photo.mimetype, "image/webp")
+        with patch.object(cms, "rights", return_value=["agenda"]):
+            self.assertEqual(self.client.get(url).status_code, 403)
+
     def test_registration_correction_capacity_and_removal(self):
         item_url = "/api/redactie/items/agenda"
         event_url = item_url + "/" + self.slug

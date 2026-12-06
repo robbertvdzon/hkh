@@ -191,7 +191,7 @@ async function dashboard() {
     if (permissions.includes(section))
       quick.append(
         action(label, () =>
-          edit(section, { draft: { title: "", blocks: [] }, version: 0 }),
+          edit(section, { draft: { title: "", blocks: [] }, version: 0 }, dashboard),
         ),
       );
   }
@@ -372,10 +372,11 @@ function edit(s, row, back = () => openSection(s)) {
       metadata.append(label);
     }
   }
-  if (s === "agenda") {
+  if (s === "agenda" || s === "educatie") {
+    const lesson = s === "educatie";
     const choices = el("fieldset", undefined, "registration-choice");
-    choices.append(el("legend", "Kunnen bezoekers zich inschrijven?"));
-    for (const [enabled, text] of [[true, "Ja, inschrijven mogelijk"], [false, "Nee, alleen informatie"]]) {
+    choices.append(el("legend", lesson ? "Kunnen scholen dit lesprogramma aanvragen?" : "Kunnen bezoekers zich inschrijven?"));
+    for (const [enabled, text] of [[true, lesson ? "Ja, aanvragen mogelijk" : "Ja, inschrijven mogelijk"], [false, "Nee, alleen informatie"]]) {
       const [label, field] = input(text, "", "radio");
       field.name = "registration";
       field.checked = enabled === (p.registration !== false);
@@ -384,63 +385,52 @@ function edit(s, row, back = () => openSection(s)) {
       choices.append(label);
     }
     form.append(choices);
-  } else if (s === "educatie") {
-    const [label, field] = input("Dit lesprogramma kan worden aangevraagd", "", "checkbox");
-    field.className = "inline";
-    label.prepend(field);
-    field.checked = p.registration !== false;
-    fields.registration = field;
-    form.append(label);
   }
   const [photoLabel, photo] = filePicker(p.image ? "Hoofdfoto vervangen" : "Hoofdfoto kiezen");
   photo.accept = "image/*";
   form.append(photoLabel);
-  const agendaImage = s === "agenda" ? agendaImageLoader(p.slug) : null;
+  const image = articleImageLoader(s, p.slug);
   let cover = p.image;
-  if (agendaImage) {
-    const preview = el("div", undefined, "cover-preview");
-    const showCover = () => preview.replaceChildren(...(cover ? [agendaImage(cover,"Hoofdfoto van de activiteit")] : []));
-    photo.onchange = () => {
-      cover = photo.files[0] ? localImage(photo.files[0]) : p.image;
-      showCover();
-    };
+  const preview = el("div", undefined, "cover-preview");
+  const showCover = () => preview.replaceChildren(...(cover ? [image(cover,"Huidige hoofdfoto")] : []));
+  photo.onchange = () => {
+    cover = photo.files[0] ? localImage(photo.files[0]) : p.image;
     showCover();
-    form.append(preview);
-  }
-  const readArticle = articleEditor(form, p.blocks || [], s === "agenda" ? {
-    image:agendaImage,
+  };
+  showCover();
+  form.append(preview);
+  const readArticle = articleEditor(form, p.blocks || [], {
+    section:s, image,
     preview:() => ({
       title:title.value,
-      meta:[eventDate({date:fields.date.value}), fields.location.value].filter(Boolean).join(" · "),
+      meta:[eventDate({date:fields.date?.value}), fields.location?.value, p.narrator].filter(Boolean).join(" · "),
       cover,
     }),
-  } : null);
+  });
   const [pdfLabel, pdf] = filePicker("PDF toevoegen (optioneel)");
   pdf.accept = "application/pdf";
   form.append(pdfLabel);
   const foot = el("div", undefined, "toolbar");
   let publishChoice;
-  if (s === "agenda") {
-    const group = el("fieldset", undefined, "publication-choice");
-    group.append(el("legend", "Publicatiestatus"));
-    const help = el("p", "", "draft-help");
-    const explain = () => {
-      help.textContent = publishChoice.checked ? "Na opslaan is dit agenda-item zichtbaar op de website."
-        : row.online ? "Na opslaan verdwijnt dit agenda-item van de website. U kunt het later weer publiceren."
-        : "Dit concept is alleen in het beheer te zien. U kunt er later aan verder werken.";
-    };
-    for (const [publish, text] of [[false, "Concept"], [true, "Gepubliceerd"]]) {
-      const [label, field] = input(text, "", "radio");
-      field.name = "publication";
-      field.checked = publish === Boolean(row.online);
-      field.onchange = explain;
-      if (publish) publishChoice = field;
-      label.prepend(field);
-      group.append(label);
-    }
-    explain();
-    form.append(group,help);
+  const group = el("fieldset", undefined, "publication-choice");
+  group.append(el("legend", "Publicatiestatus"));
+  const help = el("p", "", "draft-help");
+  const explain = () => {
+    help.textContent = publishChoice.checked ? "Na opslaan is deze pagina zichtbaar op de website."
+      : row.online ? "Na opslaan verdwijnt deze pagina van de website. U kunt de pagina later weer publiceren."
+      : "Dit concept is alleen in het beheer te zien. U kunt er later aan verder werken.";
+  };
+  for (const [publish, text] of [[false, "Concept"], [true, "Gepubliceerd"]]) {
+    const [label, field] = input(text, "", "radio");
+    field.name = "publication";
+    field.checked = publish === Boolean(row.online);
+    field.onchange = explain;
+    if (publish) publishChoice = field;
+    label.prepend(field);
+    group.append(label);
   }
+  explain();
+  form.append(group,help);
   form.append(foot);
   async function save(publish, withdraw = false) {
     if (!title.value.trim()) {
@@ -487,29 +477,21 @@ function edit(s, row, back = () => openSection(s)) {
         ? "Gepubliceerd. Uw wijziging staat op de website."
         : "Concept opgeslagen. U kunt later verder werken.";
   }
-  if (s === "agenda") {
-    foot.append(action("Opslaan", async button => {
-      const publish = publishChoice.checked;
-      const withdraw = row.online && !publish;
-      if (withdraw && !await askInline(button, "Agenda-item terugzetten naar concept?", "Het item verdwijnt van de website. De inschrijflijst blijft bewaard.", "Terugzetten naar concept", "Verder bewerken")) return;
-      form.inert = true;
-      trail.inert = true;
-      try { await save(publish, withdraw); }
-      finally { form.inert = false; trail.inert = false; }
-    }));
-  } else {
-    foot.append(action("Publiceren", () => save(true)),
-      action("Concept opslaan", () => save(false), "secondary"));
-    if (row.online)
-      foot.append(action("Van de website halen", async button => {
-        if (await askInline(button, "Pagina van de website halen?", "De tekst blijft als concept bewaard.", "Van de website halen", "Verder bewerken")) await save(false, true);
-      }, "secondary"));
-  }
+  foot.append(action("Opslaan", async button => {
+    const publish = publishChoice.checked;
+    const withdraw = row.online && !publish;
+    if (withdraw && !await askInline(button, "Terugzetten naar concept?", s === "agenda" ? "Het item verdwijnt van de website. De inschrijflijst blijft bewaard." : "De pagina verdwijnt van de website. De inhoud blijft als concept bewaard.", "Terugzetten naar concept", "Verder bewerken")) return;
+    form.inert = true;
+    trail.inert = true;
+    try { await save(publish, withdraw); }
+    finally { form.inert = false; trail.inert = false; }
+  }));
   foot.append(action("Annuleren", button => leaveEditor(back, button), "plain"));
 }
 async function photos(row) {
   view(names.homepage, dashboard);
   const selected = [...row.draft.photos];
+  const pending = new Map();
   const info = structuredClone(row.draft.photoInfo || {});
   const inputs = {},
     settings = { ...config.home, ...row.draft.settings };
@@ -579,22 +561,35 @@ async function photos(row) {
   }
   refresh();
   const [label, file] = filePicker("Foto’s toevoegen", true);
-  file.onchange = () => { editorChanged = true; };
-  file.multiple = true;
+  file.onchange = () => {
+    for (const photo of file.files) {
+      const url = localImage(photo);
+      selected.push(url);
+      pending.set(url, {photo});
+    }
+    editorChanged = true;
+    refresh();
+    file.value = "";
+  };
   file.accept = "image/*";
   screen.append(label);
   screen.append(
     action("Wijzigingen publiceren", async () => {
       statusLine.textContent = "Uw homepage wordt gepubliceerd…";
-      for (const f of file.files)
-        selected.push(await fileUpload(f, "homepage"));
+      const photos = [], photoInfo = {};
+      for (const url of selected) {
+        const item = pending.get(url);
+        if (item) item.upload ||= await fileUpload(item.photo, "homepage");
+        const savedUrl = item?.upload || url;
+        photos.push(savedUrl);
+        photoInfo[savedUrl] = info[url];
+      }
       await api("/api/redactie/items/homepage", {
         slug: "fotos",
         settings: Object.fromEntries(
           Object.entries(inputs).map(([k, f]) => [k, f.value]),
         ),
-        photos: selected,
-        photoInfo: info,
+        photos, photoInfo,
         version: row.version,
         publish: true,
       });
@@ -602,6 +597,7 @@ async function photos(row) {
       await openSection("homepage");
       statusLine.textContent = "De homepage is gepubliceerd.";
     }),
+    action("Annuleren", button => leaveEditor(dashboard, button), "plain"),
   );
 }
 function eventDate(event) {

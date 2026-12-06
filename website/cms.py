@@ -326,7 +326,7 @@ def save(section):
                         and clean(b.get("text"), 200)
                     ):
                         continue
-                    if section == "agenda" and isinstance(b, dict):
+                    if section in SECTIONS and isinstance(b, dict):
                         if b.get("kind") == "image" and set(b) <= {"kind","src","alt","caption","size"}:
                             if "size" in b and b["size"] not in ("small", "medium", "large"):
                                 bad("Kies een geldig fotoformaat.")
@@ -353,7 +353,7 @@ def save(section):
                     if (
                         not isinstance(b, dict)
                         or b.get("kind") not in ("heading", "text")
-                        or not {"kind", "text"} <= b.keys() <= ({"kind", "text", "links", "runs"} if section == "agenda" else {"kind", "text", "links"})
+                        or not {"kind", "text"} <= b.keys() <= {"kind", "text", "links", "runs"}
                     ):
                         bad("Ongeldige alinea.")
                     clean(b["text"], 20000)
@@ -401,12 +401,12 @@ def check_runs(text, runs):
         bad("Tekst en opmaak komen niet overeen.")
 
 
-@app.get("/api/redactie/agenda/<slug>/foto/<filename>")
-def draft_photo(slug, filename):
+@app.get("/api/redactie/<section>/<slug>/foto/<filename>")
+def draft_photo(section, slug, filename):
     url = "/uploads/" + filename
     with db() as c:
-        require(c, "agenda")
-        page = c.execute("select draft from web_page where section='agenda' and slug=%s", (slug,)).fetchone()
+        require(c, section)
+        page = c.execute("select draft from web_page where section=%s and slug=%s and not deleted", (section, slug)).fetchone()
         if not page or not valid_upload(url):
             abort(404)
         draft = page["draft"]

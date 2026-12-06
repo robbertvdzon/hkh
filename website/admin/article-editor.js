@@ -1,4 +1,4 @@
-function agendaImageLoader(slug) {
+function articleImageLoader(section, slug) {
   const draftImages = new Map();
   return function imageNode(url, alt) {
     const img = el("img");
@@ -7,7 +7,7 @@ function agendaImageLoader(slug) {
       img.src = config.media?.[url] || url;
     } else {
       if (!draftImages.has(url)) {
-        draftImages.set(url, fetch("/api/redactie/agenda/" + encodeURIComponent(slug) + "/foto/" + encodeURIComponent(url.split("/").pop()), {
+        draftImages.set(url, fetch("/api/redactie/" + encodeURIComponent(section) + "/" + encodeURIComponent(slug) + "/foto/" + encodeURIComponent(url.split("/").pop()), {
           headers:{Authorization:"Bearer " + sessionStorage.getItem(sessionKey)},
         }).then(async r => {
           if (!r.ok) return url;
@@ -21,7 +21,7 @@ function agendaImageLoader(slug) {
 }
 
 // Store typed blocks. The editor and the public site never publish pasted HTML.
-function articleEditor(parent, original, agenda) {
+function articleEditor(parent, original, options) {
   const toolbar = el("div", undefined, "article-toolbar");
   toolbar.setAttribute("role", "group");
   toolbar.setAttribute("aria-label", "Tekstopmaak");
@@ -64,7 +64,7 @@ function articleEditor(parent, original, agenda) {
       }
       return node;
     }
-    if (agenda && block.kind === "list") {
+    if (block.kind === "list") {
       const list = el("ul");
       block.items.forEach((text,i) => {
         const li = el("li");
@@ -73,11 +73,11 @@ function articleEditor(parent, original, agenda) {
       });
       return list;
     }
-    if (agenda && block.kind === "image") {
+    if (block.kind === "image") {
       const node = editing ? attach(block,"block","") : el("figure");
       node.classList.add("inline-photo");
       if (block.size) node.dataset.photoSize = block.size;
-      node.append(agenda.image(block.src,block.alt));
+      node.append(options.image(block.src,block.alt));
       if (block.caption) node.append(el("span",block.caption));
       if (editing) {
         const label = el("label", "Fotoformaat");
@@ -100,11 +100,9 @@ function articleEditor(parent, original, agenda) {
       }
       return node;
     }
-    const label = {image:"Afbeelding · " + (block.alt || block.caption || "Bestaande foto"),
-      list:(block.items || []).map(text => "• " + text).join("\n"),
-      document:"Document · " + block.text};
+    const label = block.kind === "document" ? "Document · " + block.text : "Bestaand onderdeel";
     const p = el("p");
-    p.append(editing ? attach(block,"block",label[block.kind] || "Bestaand onderdeel") : label[block.kind] || "");
+    p.append(editing ? attach(block,"block",label) : label);
     return p;
   }
   for (const block of original) paper.append(displayBlock(block,true));
@@ -143,39 +141,37 @@ function articleEditor(parent, original, agenda) {
   paper.addEventListener("mouseup", syncToolbar);
   command("Gewone tekst","formatBlock","p");
   command("Tussenkop","formatBlock","h2");
-  if (agenda) {
-    command("Vet","bold",null,"B");
-    command("Cursief","italic",null,"I");
-    command("Opsomming","insertUnorderedList",null,"☷");
-    const file = el("input");
-    file.type = "file";
-    file.accept = "image/*";
-    file.hidden = true;
-    toolbar.append(file);
-    let insertAt;
-    control("Foto invoegen", () => {
-      const selection = getSelection();
-      insertAt = selection.rangeCount && paper.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : document.createRange();
-      if (!paper.contains(insertAt.commonAncestorContainer)) insertAt.selectNodeContents(paper);
-      insertAt.collapse(false);
-      file.click();
-    });
-    file.onchange = () => {
-      const photo = file.files[0];
-      if (!photo) return;
-      const src = localImage(photo);
-      pending.set(src, {photo});
-      const node = displayBlock({kind:"image", src, alt:""},true);
-      insertAt.insertNode(node);
-      insertAt.setStartAfter(node);
-      insertAt.collapse(true);
-      paper.focus();
-      getSelection().removeAllRanges();
-      getSelection().addRange(insertAt);
-      file.value = "";
-      changed();
-    };
-  }
+  command("Vet","bold",null,"B");
+  command("Cursief","italic",null,"I");
+  command("Opsomming","insertUnorderedList",null,"☷");
+  const file = el("input");
+  file.type = "file";
+  file.accept = "image/*";
+  file.hidden = true;
+  toolbar.append(file);
+  let insertAt;
+  control("Foto invoegen", () => {
+    const selection = getSelection();
+    insertAt = selection.rangeCount && paper.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : document.createRange();
+    if (!paper.contains(insertAt.commonAncestorContainer)) insertAt.selectNodeContents(paper);
+    insertAt.collapse(false);
+    file.click();
+  });
+  file.onchange = () => {
+    const photo = file.files[0];
+    if (!photo) return;
+    const src = localImage(photo);
+    pending.set(src, {photo});
+    const node = displayBlock({kind:"image", src, alt:""},true);
+    insertAt.insertNode(node);
+    insertAt.setStartAfter(node);
+    insertAt.collapse(true);
+    paper.focus();
+    getSelection().removeAllRanges();
+    getSelection().addRange(insertAt);
+    file.value = "";
+    changed();
+  };
   paper.onpaste = event => {
     event.preventDefault();
     document.execCommand("insertText",false,event.clipboardData.getData("text/plain").replace(/\r\n?/g,"\n"));
@@ -220,7 +216,7 @@ function articleEditor(parent, original, agenda) {
         return;
       }
       if (node.tagName === "BR") { addText("\n",bold,italic); return; }
-      if (agenda && node.tagName === "UL") {
+      if (node.tagName === "UL") {
         flush();
         const outer = list;
         list = {kind:"list", items:[], lines:[]};
@@ -237,37 +233,35 @@ function articleEditor(parent, original, agenda) {
       const weight = node.style.fontWeight;
       const isBold = weight ? weight === "bold" || Number(weight) >= 600 : bold || ["STRONG","B"].includes(node.tagName);
       const isItalic = node.style.fontStyle ? node.style.fontStyle === "italic" : italic || ["EM","I"].includes(node.tagName);
-      node.childNodes.forEach(n => visit(n,Boolean(agenda && isBold),Boolean(agenda && isItalic)));
+      node.childNodes.forEach(n => visit(n,isBold,isItalic));
       if (boundary) { flush(); kind = previous; }
     }
     paper.childNodes.forEach(n => visit(n));
     flush();
     return blocks.filter(b => b.kind !== "list" || b.items.length);
   }
-  if (agenda) {
-    parent.append(action("Voorbeeld bekijken", () => {
-      const dialog = el("dialog", undefined, "article-preview");
-      const close = action("Sluiten", () => dialog.close(), "secondary");
-      const {title,meta,cover} = agenda.preview();
-      const article = el("article",undefined,"reading");
-      article.append(el("h1", title || "Nieuwe activiteit"), el("p", meta,"meta"));
-      const blocks = read();
-      if (cover && !blocks.some(b => b.kind === "image" && b.src === cover && b.size))
-        article.append(agenda.image(cover,""));
-      for (const b of blocks)
-        if (b.kind !== "image" || b.src !== cover || b.size) article.append(displayBlock(b,false));
-      dialog.append(close,article);
-      dialog.onclose = () => dialog.remove();
-      document.body.append(dialog);
-      dialog.showModal();
-    },"secondary"));
-  }
+  parent.append(action("Voorbeeld bekijken", () => {
+    const dialog = el("dialog", undefined, "article-preview");
+    const close = action("Sluiten", () => dialog.close(), "secondary");
+    const {title,meta,cover} = options.preview();
+    const article = el("article",undefined,"reading");
+    article.append(el("h1", title || "Voorbeeld"), el("p", meta,"meta"));
+    const blocks = read();
+    if (cover && !blocks.some(b => b.kind === "image" && b.src === cover && b.size))
+      article.append(options.image(cover,""));
+    for (const b of blocks)
+      if (b.kind !== "image" || b.src !== cover || b.size) article.append(displayBlock(b,false));
+    dialog.append(close,article);
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+  },"secondary"));
   return async () => {
     const blocks = structuredClone(read());
     for (const b of blocks) {
       const item = pending.get(b.src);
       if (!item) continue;
-      item.url ||= await fileUpload(item.photo,"agenda");
+      item.url ||= await fileUpload(item.photo,options.section);
       b.src = item.url;
     }
     return blocks;
