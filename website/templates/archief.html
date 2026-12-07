@@ -41,12 +41,15 @@
 <div id="research-nav" class="research-nav" hidden><a href="{{ archive_base }}">← Naar het archief</a><a href="{{ archive_base }}?weergave=mijn-vragen">Mijn archiefvragen</a></div>
 <div id="results" tabindex="-1"></div>
 <template id="investigation">
-<section class="research-card">
-<div class="research-status"><strong class="phase" role="status"></strong><span class="live-activity" hidden></span></div>
+<section class="research-card investigation-progress" aria-label="Voortgang van het archiefonderzoek">
+<strong class="phase" role="status"></strong>
+<div class="activity-line" hidden><span>AI-status:</span> <span class="live-activity"></span></div>
+<div class="progress-controls">
 <progress max="100" aria-label="Voortgang van het onderzoek"></progress>
-<div class="research-actions"><span class="elapsed"></span><button class="secondary stop">Stoppen</button></div>
-<details class="research-steps"><summary>Onderzoeksstappen</summary><ol class="steps"></ol></details>
-<p class="research-help">U kunt deze pagina sluiten. Bij ‘Mijn archiefvragen’ kunt u het onderzoek weer openen.</p>
+<span class="elapsed"></span>
+<button type="button" class="read-quick" hidden>Lees snel antwoord ↓</button>
+<button type="button" class="secondary stop">Stoppen</button>
+</div>
 </section></template></div>
 <script src="{{ assets['archive-login.js'] }}" defer></script>
 <script src="{{ assets['archive-api.js'] }}" defer></script>

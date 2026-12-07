@@ -473,9 +473,6 @@ body:has(.archive-page) { background: #f8f5ed; }
 #results:focus {
   outline: none;
 }
-.research-help {
-  font-size: 0.94rem;
-}
 .research-card {
   background: #f0f4ee;
 }
@@ -485,18 +482,6 @@ body:has(.archive-page) { background: #f8f5ed; }
   height: 0.7rem;
   margin: 1rem 0 0.4rem;
   accent-color: var(--green);
-}
-.research-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-}
-.steps {
-  padding-left: 1.5rem;
-}
-.steps li:last-child {
-  font-weight: 650;
 }
 .archive-sources summary { cursor: pointer; font-weight: 650; }
 .archive-sources h3 { margin: 1.25rem 0 .45rem; font-size: 1.12rem; }
@@ -508,9 +493,6 @@ body:has(.archive-page) { background: #f8f5ed; }
 .archive-sources li a { overflow-wrap: anywhere; }
 .archive-sources li small { color: #526357; }
 .archive-sources button { margin: .5rem 0; }
-.research-help {
-  margin-bottom: 0;
-}
 
 #sessions button {
   display: block;
@@ -520,14 +502,6 @@ body:has(.archive-page) { background: #f8f5ed; }
   display: block;
   font-weight: 400;
 }
-.steps li::marker {
-  content: "✓  ";
-  color: var(--green);
-}
-.steps li:last-child::marker {
-  content: "→  ";
-}
-
 #results .record-summary img {
   vertical-align: middle;
   width: 52px;
@@ -730,18 +704,51 @@ body:has(.source-preview[open]) { overflow: hidden; }
 .article-sharing button, .article-sharing a { margin: 0 .6rem .5rem 0; }
 .article-sharing p:empty, .research-detail p[role="status"]:empty { display: none; }
 .quick-note { background: var(--sage); padding: .5rem .85rem; border-inline-start: .25rem solid var(--green); }
-.research-card .phase { display: block; }
-
 .research-detail [hidden] { display: none !important; }
-.research-status {
+.investigation-progress {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: .35rem;
+  gap: .25rem;
+  padding: .6rem .85rem;
+  font-size: .9rem;
+  line-height: 1.35;
 }
-.live-activity {
-  font-size: 1.15rem;
-  line-height: 1.45;
+.investigation-progress .activity-line {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.investigation-progress .activity-line > span:first-child { font-weight: 600; }
+.progress-controls {
+  display: grid;
+  grid-template-columns: minmax(1.75rem, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  align-items: center;
+  gap: .6rem;
+}
+.progress-controls progress { height: .45rem; margin: 0; }
+.progress-controls .elapsed { font-variant-numeric: tabular-nums; }
+.investigation-progress button {
+  min-height: 1.75rem;
+  padding: .2rem .55rem;
+  font: inherit;
+}
+.investigation-progress .read-quick {
+  justify-self: start;
+  padding-inline: 0;
+  background: transparent;
+  border: 0;
+  color: var(--green);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+@media (max-width: 540px) {
+  .progress-controls:has(.read-quick:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-auto-flow: row;
+    row-gap: .15rem;
+  }
+  .progress-controls .elapsed, .progress-controls .stop { justify-self: end; }
 }

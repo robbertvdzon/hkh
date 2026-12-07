@@ -239,6 +239,13 @@ function follow(session, sequence) {
   const bar = progress.querySelector("progress");
   const stop = progress.querySelector(".stop");
   const quick = element("section");
+  const readQuick = progress.querySelector(".read-quick");
+  readQuick.onclick = () => {
+    const heading = quick.querySelector("h2");
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+    heading.scrollIntoView({block: "start"});
+  };
   const article = element("section");
   const sources = createSourceList();
   const earlier = element("details");
@@ -276,15 +283,17 @@ function follow(session, sequence) {
     const provisional = Boolean(source.answerHtml && running);
     const message = progress.querySelector(".phase");
     progress.hidden = !running;
+    readQuick.hidden = !provisional;
     if (running) {
-      const phase = waiting ? "Het snelle antwoord is klaar. Het uitgebreide onderzoek staat in de wachtrij." :
-        (expanded ? "Uitgebreid artikel · " : "") + (current.progressMessage || "De onderzoeker bereidt de zoekopdracht voor…");
+      const update = current.progressMessage || "De onderzoeker bereidt de zoekopdracht voor…";
+      const phase = waiting ? "Het uitgebreide artikel staat in de wachtrij." :
+        expanded ? update.replace(/^Het antwoord wordt geschreven uit (\d+ archiefstukken)/, "Artikel schrijven · $1") : update;
       if (message.textContent !== phase) message.textContent = phase;
       const detail = progress.querySelector(".live-activity");
       const lastStep = current.steps?.at(-1)?.text;
       const activity = waiting ? "" : current.liveActivity || (lastStep && !phase.includes(lastStep) ? lastStep : "");
       if (detail.textContent !== activity) detail.textContent = activity;
-      detail.hidden = !activity;
+      detail.parentElement.hidden = !activity;
       const percent = current.progressPercent || 0;
       const scaled = expanded ? 50 + percent * .49 : waiting ? 50 : source.articleRequested ? percent * .5 : percent;
       bar.value = Math.min(99, Math.max(bar.value, Math.round(scaled)));
@@ -297,13 +306,6 @@ function follow(session, sequence) {
       notice.textContent = "Er zijn te weinig bronnen voor een uitgebreider artikel.";
     }
     stop.textContent = expanded || waiting ? "Artikel stoppen" : "Onderzoek stoppen";
-    const steps = progress.querySelector(".steps");
-    const texts = [...source.steps || [], ...expanded?.steps || []].map(step => step.text);
-    if (steps.dataset.version !== JSON.stringify(texts)) {
-      steps.replaceChildren(...texts.map(text => element("li", text)));
-      steps.dataset.version = JSON.stringify(texts);
-    }
-    steps.parentElement.hidden = !texts.length;
     article.hidden = !ready;
     if (ready) renderAnswer(article, expanded, "Uitgebreid artikel");
     earlier.hidden = !ready || !source.answerHtml;
