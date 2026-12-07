@@ -185,59 +185,6 @@ for (const example of document.querySelectorAll(".example-questions button")) {
   };
 }
 
-function showPreview(preview, box) {
-  if (!preview) return;
-  const version = JSON.stringify(preview);
-  if (box.dataset.preview === version) return;
-  box.dataset.preview = version;
-  box.replaceChildren();
-  box.append(
-    element("h3", "Eerste gevonden bronnen"),
-    element(
-      "p",
-      preview.total +
-        " archiefstukken gevonden.",
-    ),
-  );
-  const collections = {
-    beeldbank: "Beeldbank",
-    archief: "Documenten",
-    artikelen: "Artikelen",
-    library: "Bibliotheek",
-    bidprent: "Bidprentjes",
-    objecten: "Objecten",
-    transcripties: "Transcripties",
-  };
-  const counts = Object.entries(preview.perCollection || {}).map(
-    ([key, n]) => (collections[key] || key) + " (" + n + ")",
-  );
-  if (counts.length) box.append(element("p", counts.join(" · ")));
-  if (preview.terms?.length)
-    box.append(element("small", "Gezocht op " + preview.terms.join(", ")));
-  const list = element("ul");
-  for (const hit of preview.hits) {
-    const row = element("li");
-    if (hit.imageUrl) {
-      const img = element("img");
-      img.alt = "";
-      img.src = mediaUrl(hit.imageUrl);
-      row.append(img);
-    }
-    const label = element("div");
-    const link = element("a", recordTitle(hit));
-    link.href = archiveBase + "#/objecten/" + encodeURIComponent(hit.collection) + "/" + encodeURIComponent(hit.ident);
-    enableSourcePreview(link, archiveBase);
-    label.append(link);
-    if (hit.year || hit.snippet)
-      label.append(
-        element("small", [hit.year, hit.snippet].filter(Boolean).join(" · ")),
-      );
-    row.append(label);
-    list.append(row);
-  }
-  box.append(list);
-}
-
 function renderAnswer(container, turn, heading, shared = false) {
   if (!shared && container.dataset.answer === turn.id) return;
   container.dataset.answer = turn.id;
@@ -268,15 +215,13 @@ function renderAnswer(container, turn, heading, shared = false) {
     ),
   );
   const content = document.createElement("div");
-  content.innerHTML = turn.answerHtml;
-  if (turn.sourcesHtml) {
-    const section = document.createElement("details");
-    section.append(element("summary", "Bronnen bekijken"));
-    const body = document.createElement("div");
-    body.innerHTML = turn.sourcesHtml;
-    section.append(body);
-    content.append(section);
-  }
+  const fragment = document.createElement("template");
+  fragment.innerHTML = turn.answerHtml;
+  // Early answers appended a generated bibliography directly to the narrative.
+  const legacy = fragment.content.lastElementChild;
+  if (legacy?.matches("section") && legacy.querySelector(":scope > hr + h2")?.textContent.trim() === "Bronnen en afbeeldingen")
+    legacy.remove();
+  content.append(fragment.content);
   for (const link of content.querySelectorAll("a[href]")) enableSourcePreview(link, archiveBase);
   container.append(content);
   if (shared) return;
@@ -295,13 +240,12 @@ function follow(session, sequence) {
   const stop = progress.querySelector(".stop");
   const quick = element("section");
   const article = element("section");
-  const preview = element("section");
-  preview.className = "preview";
+  const sources = createSourceList();
   const earlier = element("details");
   earlier.append(element("summary", "Eerste snelle antwoord teruglezen"));
   const notice = element("p");
   notice.setAttribute("role", "status");
-  results.replaceChildren(title, progress, notice, article, quick, earlier, preview);
+  results.replaceChildren(title, progress, notice, article, quick, sources.panel, earlier);
   showDetail();
   let timer, revision = 0, failures = 0;
   let stoppedWaiting = false;
@@ -375,8 +319,10 @@ function follow(session, sequence) {
         quick.firstElementChild.after(hint);
       } else if (!provisional) hint?.remove();
     }
-    preview.hidden = ready || !source.preview;
-    if (!preview.hidden) showPreview(source.preview, preview);
+    const answer = ready ? expanded : source;
+    sources.update(answer.answerHtml || source.preview ? answer : null,
+      ready ? "Bronnen bij het artikel" : "Bronnen bij het antwoord",
+      [answer.id, answer.status, source.steps?.length, expanded?.status].join("/"));
     if (running) timer = setTimeout(poll, 1500);
   }
   async function poll() {

@@ -254,6 +254,7 @@ class AiSearchService(
         }
         val reply = tool.search(session, request)
         val found = reply.found ?: return reply.text
+        active.listener.foundSources(found.matchedRefs)
         val count = found.candidates.size
         session.label = when {
             count == 0 -> "Niets gevonden bij deze zoekactie; de onderzoeker bekijkt het opnieuw"
@@ -262,7 +263,7 @@ class AiSearchService(
             else -> "${found.totalFound} archiefstukken gevonden; de onderzoeker leest de best passende"
         }
         active.listener.step(session.label)
-        if (reply.searchNumber == 1 && count > 0) active.listener.preview(pipeline.previewOf(found, listOfNotNull(reply.query)))
+        if (count > 0 && (reply.searchNumber == 1 || turn.preview == null)) active.listener.preview(pipeline.previewOf(found, listOfNotNull(reply.query)))
         repository.updateProgress(turn.id, AiTurnStatus.RUNNING, repository.findTurn(turn.id)?.progressPercent, session.label)
         return reply.text
     }
@@ -469,6 +470,8 @@ class AiSearchService(
             override fun progress(percent: Int, message: String) {
                 repository.updateProgress(turn.id, AiTurnStatus.RUNNING, percent, message)
             }
+
+            override fun foundSources(refs: List<ResearchRef>) = repository.recordFoundSources(turn.id, refs)
 
             override fun preview(preview: ResearchPreview) {
                 repository.savePreview(

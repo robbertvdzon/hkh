@@ -74,6 +74,9 @@ async function openSharedArticle(token, sequence) {
     const article = element("article");
     results.replaceChildren(element("h1", answer.question), article);
     renderAnswer(article, answer, "Gedeeld artikel", true);
+    const sources = createSourceList();
+    sources.update(answer, "Bronnen bij het artikel", token);
+    article.append(sources.panel);
   } catch (error) {
     if (sequence === following) results.textContent = error instanceof TypeError
       ? "Het gedeelde artikel is tijdelijk niet bereikbaar." : error.message;

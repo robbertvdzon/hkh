@@ -1,5 +1,7 @@
 package nl.vdzon.hkh.aisearch.api
 
+import nl.vdzon.hkh.aisearch.AiSearchRepository
+import nl.vdzon.hkh.research.ResearchRef
 import jakarta.servlet.http.Cookie
 import java.util.UUID
 import kotlin.test.assertEquals
@@ -26,6 +28,7 @@ import tools.jackson.databind.ObjectMapper
 class AiAnswerShareApiIntegrationTest(
     @param:Autowired private val mvc: MockMvc,
     @param:Autowired private val jdbc: JdbcTemplate,
+    @param:Autowired private val repository: AiSearchRepository,
     @param:Autowired private val mapper: ObjectMapper,
 ) {
     @Test
@@ -75,11 +78,22 @@ class AiAnswerShareApiIntegrationTest(
                VALUES (?, ?, 2, 'Werk dit uit', 'SUCCEEDED', '<p>Het volledige artikel.</p>', ?)""",
             article, session, quick,
         )
+        val matches = (1..303).map { ResearchRef("beeldbank", it.toString()) }
+        repository.recordFoundSources(quick.toString(), matches)
+        repository.recordFoundSources(quick.toString(), matches.take(7))
+        jdbc.update("""UPDATE ai_search_turn SET research_stats = '{"selection":["archief/legacy"]}'::jsonb WHERE id = ?""", article)
+        val list = "/api/ai-search/answers/$article/sources"
+        mvc.get(list).andExpect { status { isNotFound() } }
+        mvc.get(list) { cookie(Cookie(VISITOR_COOKIE, owner.toString())) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(304) }
+        }
         val token = publish(article, Cookie(VISITOR_COOKIE, owner.toString()))
         mvc.get("/api/shared-answers/$token").andExpect {
             status { isOk() }
             jsonPath("$.question") { value("De geschiedenis van de Kerklaan?") }
             jsonPath("$.answerHtml") { value("<p>Het volledige artikel.</p>") }
+            jsonPath("$.foundSources.length()") { value(304) }
         }
     }
 

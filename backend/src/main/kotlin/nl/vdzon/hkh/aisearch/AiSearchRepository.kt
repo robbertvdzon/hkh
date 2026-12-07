@@ -5,6 +5,7 @@ import java.sql.ResultSet
 import java.util.Base64
 import java.time.Instant
 import java.util.UUID
+import nl.vdzon.hkh.research.ResearchRef
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Repository
@@ -291,6 +292,43 @@ class AiSearchRepository(
             }
         }
     }
+
+    fun recordFoundSources(turnId: String, refs: List<ResearchRef>) {
+        if (refs.isEmpty()) return
+        jdbc.update(
+            """INSERT INTO ai_search_found_source (turn_id, collection, ident)
+               SELECT ?::uuid, r.collection, r.ident FROM jsonb_to_recordset(?::jsonb) AS r(collection text, ident text)
+               ORDER BY r.collection, r.ident ON CONFLICT DO NOTHING""",
+            turnId, objectMapper.writeValueAsString(refs),
+        )
+    }
+
+    /** Include the original quick search when opening its expanded article, also for historical answers. */
+    fun sourceList(answerId: UUID): List<ArchiveSourceRow> = jdbc.query(
+        """
+        WITH turns AS (
+            SELECT t.id, t.sources, t.preview, t.research_stats->'selection' AS selection
+            FROM ai_search_turn answer JOIN ai_search_turn t
+              ON t.session_id = answer.session_id AND (t.id = answer.id OR t.id = answer.expands_turn_id)
+            WHERE answer.id = ?
+        ), refs AS (
+            SELECT f.collection, f.ident FROM turns t JOIN ai_search_found_source f ON f.turn_id = t.id
+            UNION
+            SELECT split_part(s.ref, '/', 1), substr(s.ref, strpos(s.ref, '/') + 1)
+              FROM turns t, jsonb_array_elements_text(t.selection) s(ref) WHERE strpos(s.ref, '/') > 1
+            UNION
+            SELECT r.collection, r.ident FROM turns t,
+              jsonb_to_recordset(coalesce(t.sources::jsonb, '[]') || coalesce(t.preview::jsonb->'hits', '[]'))
+              AS r(collection text, ident text)
+        )
+        SELECT r.collection, r.ident, coalesce(i.title, '') AS title FROM refs r
+        LEFT JOIN collection_item i USING (collection, ident)
+        WHERE r.collection IS NOT NULL AND r.ident IS NOT NULL
+        ORDER BY lower(i.title), r.collection, r.ident
+        """.trimIndent(),
+        { rs, _ -> ArchiveSourceRow(rs.getString("collection"), rs.getString("ident"), rs.getString("title")) },
+        answerId,
+    )
 
     /** Bewaart de eerste treffers van de pijplijn, zodat de site ze direct kan tonen. */
     fun savePreview(turnId: String, preview: AiSearchPreview) {

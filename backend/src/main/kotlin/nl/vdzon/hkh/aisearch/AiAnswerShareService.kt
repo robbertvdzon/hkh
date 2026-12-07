@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import tools.jackson.databind.ObjectMapper
 
+data class ArchiveSourceRow(val collection: String, val ident: String, val title: String)
+
 data class AiAnswerShareState(val token: String?)
 
 data class SharedAiAnswer(
@@ -21,6 +23,7 @@ data class SharedAiAnswer(
     val sources: List<AiSourceRef>,
     val answeredAt: Instant?,
     val sharedAt: Instant,
+    val foundSources: List<ArchiveSourceRow>,
 )
 
 @Service
@@ -29,6 +32,11 @@ class AiAnswerShareService(
     private val jdbc: JdbcTemplate,
     private val mapper: ObjectMapper,
 ) {
+    fun sources(identity: AiSearchIdentity, answerId: UUID): List<ArchiveSourceRow> {
+        requireOwner(identity, answerId)
+        return repository.sourceList(answerId)
+    }
+
     fun state(identity: AiSearchIdentity, answerId: UUID): AiAnswerShareState {
         requireOwner(identity, answerId)
         return AiAnswerShareState(token(answerId))
@@ -62,6 +70,7 @@ class AiAnswerShareService(
         jdbc.update("DELETE FROM ai_answer_share WHERE answer_id = ?", answerId)
     }
 
+    @Transactional(readOnly = true)
     fun read(token: UUID): SharedAiAnswer = jdbc.query(
         """
         SELECT share.* FROM ai_answer_share share
@@ -82,6 +91,7 @@ class AiAnswerShareService(
                 },
                 answeredAt = rs.getTimestamp("answered_at")?.toInstant(),
                 sharedAt = rs.getTimestamp("shared_at").toInstant(),
+                foundSources = repository.sourceList(rs.getObject("answer_id", UUID::class.java)),
             )
         },
         token,

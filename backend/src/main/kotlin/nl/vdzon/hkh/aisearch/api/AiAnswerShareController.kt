@@ -19,6 +19,13 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 class AiAnswerShareController(private val service: AiAnswerShareService, private val identities: AiSearchIdentityResolver) {
+    @GetMapping("/api/ai-search/answers/{answerId}/sources")
+    fun sources(
+        @CookieValue(name = VISITOR_COOKIE, required = false) cookie: String?,
+        request: HttpServletRequest, response: HttpServletResponse,
+        @PathVariable answerId: UUID,
+    ) = privateResponse(service.sources(identities.resolve(cookie, request, response), answerId))
+
     @GetMapping("/api/ai-search/answers/{answerId}/share")
     fun state(
         @CookieValue(name = VISITOR_COOKIE, required = false) cookie: String?,

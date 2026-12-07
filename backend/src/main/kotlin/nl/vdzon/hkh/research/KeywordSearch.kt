@@ -51,7 +51,10 @@ data class TermReport(val term: String, val variants: List<String>, val keywordH
 }
 
 /** De gerangschikte kaarten tot het plafond, plus hoeveel records er in totaal geraakt zijn. */
-data class SearchResult(val candidates: List<CandidateCard>, val terms: List<TermReport>, val totalFound: Int = candidates.size)
+data class SearchResult(
+    val candidates: List<CandidateCard>, val terms: List<TermReport>, val totalFound: Int = candidates.size,
+    val matchedRefs: List<ResearchRef> = candidates.map { it.ref },
+)
 
 /**
  * Zoeken zonder model: trigram-tolerant op trefwoorden (Oostrum vindt ook Oostrom en Van
@@ -94,7 +97,7 @@ open class KeywordSearchService(private val jdbc: JdbcTemplate) {
                     .thenByDescending { it.score },
             )
         }
-        return SearchResult(candidates, reports, scored.size)
+        return SearchResult(candidates, reports, scored.size, scored.map { it.key })
     }
 
     /**
@@ -104,7 +107,7 @@ open class KeywordSearchService(private val jdbc: JdbcTemplate) {
     open fun select(query: ResearchQuery, limit: Int = DEFAULT_LIMIT): SearchResult {
         val included = cards(query.includeRecords.distinct())
         val found = if (query.terms.isEmpty()) SearchResult(emptyList(), emptyList(), 0) else search(listOf(query), exclude = included.map { it.ref }.toSet(), limit = limit)
-        return SearchResult(included + found.candidates, found.terms, included.size + found.totalFound)
+        return SearchResult(included + found.candidates, found.terms, included.size + found.totalFound, included.map { it.ref } + found.matchedRefs)
     }
 
     /** Kaarten voor opgegeven records (bijvoorbeeld de bronnen van een eerder antwoord). */

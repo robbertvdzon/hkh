@@ -53,6 +53,7 @@ interface ResearchListener {
 
     /** Direct na de snelle zoekstap, vóór het eerste modelwerk: de eerste treffers voor de gebruiker. */
     fun preview(preview: ResearchPreview) {}
+    fun foundSources(refs: List<ResearchRef>) {}
 
     /** Na de richtstap: de tussenconclusie en het aantal geselecteerde records. De uitkomst (stop) is informatief. */
     fun round(report: ResearchRoundReport): Boolean
@@ -139,6 +140,7 @@ class ResearchPipelineService(
         }
         val prior = listener.checkpoint("prior-cards", ResearchCardSnapshot::class.java) { ResearchCardSnapshot(if (input.priorSources.isNotEmpty()) search.cards(input.priorSources) else emptyList()) }.cards
         val candidates = (prior + found.candidates).distinctBy { it.ref }
+        listener.foundSources(found.matchedRefs)
         if (found.candidates.isNotEmpty()) listener.preview(buildPreview(found, queries))
         if (input.shortFirst) return researchShort(input, listener, stats, found, candidates)
 
@@ -158,17 +160,20 @@ class ResearchPipelineService(
         }
 
         // Stap 3: de definitieve selectie. Zonder bruikbare zoekopdracht gaan de gevonden kaarten in rangorde mee.
-        val selection = listener.checkpoint("selection", ResearchCardSnapshot::class.java) { ResearchCardSnapshot(when {
-            candidates.isEmpty() -> emptyList()
-            query.isEmpty -> candidates.take(SELECTION_CAP)
-            else -> search.select(query, SELECTION_CAP).candidates.ifEmpty { candidates.take(SELECTION_CAP) }
-        }) }.cards
+        val selection = selectForArticle(query, candidates, listener)
         val report = ResearchRoundReport(1, selection.size, conclusion.ifBlank { if (selection.isEmpty()) "Geen archiefstukken gevonden bij deze zoektermen." else "${selection.size} archiefstukken geselecteerd." }, emptyList())
         listener.round(report)
         logger.info("Onderzoek {}: {} kaarten gezien ({} geraakt), zoekopdracht {} met {} vaste records, {} geselecteerd", input.idempotencyPrefix, candidates.size, found.totalFound, query.terms, query.includeRecords.size, selection.size)
 
         return write(input, conclusion, selection, candidates, stats, listener, report)
     }
+
+    private fun selectForArticle(query: ResearchQuery, candidates: List<CandidateCard>, listener: ResearchListener): List<CandidateCard> =
+        listener.checkpoint("selection", ResearchCardSnapshot::class.java) {
+            val matches = if (candidates.isNotEmpty() && !query.isEmpty) search.select(query, SELECTION_CAP) else null
+            if (matches != null) listener.foundSources(matches.matchedRefs)
+            ResearchCardSnapshot(matches?.candidates.orEmpty().ifEmpty { candidates.take(SELECTION_CAP) })
+        }.cards
 
     /** Stap 4: schrijven uit de volledige teksten van de selectie, binnen het tekstbudget; het antwoord is begrensd. */
     private fun write(
@@ -251,11 +256,7 @@ class ResearchPipelineService(
     ): ResearchOutcome {
         val form = AnswerForm.parse(quick.path("form").asText(""))
         val query = parseQuery(quick.path("query"), candidates.map { it.ref }.toSet())
-        val selection = listener.checkpoint("selection", ResearchCardSnapshot::class.java) { ResearchCardSnapshot(when {
-            candidates.isEmpty() -> emptyList()
-            query.isEmpty -> candidates.take(SELECTION_CAP)
-            else -> search.select(query, SELECTION_CAP).candidates.ifEmpty { candidates.take(SELECTION_CAP) }
-        }) }.cards
+        val selection = selectForArticle(query, candidates, listener)
         val conclusion = plainText(quick.path("answerHtml").asText("")).take(1_500)
         val report = ResearchRoundReport(1, selection.size, conclusion.ifBlank { if (selection.isEmpty()) "Geen archiefstukken gevonden bij deze zoektermen." else "${selection.size} archiefstukken geselecteerd." }, emptyList())
         listener.round(report)
