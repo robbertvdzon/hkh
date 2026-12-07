@@ -87,6 +87,7 @@ data class AiSearchTurn(
     val articleRequested: Boolean = false,
     /** Pijplijn: de eerste treffers, direct na de snelle zoekstap; null bij agent of oudere vragen. */
     val preview: AiSearchPreview? = null,
+    val liveActivity: String? = null,
 )
 
 /** Verslag van één zoekronde, door de agent gemeld na afloop van die ronde. */

@@ -2,7 +2,6 @@ package nl.vdzon.hkh.aisearch
 
 import java.net.http.HttpClient
 import java.time.Duration
-import nl.vdzon.hkh.research.JobActivity
 import nl.vdzon.hkh.research.JobActivityReader
 import nl.vdzon.hkh.research.AiRole
 import nl.vdzon.hkh.research.JobAttachment
@@ -171,7 +170,7 @@ class AgentRuntimeClient(
         val job = if (request.reasoningEffort == null) createJob(request.idempotencyKey, request.instruction, request.resultSchema, request.executionTimeoutSeconds, request.role, request.attachments)
         else createJobInternal(request.idempotencyKey, request.instruction, request.resultSchema, request.executionTimeoutSeconds, request.role, request.attachments, false, request.reasoningEffort)
         val deadline = System.currentTimeMillis() + (request.executionTimeoutSeconds + 600) * 1000L
-        val activity = request.onActivity?.takeUnless { fixtures.enabled }
+        val watchActivity = !fixtures.enabled && (request.onActivity != null || request.onLiveActivity != null)
         val reader = JobActivityReader()
         var eventCursor = 0L
         while (true) {
@@ -194,7 +193,7 @@ class AgentRuntimeClient(
                 runCatching { cancel(job.id) }
                 throw StructuredJobFailedException(job.id, "De AI-dienst reageerde niet op tijd.")
             }
-            if (activity != null) eventCursor = readActivity(job.id, eventCursor, reader, activity)
+            if (watchActivity) eventCursor = readActivity(job.id, eventCursor, reader, request)
             Thread.sleep(pollIntervalMs)
         }
     }
@@ -204,20 +203,20 @@ class AgentRuntimeClient(
      * (nadenken, een hulpmiddel, het antwoord schrijven). Alleen voor de voortgang: een fout hier mag
      * de job niet raken.
      */
-    private fun readActivity(jobId: String, after: Long, reader: JobActivityReader, onActivity: (JobActivity) -> Unit): Long = runCatching {
+    private fun readActivity(jobId: String, after: Long, reader: JobActivityReader, request: StructuredJobRequest): Long = runCatching {
         var cursor = after
+        val previousDetail = reader.detail
         for (page in 1..5) {
             val json = client.get().uri("/v2/jobs/{jobId}/events?afterSequence={after}&limit=100", jobId, cursor).retrieve().body(String::class.java) ?: break
             val items = objectMapper.readTree(json).path("items")
             if (items.size() == 0) break
-            val text = StringBuilder()
             for (item in items) {
                 cursor = maxOf(cursor, item.path("sequence").asLong(cursor))
-                item.path("logText").takeIf { it.isTextual }?.let { text.append(it.asText()) }
+                reader.readEvent(item, objectMapper)?.let { request.onActivity?.invoke(it) }
             }
-            reader.read(text.toString())?.let(onActivity)
             if (items.size() < 100) break
         }
+        reader.detail?.takeIf { it != previousDetail }?.let { request.onLiveActivity?.invoke(it) }
         cursor
     }.getOrDefault(after)
 

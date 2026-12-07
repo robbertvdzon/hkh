@@ -748,3 +748,11 @@ body:has(.source-preview[open]) { overflow: hidden; }
 .quick-note { background: var(--sage); padding: .5rem .85rem; border-inline-start: .25rem solid var(--green); }
 .research-detail .preview:not(:empty) { margin-block: 1rem; }
 .research-card .phase { display: block; }
+
+.research-detail [hidden] { display: none !important; }
+.research-status { display: flex; align-items: baseline; gap: .35rem 1rem; }
+.research-status .phase { flex: 0 1 auto; }
+.live-activity { flex: 1 1 10rem; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .94rem; }
+@media (max-width: 700px) {
+  .research-status { display: grid; grid-template-columns: minmax(0, 1fr); }
+}

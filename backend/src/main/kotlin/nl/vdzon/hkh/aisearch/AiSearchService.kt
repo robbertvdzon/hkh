@@ -462,6 +462,10 @@ class AiSearchService(
             .filter { it.turnNumber < turn.turnNumber && it.status == AiTurnStatus.SUCCEEDED }
             .lastOrNull()?.sources.orEmpty().map { ResearchRef(it.collection, it.ident) }
         val listener = object : ResearchListener {
+            override val onLiveActivity: ((String) -> Unit)? = if (turn.quickFirst || turn.expandsTurnId != null) {
+                { text -> repository.updateLiveActivity(turn.id, turn.controlToken?.let { text.replace(it, "…") } ?: text) }
+            } else null
+
             override fun progress(percent: Int, message: String) {
                 repository.updateProgress(turn.id, AiTurnStatus.RUNNING, percent, message)
             }
@@ -842,6 +846,7 @@ data class AiSearchTurnView(
     val durationSeconds: Long,
     val quickFirst: Boolean = false,
     val articleRequested: Boolean = false,
+    val liveActivity: String? = null,
 )
 
 data class AiResearchRoundView(val round: Int, val sources: Int, val found: String, val next: List<String>, val reportedAt: Instant)
@@ -861,7 +866,7 @@ private fun AiSearchTurn.toView(now: Instant = Instant.now()) = AiSearchTurnView
     status in setOf(AiTurnStatus.SUBMITTING, AiTurnStatus.QUEUED, AiTurnStatus.RUNNING) && depth.maxRounds > 1 && method == AiResearchMethod.AGENT,
     moreAvailable, moreSummary, expandsTurnId, preview, steps,
     if (researchStats?.let { SHORT_KIND.containsMatchIn(it) } == true) ResearchStats.KIND_SHORT else null,
-    createdAt, updatedAt, completedAt, durationSeconds(now), quickFirst, articleRequested,
+    createdAt, updatedAt, completedAt, durationSeconds(now), quickFirst, articleRequested, liveActivity,
 )
 
 private fun List<AiSearchTurn>.toSummary(sessionId: String, now: Instant = Instant.now()): AiSearchSummaryView {

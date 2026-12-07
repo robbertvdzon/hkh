@@ -62,6 +62,20 @@ class AiSearchStepsIntegrationTest(
         mockMvc.get("/api/ai-search/research/${turn.id}/$token/search") { param("doel", "burgemeester Nielen"); param("termen", "Henk Nielen|Nielen") }.andExpect { status { isNotFound() } }
     }
 
+    @Test
+    fun `only the latest activity accompanies a running turn and a late event cannot revive it`() {
+        val visitor = UUID.randomUUID()
+        val session = repository.createSession(AiSearchOwner(visitorId = visitor.toString()))
+        val turn = repository.createTurn(session, "Hoe zag de Kerklaan eruit?")
+        repository.updateLiveActivity(turn.id, "Leest een bronbestand")
+        repository.updateLiveActivity(turn.id, "Vergelijkt twee beschrijvingen")
+        mockMvc.get("/api/ai-search/sessions/$session") { cookie(Cookie(VISITOR_COOKIE, visitor.toString())) }
+            .andExpect { status { isOk() }; jsonPath("$.turns[0].liveActivity") { value("Vergelijkt twee beschrijvingen") } }
+        repository.fail(turn.id, "Gestopt", cancelled = true)
+        repository.updateLiveActivity(turn.id, "Late update")
+        assertEquals(null, repository.findTurn(turn.id)!!.liveActivity)
+    }
+
     companion object {
         @Container
         @ServiceConnection

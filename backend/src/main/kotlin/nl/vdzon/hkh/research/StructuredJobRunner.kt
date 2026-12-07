@@ -1,6 +1,7 @@
 package nl.vdzon.hkh.research
 
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 
 /** Rol van een modelaanroep; per rol is in het beheerscherm een model te kiezen. */
 enum class AiRole { AGENT, EXTRACTION, RESEARCH, WRITER }
@@ -31,6 +32,7 @@ data class StructuredJobRequest(
      * gebeurtenissen niet opgehaald.
      */
     val onActivity: ((JobActivity) -> Unit)? = null,
+    val onLiveActivity: ((String) -> Unit)? = null,
 )
 
 /** Waar het model tijdens een job mee bezig is. */
@@ -44,16 +46,71 @@ class JobActivityReader(private val resultTool: String = "StructuredOutput") {
     private var tail = ""
     private var last: JobActivity? = null
 
+    var detail: String? = null
+        private set
+    private var summaryStream: String? = null
+    private var summary = ""
+
+    fun readEvent(event: JsonNode, mapper: ObjectMapper): JobActivity? {
+        val text = event.path("logText").takeIf { it.isTextual }?.asText() ?: return null
+        val stream = event.path("logStreamId").asText("")
+        // Provider-CLI events contain envelopes, including tool arguments and private blocks.
+        // Use only their activity type, even if a worker assigned a summary log kind.
+        if (stream.startsWith("provider-event:") || event.path("logKind").asText("") == "AGENT_TEXT") {
+            val activity = read(text)
+            if (activity != null || !text.contains("item.started")) return activity
+            val record = runCatching { mapper.readTree(text) }.getOrNull() ?: return null
+            if (record.path("type").asText("") != "item.started") return null
+            val item = record.path("item")
+            return when (item.path("type").asText("")) {
+                "command_execution", "web_search" -> toolActivity(null)
+                "mcp_tool_call" -> toolActivity(item.path("tool").asText(""))
+                else -> null
+            }
+        }
+        return when (event.path("logKind").asText("")) {
+            "REASONING_SUMMARY" -> {
+                // De runtime stuurt zichtbare samenvattingen als delta's met een volledige slottekst.
+                val snapshot = event.path("logFinal").asBoolean(true) || stream.isEmpty() || stream != summaryStream
+                summary = (if (snapshot) text else summary + text).takeLast(8192)
+                summaryStream = stream
+                val line = summary.lineSequence().lastOrNull { it.isNotBlank() }?.trim()
+                if (!line.isNullOrEmpty()) detail = if (line.length <= 480) line else "…" + line.takeLast(479)
+                null
+            }
+            "TOOL_CALL" -> {
+                val name = runCatching { mapper.readTree(text).path("name").asText("") }.getOrNull()
+                toolActivity(name)
+            }
+            else -> null
+        }
+    }
+
+    private fun toolActivity(name: String?): JobActivity {
+        detail = when (name) {
+            resultTool -> "Het antwoord wordt samengesteld"
+            "Read" -> "Leest een bronbestand"
+            "Grep", "Glob" -> "Doorzoekt bestanden"
+            else -> "Gebruikt een hulpmiddel"
+        }
+        return if (name == resultTool) JobActivity.WRITING else JobActivity.USING_TOOL
+    }
+
     /** Geeft de nieuwe bezigheid terug als die door deze tekst verandert, anders null. */
     fun read(text: String): JobActivity? {
         val buffer = tail + text
         var current: JobActivity? = null
+        val previousLength = tail.length
         for (match in BLOCK.findAll(buffer)) {
             val after = buffer.substring(match.range.last + 1, minOf(buffer.length, match.range.last + 1 + NAME_WINDOW))
-            current = when (match.groupValues[1]) {
-                "thinking" -> JobActivity.THINKING
-                "text" -> JobActivity.WRITING
-                else -> if (NAME.find(after)?.groupValues?.get(1) == resultTool) JobActivity.WRITING else JobActivity.USING_TOOL
+            val type = match.groupValues[1]
+            val name = if (type == "tool_use") NAME.find(after) else null
+            val end = match.range.last + 1 + (name?.range?.last?.plus(1) ?: 0)
+            if (end <= previousLength) continue
+            current = when (type) {
+                "thinking" -> JobActivity.THINKING.also { detail = "Denkt na" }
+                "text" -> JobActivity.WRITING.also { detail = "Formuleert tekst" }
+                else -> toolActivity(name?.groupValues?.get(1))
             }
         }
         tail = buffer.takeLast(TAIL_CHARS)

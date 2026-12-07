@@ -281,36 +281,6 @@ function renderAnswer(container, turn, heading, shared = false) {
   container.append(content);
   if (shared) return;
   if (heading === "Uitgebreid artikel" || heading === "Antwoord") metadata.after(shareControls(turn.id));
-  const pdf = element("button", "Download antwoord als PDF");
-  pdf.onclick = async () => {
-    pdf.disabled = true;
-    pdf.textContent = "PDF wordt gemaakt…";
-    try {
-      const token = sessionStorage.getItem("archief-account");
-      const r = await fetch(
-        apiUrl(
-          "/api/ai-search/" + encodeURIComponent(turn.id) + "/export/pdf",
-        ),
-        {
-          credentials: "include",
-          headers: token ? { Authorization: "Bearer " + token } : {},
-        },
-      );
-      if (!r.ok) throw Error();
-      const url = URL.createObjectURL(await r.blob()),
-        a = element("a");
-      a.href = url;
-      a.download = "Archiefantwoord.pdf";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch {
-      container.append(element("p", "Downloaden is niet gelukt."));
-    } finally {
-      pdf.disabled = false;
-      pdf.textContent = "Download antwoord als PDF";
-    }
-  };
-  container.append(pdf);
 }
 
 function follow(session, sequence) {
@@ -331,33 +301,25 @@ function follow(session, sequence) {
   earlier.append(element("summary", "Eerste snelle antwoord teruglezen"));
   const notice = element("p");
   notice.setAttribute("role", "status");
-  const retry = element("button", "Uitgebreid artikel aanvragen");
-  retry.className = "secondary";
-  results.replaceChildren(title, progress, notice, article, quick, earlier, preview, retry);
+  results.replaceChildren(title, progress, notice, article, quick, earlier, preview);
   showDetail();
   let timer, revision = 0, failures = 0;
-  let changed = false, stoppedWaiting = false;
-  async function change(endpoint, error) {
-    if (changed) return;
-    changed = true;
-    stop.disabled = retry.disabled = true;
+  let stoppedWaiting = false;
+  stop.onclick = async () => {
+    stop.disabled = true;
     try {
-      const updated = await request(path + endpoint, {method: "POST"});
+      const updated = await request(path + "/cancel", {method: "POST"});
       if (sequence !== following) return;
       ++revision;
-      stoppedWaiting = endpoint === "/cancel" && updated.turns.at(-1)?.id === original.id && updated.turns.at(-1).status === "SUCCEEDED" && !updated.turns.at(-1).articleRequested;
+      const latest = updated.turns.at(-1);
+      stoppedWaiting = latest?.id === original.id && latest.status === "SUCCEEDED" && !latest.articleRequested;
       session = updated;
       notice.textContent = "";
       paint();
     } catch {
-      if (sequence === following) notice.textContent = error;
-    } finally {
-      changed = false;
-      stop.disabled = retry.disabled = false;
-    }
-  }
-  stop.onclick = () => change("/cancel", "Stoppen is niet gelukt. Probeer het opnieuw.");
-  retry.onclick = () => change("/turns/" + original.id + "/expand", "Het artikel kon niet worden gestart.");
+      if (sequence === following) notice.textContent = "Stoppen is niet gelukt. Probeer het opnieuw.";
+    } finally { stop.disabled = false; }
+  };
   function paint() {
     clearTimeout(timer);
     const source = session.turns.find(t => t.id === original.id);
@@ -369,20 +331,27 @@ function follow(session, sequence) {
     const ready = Boolean(expanded?.answerHtml);
     const provisional = Boolean(source.answerHtml && running);
     const message = progress.querySelector(".phase");
-    let phase;
-    if (waiting) phase = "Het snelle antwoord is klaar. Het uitgebreide onderzoek staat in de wachtrij.";
-    else if (running) phase = (expanded ? "Uitgebreid artikel · " : "") + (current.progressMessage || "De onderzoeker bereidt de zoekopdracht voor…");
-    else if (complete) phase = ready ? "Het uitgebreide artikel is klaar." :
-      source.articleRequested && !source.moreAvailable ? "Onderzoek afgerond. Er zijn te weinig bronnen voor een uitgebreider artikel." : "Het antwoord is klaar.";
-    else if (stoppedWaiting || current.status === "CANCELLED") phase = source.answerHtml
-      ? "Het uitgebreide onderzoek is gestopt. Uw snelle antwoord en bronnen staan hieronder." : "Het onderzoek is gestopt.";
-    else phase = current.errorMessage || "Het onderzoek kon niet worden afgerond.";
-    if (message.textContent !== phase) message.textContent = phase;
-    const percent = current.progressPercent || 0;
-    const scaled = stoppedWaiting ? 50 : expanded ? 50 + percent * .49 : waiting ? 50 : source.articleRequested ? percent * .5 : percent;
-    bar.value = complete ? 100 : Math.min(99, Math.max(bar.value, Math.round(scaled)));
-    progress.querySelector(".elapsed").textContent = bar.value + "% · " + formatDuration((source.durationSeconds || 0) + (expanded?.durationSeconds || 0));
-    stop.hidden = !running;
+    progress.hidden = !running;
+    if (running) {
+      const phase = waiting ? "Het snelle antwoord is klaar. Het uitgebreide onderzoek staat in de wachtrij." :
+        (expanded ? "Uitgebreid artikel · " : "") + (current.progressMessage || "De onderzoeker bereidt de zoekopdracht voor…");
+      if (message.textContent !== phase) message.textContent = phase;
+      const detail = progress.querySelector(".live-activity");
+      const lastStep = current.steps?.at(-1)?.text;
+      const activity = waiting ? "" : current.liveActivity || (lastStep && !phase.includes(lastStep) ? lastStep : "");
+      if (detail.textContent !== activity) detail.textContent = activity;
+      detail.hidden = !activity;
+      const percent = current.progressPercent || 0;
+      const scaled = expanded ? 50 + percent * .49 : waiting ? 50 : source.articleRequested ? percent * .5 : percent;
+      bar.value = Math.min(99, Math.max(bar.value, Math.round(scaled)));
+      progress.querySelector(".elapsed").textContent = bar.value + "% · " + formatDuration((source.durationSeconds || 0) + (expanded?.durationSeconds || 0));
+    } else if (stoppedWaiting || current.status === "CANCELLED") {
+      notice.textContent = source.answerHtml ? "Het uitgebreide onderzoek is gestopt. Uw snelle antwoord en bronnen staan hieronder." : "Het onderzoek is gestopt.";
+    } else if (!complete) {
+      notice.textContent = current.errorMessage || "Het onderzoek kon niet worden afgerond.";
+    } else if (!ready && source.articleRequested && !source.moreAvailable) {
+      notice.textContent = "Er zijn te weinig bronnen voor een uitgebreider artikel.";
+    }
     stop.textContent = expanded || waiting ? "Artikel stoppen" : "Onderzoek stoppen";
     const steps = progress.querySelector(".steps");
     const texts = [...source.steps || [], ...expanded?.steps || []].map(step => step.text);
@@ -408,8 +377,6 @@ function follow(session, sequence) {
     }
     preview.hidden = ready || !source.preview;
     if (!preview.hidden) showPreview(source.preview, preview);
-    retry.textContent = expanded || stoppedWaiting ? "Artikel opnieuw starten" : "Uitgebreid artikel aanvragen";
-    retry.hidden = running || ready || !source.moreAvailable || !source.answerHtml;
     if (running) timer = setTimeout(poll, 1500);
   }
   async function poll() {

@@ -47,6 +47,8 @@ data class ResearchPreview(
 
 /** Terugkoppeling naar de aanroeper tijdens het onderzoek. */
 interface ResearchListener {
+    val onLiveActivity: ((String) -> Unit)? get() = null
+
     fun progress(percent: Int, message: String)
 
     /** Direct na de snelle zoekstap, vóór het eerste modelwerk: de eerste treffers voor de gebruiker. */
@@ -409,7 +411,7 @@ class ResearchPipelineService(
         val tick = pacer(role, step, inputChars, pace, listener, ::seconds)
         try {
             tick()
-            val outcome = runner.run(StructuredJobRequest(key, role, prompt, schema, timeout, cancelled = { tick(); listener.cancelled() }, attachments = attachments, reasoningEffort = reasoningEffort, onActivity = onActivity))
+            val outcome = runner.run(StructuredJobRequest(key, role, prompt, schema, timeout, cancelled = { tick(); listener.cancelled() }, attachments = attachments, reasoningEffort = reasoningEffort, onActivity = onActivity, onLiveActivity = listener.onLiveActivity))
             stats += ResearchJobStat(role, step, outcome.jobId, outcome.model, outcome.inputTokens, outcome.outputTokens, seconds(), outcome.costUsd, inputChars)
             return outcome.result
         } catch (ex: StructuredJobCancelledException) {

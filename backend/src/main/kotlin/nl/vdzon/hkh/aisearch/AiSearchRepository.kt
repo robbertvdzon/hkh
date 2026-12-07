@@ -343,6 +343,13 @@ class AiSearchRepository(
         jdbc.update("UPDATE ai_search_turn SET research_stats = ?::jsonb, updated_at = CURRENT_TIMESTAMP WHERE id = ?::uuid", statsJson, id)
     }
 
+    fun updateLiveActivity(id: String, text: String) {
+        jdbc.update(
+            "UPDATE ai_search_turn SET live_activity = ? WHERE id = ?::uuid AND status IN ('SUBMITTING','QUEUED','RUNNING')",
+            text, id,
+        )
+    }
+
     fun updateProgress(id: String, status: AiTurnStatus, percent: Int?, message: String?) {
         jdbc.update(
             "UPDATE ai_search_turn SET status = ?, progress_percent = ?, progress_message = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?::uuid AND status IN ('SUBMITTING','QUEUED','RUNNING')",
@@ -353,7 +360,7 @@ class AiSearchRepository(
     fun succeed(id: String, rendered: RenderedAiAnswer) {
         jdbc.update(
             """
-            UPDATE ai_search_turn SET status = 'SUCCEEDED', progress_percent = 100,
+            UPDATE ai_search_turn SET status = 'SUCCEEDED', live_activity = NULL, progress_percent = 100,
                 progress_message = 'Onderzoek afgerond', title = ?, answer_html = ?, sources_html = ?,
                 sources = ?::jsonb, suggested_follow_ups = ?::jsonb, error_message = NULL,
                 more_available = ?, more_summary = ?,
@@ -374,7 +381,7 @@ class AiSearchRepository(
     fun fail(id: String, message: String, cancelled: Boolean = false) {
         jdbc.update(
             """
-            UPDATE ai_search_turn SET status = ?, progress_message = ?, error_message = ?,
+            UPDATE ai_search_turn SET status = ?, live_activity = NULL, progress_message = ?, error_message = ?,
                 updated_at = CURRENT_TIMESTAMP, completed_at = CURRENT_TIMESTAMP
             WHERE id = ?::uuid AND status IN ('SUBMITTING','QUEUED','RUNNING')
             """.trimIndent(),
@@ -395,6 +402,7 @@ class AiSearchRepository(
             status = AiTurnStatus.valueOf(rs.getString("status")),
             progressPercent = (rs.getObject("progress_percent") as Number?)?.toInt(),
             progressMessage = rs.getString("progress_message"),
+            liveActivity = rs.getString("live_activity"),
             title = rs.getString("title"),
             answerHtml = rs.getString("answer_html"),
             sources = parseSources(rs.getString("sources")),
