@@ -3,11 +3,10 @@
 <noscript><p>Schakel JavaScript in om het archief te doorzoeken.</p></noscript>
 <section id="research">
 <h1>Stel een vraag over de geschiedenis van Heemskerk</h1>
-<p class="archive-intro">De AI doorzoekt de foto’s, documenten en verhalen uit het HKH-archief. U krijgt een antwoord met bronnen. Het korte antwoord is meestal binnen 25 seconden klaar.</p>
+<p class="archive-intro">De AI doorzoekt de foto’s, documenten en verhalen uit het HKH-archief. U ziet eerst de gevonden bronnen en een snel antwoord. Daarna verschijnt hier het uitgebreide artikel.</p>
 <div class="sheet ask-card">
 <form id="ask">
 <input id="question" aria-label="Uw archiefvraag" required minlength="3" maxlength="1000" placeholder="Wie was burgemeester Nielen?">
-{% include 'antwoordkeuze.html' %}
 <button type="submit" disabled>Vraag stellen</button></form>
 <div class="archive-tools"><a href="{{ archive_base }}?zoeken=handmatig">Handmatig zoeken</a>
 <a href="{{ archive_base }}?weergave=mijn-vragen">Mijn archiefvragen</a><a data-staff-link hidden href="/archief/medewerkers/">Onderzoek voor medewerkers</a></div>
@@ -25,14 +24,14 @@
 {% for key,name in [('', 'Alle collecties'),('archief','Krantenknipsels en documenten'),('beeldbank','Beeldbank'),('library','Bibliotheek'),('bidprent','Bidprentjes'),('artikelen','Heemskring-artikelen'),('objecten','Objecten'),('transcripties','Transcripties')] %}
 <label><input type="radio" name="collection" value="{{ key }}"{% if not key %} checked{% endif %}><span>{{ name }}</span><small hidden></small></label>
 {% endfor %}</fieldset>
-<details id="manual-options"><summary>Gericht zoeken en filters</summary>
+<div id="facet-controls" hidden></div>
+<details id="manual-options"><summary>Meer zoekopties</summary>
 <div class="manual-fields">
 <label>Titel bevat<input name="title" maxlength="1000"></label><label>Beschrijving bevat<input name="description" maxlength="1000"></label>
 <label>Vanaf jaar<input name="from" type="number" min="1" max="2100"></label><label>Tot en met jaar<input name="to" type="number" min="1" max="2100"></label>
 <label>Zoekwijze<select name="mode"><option value="web">Gewoon zoeken</option><option value="and">Alle woorden</option><option value="or">Een van de woorden</option><option value="phrase">Exact deze tekst</option></select></label>
 <label>Sorteren op<select name="sort"><option value="relevance">Relevantie</option><option value="title">Titel</option><option value="newest">Nieuwste eerst</option><option value="oldest">Oudste eerst</option><option value="number">Inventarisnummer</option></select></label></div>
-<div id="facet-controls" hidden><label>Filter op<select id="facet-key"></select></label><div class="manual-fields"><label>Zoek een filterwaarde<input id="facet-query" placeholder="Typ om te zoeken" autocomplete="off"></label><label>Filterwaarde<select id="facet-value"></select></label></div><button type="button" class="secondary" id="add-filter">Filter toepassen</button></div><div id="filters"></div>
-<button type="submit" class="secondary">Zoek met deze filters</button></details></form></section>
+</details><div id="filters" aria-label="Actieve filters"></div></form></section>
 <section id="history" hidden>
 <a class="crumb" href="{{ archive_base }}">← Naar het archief</a>
 <h1>Mijn archiefvragen</h1><p id="account-intro">Log in met Google om uw archiefvragen ook op een ander apparaat terug te vinden.</p>
@@ -41,26 +40,16 @@
 <h2>Eerdere vragen</h2><div id="sessions"></div></section>
 <div id="research-nav" class="research-nav" hidden><a href="{{ archive_base }}">← Naar het archief</a><a href="{{ archive_base }}?weergave=mijn-vragen">Mijn archiefvragen</a></div>
 <div id="results" tabindex="-1"></div>
-<template id="article-prompt">
-<dialog class="article-prompt" aria-labelledby="article-prompt-title" aria-describedby="article-prompt-intro">
-<h2 id="article-prompt-title">Wilt u ook een uitgebreid artikel?</h2>
-<p id="article-prompt-intro">Uw onderzoek loopt al. Het korte antwoord is meestal binnen 25 seconden klaar. Voor het artikel onderzoekt de AI de bronnen verder. Dat duurt een paar minuten.</p>
-<label class="remember-choice"><input type="checkbox"> Niet meer vragen op dit apparaat</label>
-<p class="preference-hint">Uw keuze kunt u later wijzigen bij het vraagveld.</p>
-<div class="prompt-actions">
-<button type="button" class="secondary" value="short" autofocus>Alleen het korte antwoord</button>
-<button type="button" value="article">Ja, ook een artikel</button>
-</div>
-</dialog></template>
 <template id="investigation">
 <section class="research-card">
 <strong class="phase" role="status"></strong>
 <progress max="100" aria-label="Voortgang van het onderzoek"></progress>
 <div class="research-actions"><span class="elapsed"></span><button class="secondary stop">Stoppen</button></div>
-<ol class="steps"></ol><div class="preview"></div>
+<details class="research-steps"><summary>Onderzoeksstappen</summary><ol class="steps"></ol></details>
 <p class="research-help">U kunt deze pagina sluiten. Bij ‘Mijn archiefvragen’ kunt u het onderzoek weer openen.</p>
 </section></template></div>
 <script src="{{ assets['archive-login.js'] }}" defer></script>
 <script src="{{ assets['archive-api.js'] }}" defer></script>
 <script src="{{ assets['source-preview.js'] }}" defer></script>
+<script src="{{ assets['archive-sharing.js'] }}" defer></script>
 <script src="{{ assets['archive.js'] }}" defer></script>{% endblock %}

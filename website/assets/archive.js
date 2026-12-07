@@ -55,7 +55,7 @@ function manualParams() {
 }
 
 function hasManualCriteria(params) {
-  return ["q", "from", "to", "fq", "filter"].some(key => params.has(key));
+  return ["q", "collection", "from", "to", "fq", "filter"].some(key => params.has(key));
 }
 
 async function search(criteria, page = 0, focusResults = false) {
@@ -192,11 +192,11 @@ function showPreview(preview, box) {
   box.dataset.preview = version;
   box.replaceChildren();
   box.append(
-    element("h3", "Eerste treffers"),
+    element("h3", "Eerste gevonden bronnen"),
     element(
       "p",
       preview.total +
-        " archiefstukken gevonden. De AI beoordeelt nu welke bij uw vraag passen.",
+        " archiefstukken gevonden.",
     ),
   );
   const collections = {
@@ -224,7 +224,10 @@ function showPreview(preview, box) {
       row.append(img);
     }
     const label = element("div");
-    label.append(element("strong", recordTitle(hit)));
+    const link = element("a", recordTitle(hit));
+    link.href = archiveBase + "#/objecten/" + encodeURIComponent(hit.collection) + "/" + encodeURIComponent(hit.ident);
+    enableSourcePreview(link, archiveBase);
+    label.append(link);
     if (hit.year || hit.snippet)
       label.append(
         element("small", [hit.year, hit.snippet].filter(Boolean).join(" · ")),
@@ -235,8 +238,8 @@ function showPreview(preview, box) {
   box.append(list);
 }
 
-function renderAnswer(container, turn, heading) {
-  if (container.dataset.answer === turn.id) return;
+function renderAnswer(container, turn, heading, shared = false) {
+  if (!shared && container.dataset.answer === turn.id) return;
   container.dataset.answer = turn.id;
   container.replaceChildren();
   const metadata = element("p");
@@ -250,11 +253,13 @@ function renderAnswer(container, turn, heading) {
         ? "1 bron gebruikt"
         : turn.sources.length + " bronnen gebruikt",
     );
+  const articleTitle = heading === "Uitgebreid artikel" || shared;
+  if (articleTitle && turn.title) stats.unshift(heading);
   metadata.textContent = stats.join(" · ");
   container.append(
-    element("h2", heading),
+    element("h2", articleTitle && turn.title ? turn.title : heading),
     metadata,
-    ...(turn.title && turn.title !== turn.question && heading !== "Kort antwoord"
+    ...(!articleTitle && turn.title && turn.title !== turn.question && heading !== "Kort antwoord"
       ? [element("h3", turn.title)]
       : []),
     element(
@@ -273,6 +278,9 @@ function renderAnswer(container, turn, heading) {
     content.append(section);
   }
   for (const link of content.querySelectorAll("a[href]")) enableSourcePreview(link, archiveBase);
+  container.append(content);
+  if (shared) return;
+  if (heading === "Uitgebreid artikel" || heading === "Antwoord") metadata.after(shareControls(turn.id));
   const pdf = element("button", "Download antwoord als PDF");
   pdf.onclick = async () => {
     pdf.disabled = true;
@@ -302,182 +310,107 @@ function renderAnswer(container, turn, heading) {
       pdf.textContent = "Download antwoord als PDF";
     }
   };
-  container.append(content, pdf);
+  container.append(pdf);
 }
 
-function renderProgress(box, turn, cancel) {
-  if (!box.firstElementChild) {
-    box.append(document.querySelector("#investigation").content.cloneNode(true));
-  }
-  const phase = box.querySelector(".phase");
-  if (["CANCELLED", "FAILED", "SUCCEEDED"].includes(turn.status)) {
-    const message = turn.status === "CANCELLED" ? "Het onderzoek is gestopt." :
-      turn.errorMessage || "Er is geen antwoord beschikbaar.";
-    box.replaceChildren(element("p", message));
-    return;
-  }
-  const message = turn.progressMessage || "De onderzoeker leest uw vraag…";
-  if (phase.textContent !== message) phase.textContent = message;
-  const progress = box.querySelector("progress");
-  if (turn.progressPercent == null) progress.removeAttribute("value");
-  else progress.value = turn.progressPercent;
-  box.querySelector(".elapsed").textContent = formatDuration(turn.durationSeconds) + " bezig";
-  const stop = box.querySelector(".stop");
-  stop.textContent = turn.expandsTurnId ? "Artikel stoppen" : "Stoppen";
-  stop.onclick = () => cancel(stop);
-  const steps = box.querySelector(".steps");
-  const texts = (turn.steps || []).map((step) => step.text);
-  if (steps.dataset.version !== JSON.stringify(texts)) {
-    steps.replaceChildren(...texts.map((text) => element("li", text)));
-    steps.dataset.version = JSON.stringify(texts);
-  }
-  showPreview(turn.preview, box.querySelector(".preview"));
-}
-
-function follow(session, sequence, promptForArticle = false) {
+function follow(session, sequence) {
   if (sequence !== following) return;
   const path = "/api/ai-search/sessions/" + encodeURIComponent(session.id);
   const last = session.turns.at(-1);
   const original = session.turns.find(t => t.id === last.expandsTurnId) || last;
   const title = element("h1", original.question);
   title.className = "investigation-title";
+  const progress = document.querySelector("#investigation").content.firstElementChild.cloneNode(true);
+  const bar = progress.querySelector("progress");
+  const stop = progress.querySelector(".stop");
   const quick = element("section");
-  const offer = element("aside");
-  offer.className = "article-offer";
-  const articleStatus = element("p");
-  articleStatus.setAttribute("role", "status");
-  const articleLink = element("button");
-  articleLink.className = "text-action";
   const article = element("section");
-  article.tabIndex = -1;
-  articleLink.onclick = (event) => {
-    event.preventDefault();
-    article.focus({ preventScroll: true });
-    article.scrollIntoView({ block: "start" });
-  };
-  article.className = "archive-article";
+  const preview = element("section");
+  preview.className = "preview";
+  const earlier = element("details");
+  earlier.append(element("summary", "Eerste snelle antwoord teruglezen"));
   const notice = element("p");
   notice.setAttribute("role", "status");
-  results.replaceChildren(title, articleStatus, quick, offer, article, notice);
+  const retry = element("button", "Uitgebreid artikel aanvragen");
+  retry.className = "secondary";
+  results.replaceChildren(title, progress, notice, article, quick, earlier, preview, retry);
   showDetail();
   let timer, revision = 0, failures = 0;
-  let sending = false;
-  function showOffer(state, source) {
-    // Tijdens het onderzoek staat de keuze boven de lijst met voorlopige treffers.
-    const steps = quick.querySelector(".steps");
-    if (steps && offer.nextElementSibling !== steps) steps.before(offer);
-    else if (!steps && offer.parentNode !== results) quick.after(offer);
-    if (offer.dataset.state === state) return;
-    offer.dataset.state = state;
-    offer.classList.remove("compact-offer");
-    offer.hidden = state === "hidden";
-    offer.replaceChildren();
-    if (offer.hidden) return;
-    if (state === "requested" || state === "waiting") {
-      offer.append(element("strong", "Uw artikel is aangevraagd"), element("p", state === "requested"
-        ? "U krijgt eerst het korte antwoord. Het artikel volgt hier vanzelf."
-        : "Het korte antwoord is klaar. Het aanvullende onderzoek begint zodra de onderzoeker beschikbaar is."));
-      return;
-    }
-    if (state === "no-sources") {
-      offer.append(element("p", "De onderzoeker vond te weinig bronnen voor een aanvullend artikel."));
-      return;
-    }
-    const retry = state === "retry";
-    const button = element("button", retry ? "Artikel opnieuw aanvragen" : "Uitgebreid artikel aanvragen");
-    button.className = "secondary";
-    offer.classList.add("compact-offer");
-    offer.append(button);
-    button.onclick = () => requestArticle(source, button, retry);
-  }
-  async function requestArticle(source, button, retry = false) {
-    if (sending) return;
-    sending = true;
-    button.disabled = true;
-    const endpoint = source.quickFirst && !retry ? "article" : "expand";
+  let changed = false, stoppedWaiting = false;
+  async function change(endpoint, error) {
+    if (changed) return;
+    changed = true;
+    stop.disabled = retry.disabled = true;
     try {
-      const updated = await request(path + "/turns/" + encodeURIComponent(source.id) + "/" + endpoint, { method: "POST" });
+      const updated = await request(path + endpoint, {method: "POST"});
       if (sequence !== following) return;
       ++revision;
+      stoppedWaiting = endpoint === "/cancel" && updated.turns.at(-1)?.id === original.id && updated.turns.at(-1).status === "SUCCEEDED" && !updated.turns.at(-1).articleRequested;
       session = updated;
       notice.textContent = "";
       paint();
     } catch {
-      if (sequence === following) notice.textContent = "We konden de aanvraag niet bevestigen. Probeer het opnieuw.";
-      button.disabled = false;
-    } finally { sending = false; }
-  }
-
-  let prompt;
-  function updatePrompt(state, source) {
-    const eligible = state === "searching" && !source.answerHtml;
-    if (prompt?.open && !eligible) prompt.close();
-    if (promptForArticle && eligible) {
-      promptForArticle = false;
-      prompt = document.querySelector("#article-prompt").content.firstElementChild.cloneNode(true);
-      results.append(prompt);
-      prompt.addEventListener("close", () => {
-        prompt.remove();
-        if (sequence === following) results.focus({preventScroll:true});
-      }, {once:true});
-      for (const action of prompt.querySelectorAll("button")) {
-        action.onclick = () => {
-          if (prompt.querySelector("input").checked) {
-            if (rememberAnswer(action.value)) resetAnswerChoice();
-            else notice.textContent = "Uw keuze kon niet worden onthouden op dit apparaat.";
-          }
-          prompt.close();
-          if (action.value === "article") requestArticle(source, offer.querySelector("button"));
-        };
-      }
-      prompt.showModal();
+      if (sequence === following) notice.textContent = error;
+    } finally {
+      changed = false;
+      stop.disabled = retry.disabled = false;
     }
   }
-
-  async function cancel(button) {
-    button.disabled = true;
-    try {
-      const updated = await request(path + "/cancel", { method: "POST" });
-      if (sequence !== following) return;
-      ++revision;
-      session = updated;
-      paint();
-    } catch { notice.textContent = "Stoppen is niet gelukt. Probeer het opnieuw."; button.disabled = false; }
-  }
+  stop.onclick = () => change("/cancel", "Stoppen is niet gelukt. Probeer het opnieuw.");
+  retry.onclick = () => change("/turns/" + original.id + "/expand", "Het artikel kon niet worden gestart.");
   function paint() {
     clearTimeout(timer);
     const source = session.turns.find(t => t.id === original.id);
     const expanded = session.turns.filter(t => t.expandsTurnId === source.id).at(-1);
-    const active = t => ["RUNNING", "SUBMITTING", "QUEUED"].includes(t.status);
-    if (source.answerHtml) renderAnswer(quick, source, source.quickFirst || source.answerKind === "short" ? "Kort antwoord" : "Antwoord");
-    else renderProgress(quick, source, cancel);
-    let state = "hidden";
-    if (!expanded && (source.quickFirst || source.moreAvailable)) {
-      if (active(source)) state = source.articleRequested ? "requested" : "searching";
-      else if (source.answerHtml && source.moreAvailable) state = source.articleRequested ? "waiting" : "answered";
-      else if (source.answerHtml && source.articleRequested) state = "no-sources";
+    const current = expanded || source;
+    const waiting = !expanded && source.status === "SUCCEEDED" && source.articleRequested && source.moreAvailable;
+    const running = waiting || ["RUNNING", "SUBMITTING", "QUEUED"].includes(current.status);
+    const complete = !running && !stoppedWaiting && current.status === "SUCCEEDED";
+    const ready = Boolean(expanded?.answerHtml);
+    const provisional = Boolean(source.answerHtml && running);
+    const message = progress.querySelector(".phase");
+    let phase;
+    if (waiting) phase = "Het snelle antwoord is klaar. Het uitgebreide onderzoek staat in de wachtrij.";
+    else if (running) phase = (expanded ? "Uitgebreid artikel · " : "") + (current.progressMessage || "De onderzoeker bereidt de zoekopdracht voor…");
+    else if (complete) phase = ready ? "Het uitgebreide artikel is klaar." :
+      source.articleRequested && !source.moreAvailable ? "Onderzoek afgerond. Er zijn te weinig bronnen voor een uitgebreider artikel." : "Het antwoord is klaar.";
+    else if (stoppedWaiting || current.status === "CANCELLED") phase = source.answerHtml
+      ? "Het uitgebreide onderzoek is gestopt. Uw snelle antwoord en bronnen staan hieronder." : "Het onderzoek is gestopt.";
+    else phase = current.errorMessage || "Het onderzoek kon niet worden afgerond.";
+    if (message.textContent !== phase) message.textContent = phase;
+    const percent = current.progressPercent || 0;
+    const scaled = stoppedWaiting ? 50 : expanded ? 50 + percent * .49 : waiting ? 50 : source.articleRequested ? percent * .5 : percent;
+    bar.value = complete ? 100 : Math.min(99, Math.max(bar.value, Math.round(scaled)));
+    progress.querySelector(".elapsed").textContent = bar.value + "% · " + formatDuration((source.durationSeconds || 0) + (expanded?.durationSeconds || 0));
+    stop.hidden = !running;
+    stop.textContent = expanded || waiting ? "Artikel stoppen" : "Onderzoek stoppen";
+    const steps = progress.querySelector(".steps");
+    const texts = [...source.steps || [], ...expanded?.steps || []].map(step => step.text);
+    if (steps.dataset.version !== JSON.stringify(texts)) {
+      steps.replaceChildren(...texts.map(text => element("li", text)));
+      steps.dataset.version = JSON.stringify(texts);
     }
-    if (expanded && ["CANCELLED", "FAILED"].includes(expanded.status) && source.moreAvailable) state = "retry";
-    showOffer(state, source);
-    updatePrompt(state, source);
-    if (expanded) {
-      const label = expanded.answerHtml ? "Lees het uitgebreide artikel ↓" :
-        active(expanded) ? "Het artikel wordt geschreven. Bekijk de voortgang ↓" : "Bekijk de status van uw artikel ↓";
-      if (articleLink.textContent !== label) {
-        articleLink.textContent = label;
-        articleStatus.replaceChildren(articleLink);
-      }
-      if (article.dataset.turn !== expanded.id) {
-        article.replaceChildren();
-        article.dataset.turn = expanded.id;
-      }
-      if (expanded.answerHtml) renderAnswer(article, expanded, "Uitgebreid artikel");
-      else {
-        if (!article.firstElementChild) article.append(element("h2", "Uitgebreid artikel"), element("div"));
-        renderProgress(article.lastElementChild, expanded, cancel);
-      }
+    steps.parentElement.hidden = !texts.length;
+    article.hidden = !ready;
+    if (ready) renderAnswer(article, expanded, "Uitgebreid artikel");
+    earlier.hidden = !ready || !source.answerHtml;
+    if (ready && quick.parentElement !== earlier) earlier.append(quick);
+    quick.hidden = !source.answerHtml;
+    if (source.answerHtml) {
+      renderAnswer(quick, source, source.quickFirst || expanded || source.answerKind === "short" ? "Kort antwoord" : "Antwoord");
+      if (source.quickFirst || expanded) quick.querySelector("h2").textContent = provisional ? "Voorlopig snel antwoord" : "Snel antwoord";
+      let hint = quick.querySelector(".quick-note");
+      if (provisional && !hint) {
+        hint = element("p", "Meer details volgen in het uitgebreide artikel.");
+        hint.className = "quick-note";
+        quick.firstElementChild.after(hint);
+      } else if (!provisional) hint?.remove();
     }
-    if (active(source) || state === "waiting" || (expanded && active(expanded))) timer = setTimeout(poll, 1500);
+    preview.hidden = ready || !source.preview;
+    if (!preview.hidden) showPreview(source.preview, preview);
+    retry.textContent = expanded || stoppedWaiting ? "Artikel opnieuw starten" : "Uitgebreid artikel aanvragen";
+    retry.hidden = running || ready || !source.moreAvailable || !source.answerHtml;
+    if (running) timer = setTimeout(poll, 1500);
   }
   async function poll() {
     if (sequence !== following) return;
@@ -512,15 +445,14 @@ questionForm.onsubmit = async (event) => {
   button.disabled = true;
   showDetail("Uw onderzoek wordt gestart…");
   try {
-    const choice = answerChoice.value;
-    const session = await startArchiveQuestion(question, choice);
+    const session = await startArchiveQuestion(question);
     if (sequence !== following) return;
     history.pushState(
       null,
       "",
       archiveBase + "#onderzoek=" + encodeURIComponent(session.id),
     );
-    await follow(session, sequence, choice === "ask");
+    await follow(session, sequence);
   } catch (error) {
     if (sequence === following) results.textContent = error.message;
   } finally {
@@ -715,96 +647,108 @@ const facetFields = {
 const activeFilters = new Set();
 const collectionSelect = archive.elements.collection,
   facetBox = document.querySelector("#facet-controls");
-const fieldSelect = document.querySelector("#facet-key"),
-  valueSelect = document.querySelector("#facet-value"),
-  fragment = document.querySelector("#facet-query");
-let facetRequest = 0,
-  timer;
+const filterList = document.querySelector("#filters");
+
 function paintFilters() {
-  const list = document.querySelector("#filters");
-  list.replaceChildren();
+  filterList.replaceChildren();
   for (const entry of activeFilters) {
-    const remove = element("button", entry + " ×");
+    const label = entry.replace(":", ": ");
+    const remove = element("button", label + " ×");
     remove.type = "button";
     remove.className = "secondary";
-    remove.setAttribute("aria-label", "Filter verwijderen: " + entry);
+    remove.setAttribute("aria-label", "Filter verwijderen: " + label);
     remove.onclick = () => {
       activeFilters.delete(entry);
       paintFilters();
+      closeFacet();
       archive.requestSubmit();
+      (filterList.firstElementChild || facetBox.querySelector("summary"))?.focus();
     };
-    list.append(remove);
+    filterList.append(remove);
   }
 }
-async function loadValues() {
-  const version = ++facetRequest;
-  const params = manualParams();
-  params.set("facet", fieldSelect.value);
-  params.set("facetQuery", fragment.value);
-  const add = document.querySelector("#add-filter");
-  function prompt(text) {
-    const option = element("option", text);
-    option.value = "";
-    valueSelect.replaceChildren(option);
-    add.disabled = true;
-  }
-  prompt("Filterwaarden ophalen…");
-  if (!fieldSelect.value) return;
-  try {
-    const facet = await request("/api/collections/facets?" + params);
-    if (version !== facetRequest) return;
-    if (!facet.values.length) {
-      prompt("Geen waarden gevonden");
-      return;
-    }
-    valueSelect.replaceChildren();
-    add.disabled = false;
-    for (const entry of facet.values) {
-      const option = element("option", entry.value + " (" + entry.count + ")");
-      option.value = entry.value;
-      valueSelect.append(option);
-    }
-  } catch {
-    if (version === facetRequest) prompt("Waarden niet beschikbaar");
-  }
+
+function closeFacet() {
+  const panel = facetBox.querySelector("details[open]");
+  if (panel) panel.open = false;
 }
+
+function facetPicker(key) {
+  const panel = element("details");
+  panel.name = "collection-facet";
+  const summary = element("summary", key);
+  const input = element("input");
+  input.type = "search";
+  input.placeholder = "Zoek binnen " + key.toLocaleLowerCase("nl");
+  input.setAttribute("aria-label", input.placeholder);
+  const choices = element("div");
+  choices.className = "facet-values";
+  const feedback = element("small");
+  feedback.setAttribute("role", "status");
+  panel.append(summary, input, feedback, choices);
+  let timer, revision = 0;
+  async function load(version) {
+    const params = manualParams();
+    params.set("facet", key);
+    params.set("facetQuery", input.value.trim());
+    try {
+      const facet = await request("/api/collections/facets?" + params);
+      if (version !== revision || !panel.open || !panel.isConnected) return;
+      feedback.textContent = facet.values.length ? "" : "Geen waarden gevonden.";
+      for (const {value, count} of facet.values) {
+        const button = element("button", value + " (" + count.toLocaleString("nl-NL") + ")");
+        button.className = "secondary";
+        button.type = "button";
+        const entry = key + ":" + value;
+        button.disabled = activeFilters.has(entry);
+        button.onclick = () => {
+          activeFilters.add(entry);
+          paintFilters();
+          panel.open = false;
+          summary.focus();
+          archive.requestSubmit();
+        };
+        choices.append(button);
+      }
+    } catch {
+      if (version === revision) feedback.textContent = "Ophalen is niet gelukt. Open dit filter opnieuw.";
+    }
+  }
+  function refresh(delay) {
+    clearTimeout(timer);
+    const version = ++revision;
+    choices.replaceChildren();
+    feedback.textContent = "Waarden ophalen…";
+    if (panel.open) timer = setTimeout(() => load(version), delay);
+  }
+  panel.ontoggle = () => {
+    input.value = "";
+    refresh(0);
+  };
+  input.oninput = () => refresh(180);
+  input.onkeydown = event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      choices.querySelector("button:enabled")?.focus();
+    }
+  };
+  return panel;
+}
+archive.addEventListener("input", event => {
+  if (!facetBox.contains(event.target)) closeFacet();
+});
 collectionPicker.onchange = () => {
   activeFilters.clear();
   paintFilters();
-  fieldSelect.replaceChildren();
-  fragment.value = "";
   const keys = facetFields[collectionSelect.value] || [];
   facetBox.hidden = !keys.length;
-  for (const key of keys) fieldSelect.append(element("option", key));
-  ++facetRequest;
-  if (document.querySelector("#manual-options").open) loadValues();
-  const criteria = manualParams();
-  if (hasManualCriteria(criteria)) archive.requestSubmit();
+  facetBox.replaceChildren(...keys.map(facetPicker));
+  if (hasManualCriteria(manualParams())) archive.requestSubmit();
   else {
     ++following;
     lastManualSearch = null;
     results.replaceChildren();
     showCollectionCounts(null);
-  }
-};
-document.querySelector("#manual-options").ontoggle = event => {
-  if (event.target.open && !facetBox.hidden) loadValues();
-};
-fieldSelect.onchange = () => {
-  fragment.value = "";
-  loadValues();
-};
-fragment.oninput = () => {
-  clearTimeout(timer);
-  ++facetRequest;
-  document.querySelector("#add-filter").disabled = true;
-  timer = setTimeout(loadValues, 220);
-};
-document.querySelector("#add-filter").onclick = () => {
-  if (valueSelect.value) {
-    activeFilters.add(fieldSelect.value + ":" + valueSelect.value);
-    paintFilters();
-    archive.requestSubmit();
   }
 };
 
@@ -818,11 +762,13 @@ async function routeArchive() {
     try {
       await follow(
         await request("/api/ai-search/sessions/" + match[1]),
-        sequence, Boolean(match[2]),
+        sequence,
       );
     } catch (error) {
       if (sequence === following) results.textContent = error.message;
     }
+  } else if (location.hash.startsWith("#/gedeeld/")) {
+    await openSharedArticle(location.hash.slice("#/gedeeld/".length), sequence);
   } else if (location.hash.startsWith("#/objecten/")) {
     showDetail("Archiefstuk ophalen…");
     await openObject();
@@ -833,7 +779,6 @@ async function routeArchive() {
       accountButton();
       listSessions();
     } else {
-      resetAnswerChoice();
       const manual = params.get("zoeken") === "handmatig";
       showView(manual ? "manual" : "research");
       if (manual && lastManualSearch) search(lastManualSearch.criteria, lastManualSearch.page);

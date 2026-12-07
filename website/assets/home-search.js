@@ -15,9 +15,8 @@ homeSearch.onsubmit = async (event) => {
   submitQuestion.disabled = true;
   homeStatus.textContent = "Uw archiefonderzoek wordt gestart…";
   try {
-    const choice = answerChoice.value;
-    const session = await startArchiveQuestion(question, choice);
-    location.assign("/archief/#onderzoek=" + encodeURIComponent(session.id) + (choice === "ask" ? "&artikelkeuze" : ""));
+    const session = await startArchiveQuestion(question);
+    location.assign("/archief/#onderzoek=" + encodeURIComponent(session.id));
   } catch (error) {
     homeStatus.textContent = error.message;
     submitQuestion.disabled = false;

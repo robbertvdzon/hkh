@@ -3,7 +3,7 @@ const hkhApiOrigin = "";
 function apiUrl(path) {
   return new URL(path, hkhApiOrigin || location.origin).href;
 }
-if (location.pathname === "/" && location.hash.startsWith("#/objecten/")) {
+if (location.pathname === "/" && /^#\/(objecten|gedeeld)\//.test(location.hash)) {
   location.replace("/archief/" + location.hash);
 }
 

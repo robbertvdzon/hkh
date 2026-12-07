@@ -66,6 +66,38 @@ class AiAnswerShareApiIntegrationTest(
     }
 
     @Test
+    fun `an expanded article shares the original question with the final text`() {
+        val owner = UUID.randomUUID()
+        val (session, quick) = seed(owner)
+        val article = UUID.randomUUID()
+        jdbc.update(
+            """INSERT INTO ai_search_turn (id, session_id, turn_number, question, status, answer_html, expands_turn_id)
+               VALUES (?, ?, 2, 'Werk dit uit', 'SUCCEEDED', '<p>Het volledige artikel.</p>', ?)""",
+            article, session, quick,
+        )
+        val token = publish(article, Cookie(VISITOR_COOKIE, owner.toString()))
+        mvc.get("/api/shared-answers/$token").andExpect {
+            status { isOk() }
+            jsonPath("$.question") { value("De geschiedenis van de Kerklaan?") }
+            jsonPath("$.answerHtml") { value("<p>Het volledige artikel.</p>") }
+        }
+    }
+
+    @Test
+    fun `stopping a queued expansion preserves the quick answer and withdraws its article request`() {
+        val owner = UUID.randomUUID()
+        val (session, quick) = seed(owner)
+        jdbc.update("UPDATE ai_search_turn SET quick_first = true, article_requested = true, more_available = true WHERE id = ?", quick)
+        mvc.post("/api/ai-search/sessions/$session/cancel") { cookie(Cookie(VISITOR_COOKIE, owner.toString())) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.turns[0].status") { value("SUCCEEDED") }
+                jsonPath("$.turns[0].articleRequested") { value(false) }
+                jsonPath("$.turns[0].answerHtml") { value("<p>Een geschiedenis met bronnen.</p>") }
+            }
+    }
+
+    @Test
     fun `another visitor cannot inspect create or revoke a link and unfinished answers cannot be shared`() {
         val owner = UUID.randomUUID()
         val (_, answer) = seed(owner)

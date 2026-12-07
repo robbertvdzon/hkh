@@ -125,6 +125,7 @@ class AiSearchService(
 
     fun cancel(identity: AiSearchIdentity, sessionId: String): AiSearchSessionView {
         requireSession(identity, sessionId)
+        repository.cancelArticleRequest(sessionId)
         cancelActiveTurn(sessionId)
         return sessionView(sessionId)
     }

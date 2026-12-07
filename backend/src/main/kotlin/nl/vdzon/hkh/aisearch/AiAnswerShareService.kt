@@ -40,6 +40,7 @@ class AiAnswerShareService(
         if (answer.status != AiTurnStatus.SUCCEEDED || answer.answerHtml.isNullOrBlank()) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Alleen een afgerond antwoord kan worden gedeeld.")
         }
+        val question = answer.expandsTurnId?.let(repository::findTurn)?.question ?: answer.question
         // Een herhaalde klik houdt dezelfde link en dezelfde leesversie in stand.
         jdbc.update(
             """
@@ -49,7 +50,7 @@ class AiAnswerShareService(
             WHERE turn_item.id = ?::uuid AND ${identity.predicate("session")}
             ON CONFLICT (answer_id) DO NOTHING
             """.trimIndent(),
-            UUID.randomUUID(), CollectionLinks.rewrite(answer.question),
+            UUID.randomUUID(), CollectionLinks.rewrite(question),
             answer.title?.let(CollectionLinks::rewrite), CollectionLinks.rewrite(answer.answerHtml),
             answer.sourcesHtml?.let(CollectionLinks::rewrite), mapper.writeValueAsString(answer.sources), answerId, identity.id,
         )

@@ -160,6 +160,10 @@ class AiSearchRepository(
         sessionId, turnId,
     ) == 1
 
+    fun cancelArticleRequest(sessionId: String) {
+        jdbc.update("UPDATE ai_search_turn SET article_requested = false WHERE session_id = ?::uuid AND article_requested", sessionId)
+    }
+
     /** De bestelling blijft na het sluiten van de browser bestaan. Twee workers kunnen nooit dezelfde bestelling claimen. */
     @Transactional
     fun nextArticle(question: String, maxTurns: Int, maxActive: Int): Pair<AiSearchTurn, AiSearchTurn>? {
