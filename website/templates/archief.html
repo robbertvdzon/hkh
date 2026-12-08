@@ -26,9 +26,9 @@
 <label>Vanaf jaar<input name="from" type="number" min="1" max="2100"></label><label>Tot en met jaar<input name="to" type="number" min="1" max="2100"></label>
 <label>Zoekwijze<select name="mode"><option value="web">Gewoon zoeken</option><option value="and">Alle woorden</option><option value="or">Een van de woorden</option><option value="phrase">Exact deze tekst</option></select></label>
 <label>Sorteren op<select name="sort"><option value="relevance">Relevantie</option><option value="title">Titel</option><option value="newest">Nieuwste eerst</option><option value="oldest">Oudste eerst</option><option value="number">Inventarisnummer</option></select></label></div>
-</details><div id="filters" aria-label="Actieve filters"></div></form></section>
+</details><div id="filters" aria-label="Actieve filters"></div></form><div id="manual-results" tabindex="-1"></div></section>
 <section id="history" hidden>
-<a class="crumb" href="{{ archive_base }}">← Naar het archief</a>
+<a data-archive-back class="crumb" href="{{ archive_base }}">← Naar het archief</a>
 <h1 id="history-heading">Mijn eerder gestelde vragen</h1>
 <p id="history-status" role="status"></p>
 <div id="session-list" hidden>
@@ -46,7 +46,7 @@
 <h1>Mijn account</h1><div id="account"></div>
 <a data-admin-link data-editor-link hidden href="/admin/">Naar mijn beheertaken</a>
 <p><a href="{{ archive_base }}?weergave=mijn-vragen">Mijn eerder gestelde vragen</a></p></section>
-<div id="research-nav" class="research-nav" hidden><a href="{{ archive_base }}">← Naar het archief</a><a href="{{ archive_base }}?weergave=mijn-vragen">Mijn eerder gestelde vragen</a></div>
+<div id="research-nav" class="research-nav" hidden><a data-archive-back href="{{ archive_base }}">← Naar het archief</a><a href="{{ archive_base }}?weergave=mijn-vragen">Mijn eerder gestelde vragen</a></div>
 <div id="results" tabindex="-1"></div>
 <template id="investigation">
 <section class="research-card investigation-progress" aria-label="Voortgang van het archiefonderzoek">

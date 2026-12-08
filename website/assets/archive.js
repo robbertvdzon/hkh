@@ -29,7 +29,7 @@ function mediaUrl(value) {
 }
 const collectionPicker = archive.querySelector(".collection-picker");
 const collectionChoices = [...collectionPicker.querySelectorAll("input")];
-let lastManualSearch;
+const manualResults = document.querySelector("#manual-results");
 
 function showCollectionCounts(counts) {
   const values = new Map((counts || []).map(entry => [entry.collection, entry.count]));
@@ -62,14 +62,16 @@ async function search(criteria, page = 0, focusResults = false) {
   const sequence = ++following;
   const params = new URLSearchParams(criteria);
   params.set("page", String(page));
-  lastManualSearch = {criteria, page};
-  results.textContent = "De collectie wordt doorzocht…";
+  history.replaceState({...history.state, manualSearch: {
+    criteria: criteria.toString(), page, fields: [...new FormData(archive)], expanded: document.querySelector("#manual-options").open,
+  }}, "");
+  manualResults.textContent = "De collectie wordt doorzocht…";
   let data;
   try {
     data = await request("/api/collections/search?" + params);
   } catch (error) {
     if (sequence === following) {
-      results.textContent = error.message;
+      manualResults.textContent = error.message;
       showCollectionCounts(null);
     }
     return;
@@ -80,15 +82,15 @@ async function search(criteria, page = 0, focusResults = false) {
   const collectionLabel = collectionChoices.find(choice => choice.value === scope)?.nextElementSibling.textContent;
   const heading = element("h2", data.total.toLocaleString("nl-NL") + (data.total === 1 ? " resultaat" : " resultaten") +
     (collectionLabel ? " in " + collectionLabel : ""));
-  results.replaceChildren(heading);
+  manualResults.replaceChildren(heading);
   if (!data.total)
-    results.append(
+    manualResults.append(
       element("p", "Probeer een ander zoekwoord of gebruik minder filters."),
     );
-  if (focusResults) results.focus();
+  if (focusResults) manualResults.focus();
   const records = element("div");
   records.className = ["beeldbank", "objecten"].includes(scope) ? "manual-records gallery" : "manual-records";
-  results.append(records);
+  manualResults.append(records);
   for (const item of data.items) {
     const row = document.createElement("details");
     const summary = element("summary");
@@ -150,16 +152,58 @@ async function search(criteria, page = 0, focusResults = false) {
     if (next < 0 || next * data.pageSize >= data.total) continue;
     const button = element("button", label);
     button.onclick = () => search(criteria, next, true);
-    results.append(button);
+    manualResults.append(button);
   }
 }
 let following = 0;
 const questionForm = document.querySelector("#ask");
 
+function pushArchivePage(url) {
+  history.replaceState({...history.state, scrollY: window.scrollY}, "");
+  history.pushState({archiveFrom: location.href}, "", url);
+}
+
+function backDestination() {
+  const from = history.state?.archiveFrom || document.referrer;
+  if (from && new URL(from).origin === location.origin && from !== location.href) return from;
+  return "";
+}
+
+function updateBackLink(link) {
+  const from = backDestination();
+  const fallback = location.hash.startsWith("#/objecten/")
+    ? archiveBase + "?zoeken=handmatig" : archiveBase;
+  link.href = from || fallback;
+  link.textContent = from ? "← Terug" : fallback === archiveBase ? "← Naar het archief" : "← Naar handmatig zoeken";
+}
+
+document.querySelector(".archive-page").addEventListener("click", event => {
+  const link = event.target.closest("a[href]");
+  if (!link || link.target || event.defaultPrevented || event.button !== 0 ||
+      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (link.hasAttribute("data-archive-back")) {
+    if (backDestination() && (history.state?.archiveFrom || history.length > 1)) {
+      event.preventDefault();
+      history.back();
+    }
+    return;
+  }
+  const url = new URL(link.href);
+  if (url.origin !== location.origin || url.pathname !== location.pathname ||
+      !(url.hash.startsWith("#onderzoek=") || url.hash.startsWith("#/objecten/") ||
+        url.searchParams.get("weergave") === "mijn-vragen")) return;
+  if (url.href === location.href) return;
+  event.preventDefault();
+  pushArchivePage(url);
+  routeArchive();
+  window.scrollTo(0, 0);
+});
+
 function showView(name) {
   for (const id of ["research", "manual", "history", "account-view"]) {
     document.getElementById(id).hidden = id !== name;
   }
+  for (const link of document.querySelectorAll("[data-archive-back]")) updateBackLink(link);
   document.querySelector("#research-nav").hidden = name !== "detail";
   results.classList.toggle("research-detail", name === "detail");
 }
@@ -353,11 +397,7 @@ questionForm.onsubmit = async (event) => {
   try {
     const session = await startArchiveQuestion(question);
     if (sequence !== following) return;
-    history.pushState(
-      null,
-      "",
-      archiveBase + "#onderzoek=" + encodeURIComponent(session.id),
-    );
+    pushArchivePage(archiveBase + "#onderzoek=" + encodeURIComponent(session.id));
     await follow(session, sequence);
   } catch (error) {
     if (sequence === following) results.textContent = error.message;
@@ -377,17 +417,17 @@ archive.onsubmit = async (event) => {
   ) {
     ++following;
     showCollectionCounts(null);
-    results.textContent =
+    manualResults.textContent =
       "Het eindjaar moet gelijk zijn aan of na het beginjaar liggen.";
-    results.focus();
+    manualResults.focus();
     return;
   }
   const criteria = manualParams();
   if (!hasManualCriteria(criteria)) {
     ++following;
-    lastManualSearch = null;
+    history.replaceState({...history.state, manualSearch: null}, "");
     showCollectionCounts(null);
-    results.textContent = "Vul een zoekwoord in of kies een zoekfilter.";
+    manualResults.textContent = "Vul een zoekwoord in of kies een zoekfilter.";
     archive.elements.q.focus();
     return;
   }
@@ -695,17 +735,20 @@ function facetPicker(key) {
 archive.addEventListener("input", event => {
   if (!facetBox.contains(event.target)) closeFacet();
 });
-collectionPicker.onchange = () => {
-  activeFilters.clear();
-  paintFilters();
+function showFacetFields() {
   const keys = facetFields[collectionSelect.value] || [];
   facetBox.hidden = !keys.length;
   facetBox.replaceChildren(...keys.map(facetPicker));
+}
+collectionPicker.onchange = () => {
+  activeFilters.clear();
+  paintFilters();
+  showFacetFields();
   if (hasManualCriteria(manualParams())) archive.requestSubmit();
   else {
     ++following;
-    lastManualSearch = null;
-    results.replaceChildren();
+    history.replaceState({...history.state, manualSearch: null}, "");
+    manualResults.replaceChildren();
     showCollectionCounts(null);
   }
 };
@@ -715,7 +758,7 @@ async function routeArchive() {
   results.replaceChildren();
   const match = /^#onderzoek=([a-f0-9-]{36})(&artikelkeuze)?$/i.exec(location.hash);
   if (match) {
-    if (match[2]) history.replaceState(null, "", location.pathname + location.search + "#onderzoek=" + match[1]);
+    if (match[2]) history.replaceState(history.state, "", location.pathname + location.search + "#onderzoek=" + match[1]);
     showDetail("Uw onderzoek wordt geopend…");
     try {
       await follow(
@@ -734,17 +777,31 @@ async function routeArchive() {
     const params = new URLSearchParams(location.search);
     if (params.get("weergave") === "mijn-vragen") {
       showView("history");
-      listSessions();
+      await listSessions();
     } else if (params.get("weergave") === "account") {
       showView("account-view");
       accountButton();
     } else {
       const manual = params.get("zoeken") === "handmatig";
       showView(manual ? "manual" : "research");
-      if (manual && lastManualSearch) search(lastManualSearch.criteria, lastManualSearch.page);
+      const saved = history.state?.manualSearch;
+      if (manual && saved && !manualResults.childElementCount) {
+        for (const [name, value] of saved.fields) archive.elements.namedItem(name).value = value;
+        const criteria = new URLSearchParams(saved.criteria);
+        activeFilters.clear();
+        for (const filter of criteria.getAll("filter")) activeFilters.add(filter);
+        paintFilters();
+        showFacetFields();
+        document.querySelector("#manual-options").open = saved.expanded;
+        await search(criteria, saved.page);
+      }
       questionForm.querySelector("button[type=submit]").disabled = false;
     }
   }
 }
-window.addEventListener("hashchange", routeArchive);
+window.addEventListener("popstate", async () => {
+  const href = location.href;
+  await routeArchive();
+  if (location.href === href && Number.isFinite(history.state?.scrollY)) window.scrollTo(0, history.state.scrollY);
+});
 routeArchive();
