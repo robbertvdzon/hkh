@@ -171,7 +171,7 @@ async function presentationControl(parent) {
   toggle.setAttribute("role", "switch");
   toggle.disabled = true;
   panel.append(toggle, document.createTextNode("Mock request gebruiken"));
-  parent.append(panel, el("small", "Publieke archiefvragen met ADO krijgen het presentatieantwoord na 15 en 90 seconden."));
+  parent.append(panel, el("small", "Publieke archiefvragen met ADO krijgen na 10 seconden het korte antwoord en na 60 seconden het volledige artikel."));
   const path = "/api/admin/ai-search/mock-request";
   try {
     toggle.checked = (await api(path)).enabled;

@@ -51,7 +51,7 @@ class AdoPresentation(
         val article = shares.read(SHARE_TOKEN)
         val start = parent?.createdAt ?: turn.createdAt
         val stages = if (parent == null) quickStages(quick) else ARTICLE
-        val deadline = start.plusSeconds(if (parent == null) 15 else 90)
+        val deadline = start.plusSeconds(if (parent == null) QUICK_SECONDS else ARTICLE_SECONDS)
         val found = article.foundSources.map { ResearchRef(it.collection, it.ident) }
         var previewShown = turn.preview != null
         var lastStage: Stage? = null
@@ -64,7 +64,7 @@ class AdoPresentation(
                 repository.updateLiveActivity(turn.id, stage.activity)
                 lastStage = stage
             }
-            if (parent == null && elapsed >= 4 && quick.preview != null && !previewShown) {
+            if (parent == null && elapsed >= FIRST_SOURCES_SECONDS && quick.preview != null && !previewShown) {
                 repository.recordFoundSources(turn.id, found)
                 repository.savePreview(turn.id, quick.preview)
                 previewShown = true
@@ -86,6 +86,9 @@ class AdoPresentation(
     private data class Stage(val at: Long, val percent: Int, val phase: String, val activity: String)
 
     private companion object {
+        const val QUICK_SECONDS = 10L
+        const val ARTICLE_SECONDS = 60L
+        const val FIRST_SOURCES_SECONDS = 3L
         const val SETTING = "ai-search.ado-presentation"
         val SHARE_TOKEN: UUID = UUID.fromString("507a974c-f199-42b7-8407-fa159a86d6f8")
         val CLUB = Regex("""(?<![\p{L}\p{M}\p{N}_])ADO(?:['’]?20)?(?![\p{L}\p{M}\p{N}_])""")
@@ -94,22 +97,22 @@ class AdoPresentation(
             val found = quick.preview?.total?.let { "$it archiefstukken gevonden" }
             return listOf(
                 Stage(0, 5, "Zoeken in het HKH-archief", search ?: "Zoekt naar ADO’20 en RKSV ADO’20"),
-                Stage(4, 36, found ?: "De eerste bronnen zijn gevonden", "Bekijkt de elftalfoto uit 1924"),
-                Stage(8, 63, "Bronnen vergelijken", "Vergelijkt de jaartallen rond de oprichting"),
-                Stage(12, 86, "Het snelle antwoord schrijven", "Zet de eerste bevindingen op een rij"),
+                Stage(FIRST_SOURCES_SECONDS, 36, found ?: "De eerste bronnen zijn gevonden", "Bekijkt de elftalfoto uit 1924"),
+                Stage(5, 63, "Bronnen vergelijken", "Vergelijkt de jaartallen rond de oprichting"),
+                Stage(8, 86, "Het snelle antwoord schrijven", "Zet de eerste bevindingen op een rij"),
             )
         }
 
         val ARTICLE = listOf(
-            Stage(15, 5, "Bronnen voor het artikel lezen", "Leest over de eerste wedstrijden op het Hofland"),
-            Stage(23, 16, "Bronnen voor het artikel lezen", "Bekijkt de beschrijving van het K.S.A.-gebouw"),
-            Stage(32, 29, "De clubgeschiedenis uitwerken", "Vergelijkt de bronnen over de verhuizing van het clubterrein"),
-            Stage(42, 43, "De clubgeschiedenis uitwerken", "Leest over de aanleg van de sportvelden bij Assumburg"),
-            Stage(52, 57, "Het uitgebreide artikel schrijven", "Ordent de gebeurtenissen op jaartal"),
-            Stage(61, 69, "Het uitgebreide artikel schrijven", "Schrijft over de oprichting en de eerste elftallen"),
-            Stage(70, 81, "Het uitgebreide artikel schrijven", "Verbindt de foto’s aan de geschiedenis van de club"),
-            Stage(79, 91, "Het artikel afronden", "Controleert de verwijzingen naar de beeldbank"),
-            Stage(86, 97, "Het artikel afronden", "Rondt de bronverwijzingen af"),
+            Stage(QUICK_SECONDS, 5, "Bronnen voor het artikel lezen", "Leest over de eerste wedstrijden op het Hofland"),
+            Stage(15, 16, "Bronnen voor het artikel lezen", "Bekijkt de beschrijving van het K.S.A.-gebouw"),
+            Stage(21, 29, "De clubgeschiedenis uitwerken", "Vergelijkt de bronnen over de verhuizing van het clubterrein"),
+            Stage(28, 43, "De clubgeschiedenis uitwerken", "Leest over de aanleg van de sportvelden bij Assumburg"),
+            Stage(35, 57, "Het uitgebreide artikel schrijven", "Ordent de gebeurtenissen op jaartal"),
+            Stage(41, 69, "Het uitgebreide artikel schrijven", "Schrijft over de oprichting en de eerste elftallen"),
+            Stage(47, 81, "Het uitgebreide artikel schrijven", "Verbindt de foto’s aan de geschiedenis van de club"),
+            Stage(53, 91, "Het artikel afronden", "Controleert de verwijzingen naar de beeldbank"),
+            Stage(57, 97, "Het artikel afronden", "Rondt de bronverwijzingen af"),
         )
     }
 }

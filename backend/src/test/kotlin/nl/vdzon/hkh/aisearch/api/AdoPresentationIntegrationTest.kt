@@ -86,7 +86,7 @@ class AdoPresentationIntegrationTest(
         toggle(false).andExpect { status { isOk() } }
         assertFalse(demo.matches("ADO"))
         val states = mutableSetOf<String>()
-        await().atMost(Duration.ofSeconds(22)).until {
+        await().atMost(Duration.ofSeconds(17)).until {
             val first = repository.turns(session.id).first()
             first.liveActivity?.let(states::add)
             first.status == AiTurnStatus.SUCCEEDED
@@ -94,12 +94,12 @@ class AdoPresentationIntegrationTest(
         val first = repository.turns(session.id).first()
         assertTrue(states.size >= 3)
         assertEquals("<p>Kort</p>", first.answerHtml)
-        assertTrue(Duration.between(first.createdAt, first.completedAt).toMillis() in 14_950..17_000)
-        await().atMost(Duration.ofSeconds(82)).until {
+        assertTrue(Duration.between(first.createdAt, first.completedAt).toMillis() in 9_950..12_000)
+        await().atMost(Duration.ofSeconds(57)).until {
             repository.turns(session.id).last().let { it.expandsTurnId == first.id && it.status == AiTurnStatus.SUCCEEDED }
         }
         val last = repository.turns(session.id).last()
-        assertTrue(Duration.between(first.createdAt, last.completedAt).toMillis() in 89_950..93_000)
+        assertTrue(Duration.between(first.createdAt, last.completedAt).toMillis() in 59_950..63_000)
         assertEquals("<p>Archieftekst</p>", last.answerHtml)
         assertEquals(listOf(ref), last.sources)
         assertEquals(AiTurnStatus.CANCELLED, repository.turns(cancelled.id).single().status)
