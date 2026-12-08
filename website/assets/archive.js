@@ -450,7 +450,7 @@ async function openObject() {
     const page = element("article");
     page.className = "object-detail";
     const text = element("section");
-    const labels = {beeldbank:"Beeldbank", archief:"Documenten", artikelen:"Heemskring-artikelen", library:"Bibliotheek", bidprent:"Bidprentjes", objecten:"Objecten", transcripties:"Transcripties"};
+    const labels = {beeldbank:"Beeldbank", archief:"Documenten", artikelen:"Artikelen", library:"Bibliotheek", bidprent:"Bidprentjes", objecten:"Objecten", transcripties:"Transcripties"};
     const fields = p.fields || {};
     const title = recordTitle(p);
     text.append(element("p", (labels[p.collection] || p.collection) + " · " + p.ident), element("h1", title));
