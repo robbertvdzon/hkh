@@ -16,7 +16,7 @@
 <form id="archive" class="sheet">
 <div class="manual-query"><label>Zoekwoord<input name="q" type="search" maxlength="1000" placeholder="Een straat, naam of onderwerp"></label><button type="submit">Zoeken</button></div>
 <fieldset class="collection-picker"><legend>Zoeken in</legend>
-{% for key,name in [('', 'Alle collecties'),('archief','Krantenknipsels en documenten'),('beeldbank','Beeldbank'),('library','Bibliotheek'),('bidprent','Bidprentjes'),('artikelen','Artikelen'),('objecten','Objecten'),('transcripties','Transcripties')] %}
+{% for key,name in [('', 'Alle collecties'),('archief','Documenten'),('beeldbank','Beeldbank'),('library','Bibliotheek'),('bidprent','Bidprentjes'),('artikelen','Artikelen'),('objecten','Objecten'),('transcripties','Transcripties')] %}
 <label><input type="radio" name="collection" value="{{ key }}"{% if not key %} checked{% endif %}><span>{{ name }}</span><small hidden></small></label>
 {% endfor %}</fieldset>
 <div id="facet-controls" hidden></div>
