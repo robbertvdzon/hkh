@@ -35,6 +35,7 @@ class AiSearchService(
     private val properties: AiSearchProperties,
     private val events: ApplicationEventPublisher,
     private val pipeline: ResearchPipelineService,
+    private val presentation: AdoPresentation,
     private val modelSettings: AiModelSettings,
     private val objectMapper: tools.jackson.databind.ObjectMapper,
     private val requestLog: RequestLogService,
@@ -53,7 +54,7 @@ class AiSearchService(
 
     @PostConstruct
     fun resumeIncompleteTurns() {
-        if (runtime.isConfigured()) repository.activeTurns().filterNot { capacity.isCapacity(it.id) }.forEach(::schedule)
+        repository.activeTurns().filter { it.mockRequest || (runtime.isConfigured() && !capacity.isCapacity(it.id)) }.forEach(::schedule)
     }
 
     @PreDestroy
@@ -67,11 +68,15 @@ class AiSearchService(
     // ---- Persoonlijke zoekopdrachten (account of bezoekerscookie) ----
 
     fun start(identity: AiSearchIdentity, question: String, depth: AiResearchDepth = AiResearchDepth.DEFAULT, quickFirst: Boolean = false, includeArticle: Boolean = false): AiSearchSessionView {
-        ensureAvailable()
-        ensureCapacity()
         val cleaned = validateQuestion(question)
+        val demo = presentation.matches(cleaned)
+        if (!demo) ensureAvailable()
+        ensureCapacity(demo)
         val sessionId = repository.createSession(AiSearchOwner(visitorId = identity.visitorId, userId = identity.userId, userEmail = identity.userEmail))
-        schedule(logged(repository.createTurn(sessionId, cleaned, depth = depth, method = if (quickFirst) AiResearchMethod.PIPELINE else modelSettings.method(), quickFirst = quickFirst, articleRequested = quickFirst && includeArticle), identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
+        val turn = repository.createTurn(sessionId, cleaned, depth = depth,
+            method = if (quickFirst || demo) AiResearchMethod.PIPELINE else modelSettings.method(),
+            quickFirst = quickFirst || demo, articleRequested = (quickFirst && includeArticle) || demo, mockRequest = demo)
+        schedule(logged(turn, identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
         return get(identity, sessionId)
     }
 
@@ -95,17 +100,17 @@ class AiSearchService(
      */
     fun expand(identity: AiSearchIdentity, sessionId: String, turnId: String): AiSearchSessionView {
         requireSession(identity, sessionId)
-        ensureAvailable()
         val turns = repository.turns(sessionId)
         val source = turns.firstOrNull { it.id == turnId } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Vraag niet gevonden")
+        if (!source.mockRequest) ensureAvailable()
         if (source.status != AiTurnStatus.SUCCEEDED || source.method != AiResearchMethod.PIPELINE || !source.moreAvailable) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Dit antwoord is niet verder uit te werken")
         }
         if (turns.any { it.expandsTurnId == turnId && it.status !in setOf(AiTurnStatus.FAILED, AiTurnStatus.CANCELLED) }) throw ResponseStatusException(HttpStatus.CONFLICT, "Dit antwoord is al uitgewerkt")
         if (repository.hasActiveTurn(sessionId)) throw ResponseStatusException(HttpStatus.CONFLICT, "Er loopt al een onderzoek")
-        ensureCapacity()
+        ensureCapacity(source.mockRequest)
         if (turns.size >= MAX_TURNS) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Dit gesprek heeft het maximum aantal vervolgvragen bereikt")
-        schedule(logged(repository.createTurn(sessionId, EXPAND_QUESTION, source.dossierContext, source.depth, AiResearchMethod.PIPELINE, expandsTurnId = turnId), identity.userEmail, question = source.question, visitor = visitorKey(identity.visitorId, identity.userId)))
+        schedule(logged(repository.createTurn(sessionId, EXPAND_QUESTION, source.dossierContext, source.depth, AiResearchMethod.PIPELINE, expandsTurnId = turnId, mockRequest = source.mockRequest), identity.userEmail, question = source.question, visitor = visitorKey(identity.visitorId, identity.userId)))
         return get(identity, sessionId)
     }
 
@@ -117,8 +122,7 @@ class AiSearchService(
 
     @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 2000)
     fun startRequestedArticle() {
-        if (!runtime.isConfigured()) return
-        val (source, article) = repository.nextArticle(EXPAND_QUESTION, MAX_TURNS, properties.maxActiveSearches.coerceAtLeast(1)) ?: return
+        val (source, article) = repository.nextArticle(EXPAND_QUESTION, MAX_TURNS, properties.maxActiveSearches.coerceAtLeast(1), runtime.isConfigured()) ?: return
         val owner = repository.owner(source.sessionId)
         schedule(logged(article, owner.userEmail, question = source.question, visitor = visitorKey(owner.visitorId, owner.userId)))
     }
@@ -291,12 +295,17 @@ class AiSearchService(
     // ---- Intern ----
 
     private fun addFollowUp(sessionId: String, question: String, dossierContext: String?, depth: AiResearchDepth, userEmail: String? = null, visitor: String? = null) {
-        ensureAvailable()
+        val cleaned = validateQuestion(question)
+        val demo = dossierContext == null && presentation.matches(cleaned) && repository.sessionDossierId(sessionId) == null
+        if (!demo) ensureAvailable()
         if (repository.hasActiveTurn(sessionId)) throw ResponseStatusException(HttpStatus.CONFLICT, "Er loopt al een onderzoek")
-        ensureCapacity()
+        ensureCapacity(demo)
         val previous = repository.turns(sessionId)
         if (previous.size >= MAX_TURNS) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Dit gesprek heeft het maximum aantal vervolgvragen bereikt")
-        schedule(logged(repository.createTurn(sessionId, validateQuestion(question), dossierContext, depth, modelSettings.method()), userEmail, visitor = visitor))
+        val turn = repository.createTurn(sessionId, cleaned, dossierContext, depth,
+            if (demo) AiResearchMethod.PIPELINE else modelSettings.method(),
+            quickFirst = demo, articleRequested = demo, mockRequest = demo)
+        schedule(logged(turn, userEmail, visitor = visitor))
     }
 
     /** Legt de nieuwe beurt vast in het logboek van verzoeken; de beurt-id is de verwijzing voor de afronding. */
@@ -366,6 +375,11 @@ class AiSearchService(
         try {
             var turn = repository.findTurn(turnId) ?: return
             if (turn.status !in ACTIVE_STATUSES) return
+            if (turn.mockRequest) {
+                presentation.replay(turn)
+                logFinished(turn.id)
+                return
+            }
             if (turn.method == AiResearchMethod.PIPELINE) {
                 processPipeline(turn)
                 return
@@ -735,8 +749,8 @@ class AiSearchService(
         if (!runtime.isConfigured()) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "AI zoeken is nog niet geconfigureerd")
     }
 
-    private fun ensureCapacity() {
-        if (repository.activeTurnCount() >= properties.maxActiveSearches.coerceAtLeast(1)) {
+    private fun ensureCapacity(mockRequest: Boolean = false) {
+        if (repository.activeTurnCount(mockRequest) >= properties.maxActiveSearches.coerceAtLeast(1)) {
             throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Er lopen nu meerdere archiefonderzoeken. Probeer het over een paar minuten opnieuw, of zoek ondertussen handmatig in het archief.")
         }
     }

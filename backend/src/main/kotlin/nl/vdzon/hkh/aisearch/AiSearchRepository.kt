@@ -137,7 +137,7 @@ class AiSearchRepository(
         dossierId,
     ) > 0
 
-    fun createTurn(sessionId: String, question: String, dossierContext: String? = null, depth: AiResearchDepth = AiResearchDepth.DEFAULT, method: AiResearchMethod = AiResearchMethod.AGENT, benchmarkQuestionId: Long? = null, expandsTurnId: String? = null, quickFirst: Boolean = false, articleRequested: Boolean = false): AiSearchTurn {
+    fun createTurn(sessionId: String, question: String, dossierContext: String? = null, depth: AiResearchDepth = AiResearchDepth.DEFAULT, method: AiResearchMethod = AiResearchMethod.AGENT, benchmarkQuestionId: Long? = null, expandsTurnId: String? = null, quickFirst: Boolean = false, articleRequested: Boolean = false, mockRequest: Boolean = false): AiSearchTurn {
         val id = UUID.randomUUID().toString()
         val number = jdbc.queryForObject(
             "SELECT COALESCE(MAX(turn_number), 0) + 1 FROM ai_search_turn WHERE session_id = ?::uuid",
@@ -146,10 +146,10 @@ class AiSearchRepository(
         ) ?: 1
         jdbc.update(
             """
-            INSERT INTO ai_search_turn (id, session_id, turn_number, question, status, progress_percent, progress_message, dossier_context, research_depth, control_token, research_method, benchmark_question_id, expands_turn_id, quick_first, article_requested)
-            VALUES (?::uuid, ?::uuid, ?, ?, 'SUBMITTING', 2, 'De vraag wordt voorbereid', ?, ?, ?, ?, ?, ?::uuid, ?, ?)
+            INSERT INTO ai_search_turn (id, session_id, turn_number, question, status, progress_percent, progress_message, dossier_context, research_depth, control_token, research_method, benchmark_question_id, expands_turn_id, quick_first, article_requested, mock_request)
+            VALUES (?::uuid, ?::uuid, ?, ?, 'SUBMITTING', 2, 'De vraag wordt voorbereid', ?, ?, ?, ?, ?, ?::uuid, ?, ?, ?)
             """.trimIndent(),
-            id, sessionId, number, question, dossierContext, depth.name, newControlToken(), method.name, benchmarkQuestionId, expandsTurnId, quickFirst, articleRequested,
+            id, sessionId, number, question, dossierContext, depth.name, newControlToken(), method.name, benchmarkQuestionId, expandsTurnId, quickFirst, articleRequested, mockRequest,
         )
         return requireNotNull(findTurn(id))
     }
@@ -167,17 +167,17 @@ class AiSearchRepository(
 
     /** De bestelling blijft na het sluiten van de browser bestaan. Twee workers kunnen nooit dezelfde bestelling claimen. */
     @Transactional
-    fun nextArticle(question: String, maxTurns: Int, maxActive: Int): Pair<AiSearchTurn, AiSearchTurn>? {
+    fun nextArticle(question: String, maxTurns: Int, maxActive: Int, runtimeAvailable: Boolean): Pair<AiSearchTurn, AiSearchTurn>? {
         val source = jdbc.query(
             """SELECT t.* FROM ai_search_turn t
                WHERE t.article_requested AND t.status = 'SUCCEEDED' AND t.more_available
-                 AND (SELECT count(*) FROM ai_search_turn WHERE status IN ('SUBMITTING','QUEUED','RUNNING')) < ?
+                 AND (t.mock_request OR (? AND (SELECT count(*) FROM ai_search_turn WHERE NOT mock_request AND status IN ('SUBMITTING','QUEUED','RUNNING')) < ?))
                  AND NOT EXISTS (SELECT 1 FROM ai_search_turn c WHERE c.expands_turn_id = t.id)
                  AND NOT EXISTS (SELECT 1 FROM ai_search_turn c WHERE c.session_id = t.session_id AND
                      (c.status IN ('SUBMITTING','QUEUED','RUNNING') OR c.turn_number >= ?))
-               ORDER BY t.completed_at LIMIT 1 FOR UPDATE OF t SKIP LOCKED""", rowMapper, maxActive, maxTurns,
+               ORDER BY t.completed_at LIMIT 1 FOR UPDATE OF t SKIP LOCKED""", rowMapper, runtimeAvailable, maxActive, maxTurns,
         ).firstOrNull() ?: return null
-        return source to createTurn(source.sessionId, question, source.dossierContext, source.depth, AiResearchMethod.PIPELINE, expandsTurnId = source.id)
+        return source to createTurn(source.sessionId, question, source.dossierContext, source.depth, AiResearchMethod.PIPELINE, expandsTurnId = source.id, mockRequest = source.mockRequest)
     }
 
     fun owner(sessionId: String): AiSearchOwner = jdbc.queryForObject(
@@ -233,9 +233,9 @@ class AiSearchRepository(
         rowMapper,
     )
 
-    fun activeTurnCount(): Int = jdbc.queryForObject(
-        "SELECT COUNT(*) FROM ai_search_turn t WHERE status IN ('SUBMITTING', 'QUEUED', 'RUNNING') AND NOT EXISTS(SELECT 1 FROM ai_capacity_turn r WHERE r.turn_id=t.id)",
-        Int::class.java,
+    fun activeTurnCount(mockRequest: Boolean = false): Int = jdbc.queryForObject(
+        "SELECT COUNT(*) FROM ai_search_turn t WHERE t.mock_request = ? AND status IN ('SUBMITTING', 'QUEUED', 'RUNNING') AND NOT EXISTS(SELECT 1 FROM ai_capacity_turn r WHERE r.turn_id=t.id)",
+        Int::class.java, mockRequest,
     ) ?: 0
 
     fun activeTurnCountForUser(userId: String): Int = jdbc.queryForObject(
@@ -365,6 +365,11 @@ class AiSearchRepository(
         "round" to round, "sources" to sources, "found" to found, "next" to next, "reportedAt" to reportedAt.toString(),
     )
 
+    fun hasActiveReplay(id: String): Boolean = jdbc.queryForObject(
+        "SELECT EXISTS(SELECT 1 FROM ai_search_turn WHERE id = ?::uuid AND mock_request AND status IN ('SUBMITTING','QUEUED','RUNNING'))",
+        Boolean::class.java, id,
+    ) == true
+
     fun hasActiveTurn(sessionId: String): Boolean = jdbc.queryForObject(
         "SELECT EXISTS(SELECT 1 FROM ai_search_turn WHERE session_id = ?::uuid AND status IN ('SUBMITTING', 'QUEUED', 'RUNNING'))",
         Boolean::class.java,
@@ -466,6 +471,7 @@ class AiSearchRepository(
             moreSummary = rs.getString("more_summary"),
             expandsTurnId = rs.getString("expands_turn_id"),
             preview = parsePreview(rs.getString("preview")),
+            mockRequest = rs.getBoolean("mock_request"),
             quickFirst = rs.getBoolean("quick_first"),
             articleRequested = rs.getBoolean("article_requested"),
             steps = parseSteps(rs.getString("steps")),

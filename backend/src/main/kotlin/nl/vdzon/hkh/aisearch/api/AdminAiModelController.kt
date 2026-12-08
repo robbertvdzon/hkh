@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 import java.time.Instant
 import nl.vdzon.hkh.aisearch.AgentRuntimeClient
+import nl.vdzon.hkh.aisearch.AdoPresentation
 import nl.vdzon.hkh.aisearch.AiExecution
 import nl.vdzon.hkh.aisearch.AiModelSettings
 import nl.vdzon.hkh.aisearch.AiResearchMethod
@@ -64,6 +65,8 @@ data class SelectAiMethodRequest(@field:NotBlank @field:Size(max = 20) val metho
 
 data class SelectWriteBudgetRequest(val chars: Int)
 
+data class MockRequestSetting(val enabled: Boolean)
+
 data class SelectShortFirstRequest(val enabled: Boolean)
 
 data class SelectModelSearchesRequest(val enabled: Boolean)
@@ -76,9 +79,26 @@ data class SelectModelSearchesRequest(val enabled: Boolean)
 @RequestMapping("/api/admin/ai-search")
 class AdminAiModelController(
     private val settings: AiModelSettings,
+    private val presentation: AdoPresentation,
     private val runtime: AgentRuntimeClient,
     private val authenticator: AdminAuthenticator,
 ) {
+    @GetMapping("/mock-request")
+    fun mockRequest(@RequestHeader("Authorization", required = false) authorization: String?): Map<String, Boolean> {
+        authenticator.authenticate(authorization, null)
+        return mapOf("enabled" to presentation.enabled())
+    }
+
+    @PutMapping("/mock-request")
+    fun configureMockRequest(
+        @RequestHeader("Authorization", required = false) authorization: String?,
+        @RequestBody request: MockRequestSetting,
+    ): Map<String, Boolean> {
+        val admin = authenticator.authenticate(authorization, null)
+        presentation.configure(request.enabled, admin.email)
+        return mapOf("enabled" to request.enabled)
+    }
+
     @GetMapping("/model")
     fun get(
         @RequestHeader("Authorization", required = false) authorization: String?,

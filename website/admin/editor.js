@@ -164,6 +164,31 @@ async function api(path, body, method) {
   }
   return data;
 }
+async function presentationControl(parent) {
+  const panel = el("label", undefined, "presentation-control");
+  const toggle = el("input");
+  toggle.type = "checkbox";
+  toggle.setAttribute("role", "switch");
+  toggle.disabled = true;
+  panel.append(toggle, document.createTextNode("Mock request gebruiken"));
+  parent.append(panel, el("small", "Publieke archiefvragen met ADO krijgen het presentatieantwoord na 15 en 90 seconden."));
+  const path = "/api/admin/ai-search/mock-request";
+  try {
+    toggle.checked = (await api(path)).enabled;
+    toggle.disabled = false;
+  } catch (error) {
+    statusLine.textContent = error.message;
+  }
+  toggle.onchange = async () => {
+    toggle.disabled = true;
+    try {
+      toggle.checked = (await api(path, {enabled: toggle.checked}, "PUT")).enabled;
+    } catch (error) {
+      toggle.checked = !toggle.checked;
+      statusLine.textContent = error.message;
+    } finally { toggle.disabled = false; }
+  };
+}
 async function dashboard() {
   const data = await api("/api/redactie/account");
   permissions = data.sections;
@@ -203,6 +228,11 @@ async function dashboard() {
     mountStaffResearch(panel, (path, body) => api(path, body), config.publicOrigin);
   }, "secondary");
   if (data.isStaff) quick.append(research);
+  if (data.activeRole === "admin") {
+    const demo = el("div", undefined, "presentation-setting");
+    screen.append(demo);
+    presentationControl(demo);
+  }
   if (permissions.includes("inschrijvingen")) {
     screen.append(el("h2", "Agenda"));
     await agendaList(dashboard);
