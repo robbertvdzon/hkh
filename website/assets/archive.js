@@ -157,7 +157,7 @@ let following = 0;
 const questionForm = document.querySelector("#ask");
 
 function showView(name) {
-  for (const id of ["research", "manual", "history"]) {
+  for (const id of ["research", "manual", "history", "account-view"]) {
     document.getElementById(id).hidden = id !== name;
   }
   document.querySelector("#research-nav").hidden = name !== "detail";
@@ -174,15 +174,6 @@ function formatDuration(seconds) {
   return minutes
     ? minutes + " min " + (seconds % 60) + " sec"
     : seconds + " sec";
-}
-
-for (const example of document.querySelectorAll(".example-questions button")) {
-  example.onclick = () => {
-    const field = document.querySelector("#question");
-    field.value = example.textContent.trim();
-    field.setCustomValidity("");
-    field.focus();
-  };
 }
 
 function renderAnswer(container, turn, heading, shared = false) {
@@ -481,49 +472,105 @@ async function openObject() {
     results.textContent = e.message;
   }
 }
-const sessionList = document.querySelector("#sessions"),
-  account = document.querySelector("#account");
+const sessionList = document.querySelector("#sessions");
+const historyTable = document.querySelector("#session-list");
+const historyStatus = document.querySelector("#history-status");
+const selectAll = document.querySelector("#select-questions");
+const deleteQuestions = document.querySelector("#delete-questions");
+const confirmDelete = document.querySelector("#confirm-delete");
+const cancelDelete = document.querySelector("#cancel-delete");
+const submitDelete = document.querySelector("#submit-delete");
+
+function updateSelection() {
+  const count = sessionList.querySelectorAll("input:checked").length;
+  selectAll.checked = count > 0 && count === sessionList.rows.length;
+  selectAll.indeterminate = count > 0 && !selectAll.checked;
+  deleteQuestions.disabled = count === 0;
+  deleteQuestions.textContent = count ? "Selectie verwijderen (" + count + ")" : "Selectie verwijderen";
+}
+
+selectAll.onchange = () => {
+  for (const box of sessionList.querySelectorAll("input")) box.checked = selectAll.checked;
+  updateSelection();
+};
+sessionList.onchange = updateSelection;
+
+function showConfirmation(open) {
+  confirmDelete.hidden = !open;
+  deleteQuestions.hidden = open;
+  selectAll.disabled = open;
+  for (const box of sessionList.querySelectorAll("input")) box.disabled = open;
+}
+
+deleteQuestions.onclick = () => {
+  const count = sessionList.querySelectorAll("input:checked").length;
+  document.querySelector("#delete-prompt").textContent =
+    (count === 1 ? "Deze vraag verwijderen?" : "Deze " + count + " vragen verwijderen?") +
+    " Ook de bijbehorende antwoorden en deellinks vervallen.";
+  showConfirmation(true);
+  cancelDelete.focus();
+};
+cancelDelete.onclick = () => {
+  showConfirmation(false);
+  deleteQuestions.focus();
+};
+submitDelete.onclick = async () => {
+  submitDelete.disabled = cancelDelete.disabled = true;
+  const selected = [...sessionList.querySelectorAll("input:checked")];
+  historyStatus.textContent = "Selectie wordt verwijderd…";
+  let removed = 0;
+  for (const box of selected) {
+    try {
+      await request("/api/ai-search/sessions/" + encodeURIComponent(box.value), {method: "DELETE"});
+      box.closest("tr").remove();
+      removed++;
+    } catch { /* Houd mislukte vragen geselecteerd voor een nieuwe poging. */ }
+  }
+  showConfirmation(false);
+  submitDelete.disabled = cancelDelete.disabled = false;
+  updateSelection();
+  historyTable.hidden = !sessionList.rows.length;
+  const message = removed === 1 ? "1 vraag verwijderd." : removed + " vragen verwijderd.";
+  historyStatus.textContent = removed !== selected.length
+    ? message + " Probeer de overgebleven selectie opnieuw te verwijderen."
+    : message + (historyTable.hidden ? " U heeft geen eerder gestelde vragen meer." : "");
+  if (historyTable.hidden) document.querySelector("#history .crumb").focus();
+  else if (deleteQuestions.disabled) selectAll.focus();
+  else deleteQuestions.focus();
+};
+
 async function listSessions() {
+  await sharedSessionReady;
+  historyStatus.textContent = "Vragen ophalen…";
   try {
     const rows = await request("/api/ai-search/sessions");
     sessionList.replaceChildren();
-    if (!rows.length)
-      sessionList.append(element("p", "U heeft nog geen archiefvragen."));
     for (const row of rows) {
-      const b = element("button", row.question || row.title);
-      const state =
-        {
-          SUCCEEDED: "Antwoord klaar",
-          CANCELLED: "Gestopt",
-          FAILED: "Onderzoek mislukt",
-        }[row.status] || "Onderzoek loopt";
-      b.append(
-        element(
-          "small",
-          state +
-            " · " +
-            new Date(row.createdAt).toLocaleString("nl-NL", {
-              dateStyle: "short",
-              timeStyle: "short",
-            }),
-        ),
-      );
-      b.className = "secondary";
-      b.onclick = () =>
-        location.assign(archiveBase + "#onderzoek=" + encodeURIComponent(row.id));
-      sessionList.append(b);
+      const title = row.question || row.title || "Archiefvraag";
+      const tr = sessionList.insertRow();
+      const box = element("input");
+      box.type = "checkbox";
+      box.value = row.id;
+      box.setAttribute("aria-label", title + " selecteren");
+      tr.insertCell().append(box);
+      const link = element("a", title);
+      link.href = archiveBase + "#onderzoek=" + encodeURIComponent(row.id);
+      tr.insertCell().append(link);
+      tr.insertCell().textContent = new Date(row.createdAt).toLocaleString("nl-NL", {dateStyle: "short", timeStyle: "short"});
+      tr.insertCell().textContent = {SUCCEEDED: "Antwoord klaar", CANCELLED: "Gestopt", FAILED: "Onderzoek mislukt"}[row.status] || "Onderzoek loopt";
     }
+    historyTable.hidden = !rows.length;
+    historyStatus.textContent = rows.length ? "" : "U heeft nog geen eerder gestelde vragen.";
+    updateSelection();
   } catch (e) {
-    sessionList.textContent = e.message;
+    historyTable.hidden = true;
+    historyStatus.textContent = e.message;
   }
 }
 async function accountButton() {
   await sharedSessionReady;
   updateAccountLink();
-  const signedIn = Boolean(sessionStorage.getItem("archief-account"));
-  document.querySelector("#account-intro").textContent = signedIn
-    ? "U bent ingelogd met Google. Open een vraag om de voortgang of het antwoord te bekijken."
-    : "Log in met Google om uw archiefvragen ook op een ander apparaat terug te vinden.";
+  const account = document.querySelector("#account");
   account.replaceChildren();
   if (sessionStorage.getItem("archief-account")) {
     const b = element("button", "Uitloggen");
@@ -534,15 +581,11 @@ async function accountButton() {
       } catch {}
       endSession();
       accountButton();
-      listSessions();
     };
     account.append(b);
     return;
   }
-  renderArchiveLogin(account, () => {
-    accountButton();
-    return listSessions();
-  });
+  renderArchiveLogin(account, accountButton);
 }
 const facetFields = {
   archief: ["Type publicatie", "Thema", "Auteur(s)", "Uitgever"],
@@ -691,8 +734,10 @@ async function routeArchive() {
     const params = new URLSearchParams(location.search);
     if (params.get("weergave") === "mijn-vragen") {
       showView("history");
-      accountButton();
       listSessions();
+    } else if (params.get("weergave") === "account") {
+      showView("account-view");
+      accountButton();
     } else {
       const manual = params.get("zoeken") === "handmatig";
       showView(manual ? "manual" : "research");

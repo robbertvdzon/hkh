@@ -424,26 +424,10 @@ body:has(.archive-page) { background: #f8f5ed; }
   gap: .6rem 1.8rem;
   margin-top: 1rem;
 }
-.example-questions { text-align: center; }
-.example-questions p { margin: .75rem 0 .4rem; color: #4a574d; }
-.example-questions button {
-  background: transparent;
-  border: 0;
-  color: var(--green);
-  font-weight: 400;
-  font-size: .95rem;
-  padding: .5rem .75rem;
-  text-decoration: underline;
-  text-decoration-color: #9cafa2;
-  text-underline-offset: 4px;
-}
-.example-questions button:hover { background: var(--sage); }
 @media (max-width: 720px) {
   .site-header .brand small { display: none; }
   .site-header .brand { gap: 12px; }
   #research h1, .archive-intro { text-align: left; }
-  .example-questions { text-align: left; }
-  .example-questions button { display: block; text-align: left; padding-left: 0; }
 }
 .archive-page .sheet,
 .research-card {
@@ -494,13 +478,23 @@ body:has(.archive-page) { background: #f8f5ed; }
 .archive-sources li small { color: #526357; }
 .archive-sources button { margin: .5rem 0; }
 
-#sessions button {
-  display: block;
+#history-status:empty { display: none; }
+.history-actions { margin: .75rem 0; }
+.history-actions .delete-confirm { background: #912d23; border-color: #912d23; }
+.history-table { border-collapse: collapse; width: 100%; background: white; }
+.history-table th, .history-table td {
   text-align: left;
+  padding: .6rem .5rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
 }
-#sessions button small {
-  display: block;
-  font-weight: 400;
+.history-table th { background: var(--sage); }
+.history-table th:first-child, .history-table td:first-child { width: 2.5rem; text-align: center; }
+.history-table input { width: 1.15rem; height: 1.15rem; accent-color: var(--green); }
+.history-table td:nth-child(2) { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .history-table { font-size: .9rem; }
+  .history-table th, .history-table td { padding: .45rem .25rem; }
 }
 #results .record-summary img {
   vertical-align: middle;
