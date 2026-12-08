@@ -7,12 +7,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import nl.vdzon.hkh.aisearch.AdoPresentation
 import nl.vdzon.hkh.aisearch.AiSearchIdentity
-import nl.vdzon.hkh.aisearch.AiSearchOwner
 import nl.vdzon.hkh.aisearch.AiSearchRepository
 import nl.vdzon.hkh.aisearch.AiSearchService
-import nl.vdzon.hkh.aisearch.AiSourceRef
 import nl.vdzon.hkh.aisearch.AiTurnStatus
-import nl.vdzon.hkh.aisearch.RenderedAiAnswer
 import nl.vdzon.hkh.auth.api.AuthApiIntegrationTest
 import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.Test
@@ -67,15 +64,7 @@ class AdoPresentationIntegrationTest(
         role("agenda")
         toggle(true).andExpect { status { isForbidden() } }
         role("admin")
-        toggle(true).andExpect { status { isConflict() } }
-        val original = repository.createSession(AiSearchOwner(visitorId = UUID.randomUUID().toString()))
-        val quick = repository.createTurn(original, "ADO20")
-        val ref = AiSourceRef("beeldbank", "42")
-        repository.succeed(quick.id, RenderedAiAnswer("Kort", "<p>Kort</p>", null, listOf(ref), emptyList()))
-        val article = repository.createTurn(original, "Uitwerking", expandsTurnId = quick.id)
-        repository.succeed(article.id, RenderedAiAnswer("Artikel", "<p>Archieftekst</p>", null, listOf(ref), emptyList()))
-        jdbc.update("""INSERT INTO ai_answer_share (answer_id, token, question, title, answer_html, sources)
-            SELECT id, '507a974c-f199-42b7-8407-fa159a86d6f8', question, title, answer_html, sources FROM ai_search_turn WHERE id=?::uuid""", article.id)
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM ai_answer_share", Int::class.java))
         toggle(true).andExpect { status { isOk() }; jsonPath("$.enabled") { value(true) } }
         for (word in listOf("ADO", "ADO'20", "ADO’20", "ADO20")) assertTrue(demo.matches("Vertel over $word."))
         for (word in listOf("ado", "Ado", "SHADOW", "ADOS", "ADOX")) assertFalse(demo.matches("Vertel over $word."))
@@ -93,15 +82,19 @@ class AdoPresentationIntegrationTest(
         }
         val first = repository.turns(session.id).first()
         assertTrue(states.size >= 3)
-        assertEquals("<p>Kort</p>", first.answerHtml)
+        assertEquals("ADO'20, de Heemskerkse voetbalvereniging", first.title)
+        assertTrue(!first.answerHtml.isNullOrBlank())
+        assertEquals(241, first.preview?.total)
         assertTrue(Duration.between(first.createdAt, first.completedAt).toMillis() in 9_950..12_000)
         await().atMost(Duration.ofSeconds(57)).until {
             repository.turns(session.id).last().let { it.expandsTurnId == first.id && it.status == AiTurnStatus.SUCCEEDED }
         }
         val last = repository.turns(session.id).last()
         assertTrue(Duration.between(first.createdAt, last.completedAt).toMillis() in 59_950..63_000)
-        assertEquals("<p>Archieftekst</p>", last.answerHtml)
-        assertEquals(listOf(ref), last.sources)
+        assertEquals("ADO'20 in de archieven van de HKH", last.title)
+        assertTrue(!last.answerHtml.isNullOrBlank())
+        assertEquals(36, last.sources.size)
+        assertEquals(309, repository.sourceList(UUID.fromString(last.id)).size)
         assertEquals(AiTurnStatus.CANCELLED, repository.turns(cancelled.id).single().status)
     }
 
