@@ -192,7 +192,8 @@ Voor onderzoek op afstand (de beheerder kan niet bij de server van de HKH) kan h
 map of een aantal bestanden opvragen. Het werkt als een wachtrij: de beheerder zet een verzoek klaar, de app vraagt ongeveer elke minuut of
 er iets klaarstaat voor zijn bron (de computernaam), voert het uit en levert het af. De app belt altijd zelf naar buiten.
 
-Beheer (ingelogde beheerder), `frontend-admin/lib/workflow/admin_workflow_files.dart`, tabblad Bestanden (kies eerst een bron):
+Beheer (ingelogde beheerder): in het beheer van de website onder Technisch beheer, Workflow-logboek, onderdeel **Bestanden opvragen**
+(`website/admin/technical.js`, `techFiles`; kies eerst een bron). Hetzelfde staat als tabblad Bestanden in `frontend-admin/lib/workflow/admin_workflow_files.dart`.
 
 | Verzoek | Doel |
 |---|---|

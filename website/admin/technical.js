@@ -569,6 +569,7 @@ async function techWorkflow(box, ids) {
     ["EDIT", "Recordwijzigingen"],
     ["settings-changes", "Instellingen"],
     ["version-changes", "Versiewijzigingen"],
+    ["file-requests", "Bestanden opvragen"],
   ]);
   const sources = await get("sources"),
     source = techSelect(panel, "Bron", [
@@ -595,6 +596,10 @@ async function techWorkflow(box, ids) {
       logs = path === "app-logs",
       sessions = ["NEW_FILES", "EDIT"].includes(path);
     filters.hidden = !logs;
+    if (path === "file-requests") {
+      await techFiles(results, source.value, () => turn === sequence);
+      return;
+    }
     const params = new URLSearchParams({ limit: "100" });
     if (source.value) params.set("source", source.value);
     if (sessions) params.set("kind", path);
@@ -667,6 +672,199 @@ async function techWorkflow(box, ids) {
   filters.append(action("Filters toepassen", reload, "secondary"));
   await load();
 }
+const techFileStatus = (f) =>
+  ({
+    OK: f.available ? "Aangekomen" : "Aangekomen, niet meer bewaard",
+    WAITING: "Onderweg",
+    MISSING: "Bestaat niet",
+    REFUSED: "Geweigerd door de app",
+    TOO_LARGE: "Te groot",
+  })[f.status] || "Mislukt";
+const techSize = (bytes) =>
+  bytes == null
+    ? "—"
+    : bytes < 1000
+      ? bytes + " B"
+      : bytes < 1e6
+        ? (bytes / 1000).toFixed(1) + " kB"
+        : (bytes / 1e6).toFixed(1) + " MB";
+// Voor onderzoek op afstand: een maplijst of bestanden opvragen bij een computer met de workflow-app, en wat aankwam downloaden.
+// De app haalt een verzoek binnen ongeveer een minuut op. De bestanden staan tijdelijk op de server: na een herstart zijn ze weg.
+async function techFiles(box, source, current) {
+  const files = (path = "", body, method) =>
+    adminApi("workflow-log/file-requests" + path, body, method);
+  const reload = () => techFiles(box, source, current);
+  const ask = async (kind, paths, recursive = false) => {
+    const made = await files("", { source, kind, paths, recursive });
+    techFilesOpen = made.id;
+    await reload();
+  };
+  const requests = await files(
+    "?" + new URLSearchParams(source ? { source } : {}),
+  );
+  const opened = requests.find((r) => r.id === techFilesOpen);
+  const detail = opened ? await files("/" + opened.id) : null;
+  if (!current() || !box.isConnected) return;
+  const form = el("div");
+  form.append(
+    el(
+      "p",
+      "De app kijkt ongeveer elke minuut of er een verzoek klaarstaat en stuurt alleen uit zijn eigen mappen (werkmap, back-up, scans en logboek), nooit instellingen met wachtwoorden. Wat aankomt staat tijdelijk op deze server: na een herstart is het weg en vraagt u het opnieuw op.",
+      "hint",
+    ),
+  );
+  if (!source) {
+    form.append(
+      el("p", "Kies hierboven eerst de bron (de computer) waar u iets wilt opvragen."),
+    );
+  } else {
+    const folder = techField(form, "Map op " + source + " (leeg = de mappen waar de app bij mag)"),
+      recursive = techCheck(form, " Met submappen"),
+      paths = el("textarea");
+    paths.rows = 3;
+    const wrap = el("label", "Bestanden (één volledig pad per regel)");
+    wrap.append(paths);
+    form.append(
+      action("Maplijst opvragen", () =>
+        ask("LIST", folder.value.trim() ? [folder.value.trim()] : [], recursive.checked),
+      ),
+      wrap,
+      action(
+        "Bestanden opvragen",
+        async () => {
+          const list = paths.value.split("\n").map((l) => l.trim()).filter(Boolean);
+          if (list.length) await ask("FILES", list);
+        },
+        "secondary",
+      ),
+    );
+  }
+  const download = async (request, file) => {
+    const response = await fetch(
+      "/api/admin/workflow-log/file-requests/" + request.id + "/files/" + file.id,
+      { headers: { Authorization: "Bearer " + sessionStorage.getItem(sessionKey) } },
+    );
+    if (response.status === 410)
+      throw Error("Het bestand staat niet meer op de server (die is herstart). Vraag het opnieuw op.");
+    if (!response.ok) throw Error("Downloaden is niet gelukt.");
+    const link = el("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = file.path.split(/[\\/]/).pop();
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  };
+  const body = (request) => {
+    const part = el("div");
+    if (request.message) part.append(el("p", request.message));
+    if (request.kind === "LIST") {
+      if (request.status === "OPEN") return el("p", "Nog niet binnen.", "hint");
+      if (request.truncated)
+        part.append(el("p", "De lijst is afgekapt; vraag een map dieper op voor de rest.", "hint"));
+      const chosen = new Set();
+      const button = action("Aangevinkte bestanden opvragen", () =>
+        ask("FILES", [...chosen].sort()),
+      );
+      button.hidden = true;
+      part.append(
+        techTable(
+          ["", "Pad", "Grootte", "Gewijzigd"],
+          (request.entries || []).map((e) => {
+            if (e.directory)
+              return [
+                action("Openen", () => ask("LIST", [e.path]), "plain"),
+                e.path,
+                "map",
+                nlDate(e.modified),
+              ];
+            const box = el("input");
+            box.type = "checkbox";
+            box.setAttribute("aria-label", e.path);
+            box.onchange = () => {
+              box.checked ? chosen.add(e.path) : chosen.delete(e.path);
+              button.hidden = !chosen.size;
+              button.textContent = chosen.size + " aangevinkte bestanden opvragen";
+            };
+            return [box, e.path, techSize(e.size), nlDate(e.modified)];
+          }),
+          "De map is leeg.",
+        ),
+        button,
+      );
+      return part;
+    }
+    part.append(
+      techTable(
+        ["Pad", "Grootte", "Stand", ""],
+        request.files.map((f) => [
+          f.path,
+          techSize(f.size),
+          techFileStatus(f) + (f.message && f.status !== "OK" ? ": " + f.message : ""),
+          f.status === "OK" && f.available
+            ? action("Download", () => download(request, f), "plain")
+            : "",
+        ]),
+      ),
+    );
+    return part;
+  };
+  const list = techTable(
+    ["Wanneer", "Bron", "Verzoek", "Stand", ""],
+    requests.map((r) => {
+      const title =
+        r.kind === "LIST"
+          ? "Maplijst: " + (r.paths[0] || "de mappen waar de app bij mag") + (r.recursive ? " (met submappen)" : "")
+          : "Bestanden: " + (r.paths.length === 1 ? r.paths[0] : r.paths.length + " stuks");
+      const stand =
+        r.status === "OPEN"
+          ? r.pickedAt
+            ? "De app is bezig"
+            : "Wacht op de app"
+          : r.status === "DONE"
+            ? r.kind === "LIST"
+              ? "Klaar, " + r.entryCount + " regels"
+              : "Klaar, " + r.files.filter((f) => f.status === "OK").length + " van " + r.files.length + " aangekomen"
+            : "Mislukt";
+      const cell = el("div");
+      cell.append(
+        action(
+          title,
+          async () => {
+            techFilesOpen = techFilesOpen === r.id ? null : r.id;
+            await reload();
+          },
+          "plain",
+        ),
+      );
+      if (detail && detail.id === r.id) cell.append(body(detail));
+      return [
+        nlDate(r.createdAt),
+        r.source,
+        cell,
+        stand,
+        action(
+          "Verwijderen",
+          async () => {
+            await files("/" + r.id, undefined, "DELETE");
+            await reload();
+          },
+          "plain",
+        ),
+      ];
+    }),
+    "Er zijn nog geen verzoeken.",
+  );
+  box.replaceChildren(form, list);
+  // Zolang er een verzoek openstaat, kijken we mee tot de app het heeft afgehandeld.
+  // Niet terwijl iemand een pad typt of bestanden aanvinkt: dan zou dat verloren gaan.
+  const watch = () =>
+    setTimeout(() => {
+      if (!box.isConnected || !current() || !box.contains(list)) return;
+      if (form.contains(document.activeElement) || box.querySelector("input[type=checkbox]:checked")) watch();
+      else reload().catch(() => {});
+    }, 10000);
+  if (requests.some((r) => r.status === "OPEN")) watch();
+}
+let techFilesOpen = null;
 async function techCapacity(box, ids) {
   const capacity = (path = "", body) => aiApi("capacity" + path, body);
   const [campaignId, runId, section] = ids;
