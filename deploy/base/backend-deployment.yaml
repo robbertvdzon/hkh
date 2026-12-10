@@ -37,6 +37,11 @@ spec:
               value: claude-sonnet-5-5
             - name: HKH_AI_SEARCH_MODE
               value: SUBSCRIPTION
+            - name: HKH_WORKFLOWLOG_FILESDIR
+              value: /var/hkh-workflow-files
+          volumeMounts:
+            - name: workflow-files
+              mountPath: /var/hkh-workflow-files
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
@@ -57,3 +62,8 @@ spec:
             limits:
               cpu: 1000m
               memory: 1Gi
+      volumes:
+        # Bestanden die de workflow-app op verzoek opstuurt. Bewust tijdelijk: na een herstart van de pod leeg.
+        - name: workflow-files
+          emptyDir:
+            sizeLimit: 1Gi

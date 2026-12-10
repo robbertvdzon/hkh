@@ -14,6 +14,7 @@ import 'ai/admin_ai_capacity.dart';
 import 'ai/admin_ai_capacity_result.dart';
 import 'ai/admin_ai_capacity_execution.dart';
 import 'requests/admin_request_log.dart';
+import 'workflow/admin_workflow_files.dart';
 import 'workflow/admin_workflow_log.dart';
 import 'collection/admin_collection_scrape.dart';
 import 'dashboard/admin_dashboard.dart';
@@ -444,6 +445,9 @@ class _AdminShell extends StatelessWidget {
             : AdminWorkflowLogPage(
                 identity: identity,
                 source: source,
+                files: source is AdminWorkflowLogClient
+                    ? AdminWorkflowFilesClient(source.apiBaseUrl)
+                    : null,
                 onOpenSession: (id) =>
                     onNavigate(AdminPaths.workflowSession(id)),
               );

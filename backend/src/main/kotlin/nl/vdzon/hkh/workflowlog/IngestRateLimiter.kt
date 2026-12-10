@@ -87,6 +87,12 @@ object IngestLimits {
     const val VERSION_CHANGES_GLOBAL_PER_HOUR = 60
     const val MAX_STORED_VERSION_CHANGES = 5_000
 
+    /** Opgevraagde bestanden: de app vraagt elke minuut of er werk is en stuurt een bestand in stukken van hooguit [MAX_BODY_BYTES]. */
+    const val FILE_CHUNKS_PER_IP_BURST = 120
+    const val FILE_CHUNKS_PER_IP_PER_HOUR = 600
+    const val FILE_CHUNKS_GLOBAL_BURST = 300
+    const val FILE_CHUNKS_GLOBAL_PER_HOUR = 1500
+
     /** Zoveel regels per pakketje; de grootte van het hele bericht is begrensd door [MAX_BODY_BYTES]. */
     const val MAX_APP_LOG_LINES = 5000
 }

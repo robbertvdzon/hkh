@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../auth/admin_session.dart';
+import 'admin_workflow_files.dart';
 
 /// Eén inlogpoging in de workflow-app.
 class WorkflowLoginEntry {
@@ -592,7 +593,7 @@ Object? _sortedKeys(Object? value) => switch (value) {
 String _prettyJson(Object? value) =>
     const JsonEncoder.withIndent('  ').convert(_sortedKeys(value));
 
-enum _Tab { logins, created, edited, appLog, settings, versions }
+enum _Tab { logins, created, edited, appLog, settings, versions, files }
 
 /// De laatst gekozen tab, zodat je na een sessie weer op dezelfde lijst terugkomt.
 _Tab _lastTab = _Tab.created;
@@ -604,11 +605,15 @@ class AdminWorkflowLogPage extends StatefulWidget {
     required this.identity,
     required this.source,
     required this.onOpenSession,
+    this.files,
     super.key,
   });
 
   final AdminIdentity identity;
   final AdminWorkflowLogSource source;
+
+  /// Voor het tabblad Bestanden; zonder is dat tabblad er niet.
+  final AdminWorkflowFilesSource? files;
   final void Function(String id) onOpenSession;
 
   @override
@@ -697,6 +702,13 @@ class _AdminWorkflowLogPageState extends State<AdminWorkflowLogPage> {
         setState(() {
           _sources = sources;
           _settingsChanges = changes;
+          _error = null;
+          _loading = false;
+        });
+      } else if (_tab == _Tab.files) {
+        if (!mounted) return;
+        setState(() {
+          _sources = sources;
           _error = null;
           _loading = false;
         });
@@ -1165,6 +1177,7 @@ class _AdminWorkflowLogPageState extends State<AdminWorkflowLogPage> {
       _Tab.appLog => _appLogs.length,
       _Tab.settings => _settingsChanges.length,
       _Tab.versions => _versionChanges.length,
+      _Tab.files => 0,
       _ => _sessions.length,
     };
     return Column(
@@ -1178,7 +1191,8 @@ class _AdminWorkflowLogPageState extends State<AdminWorkflowLogPage> {
           'zelf, en het tabblad Instellingen elke keer dat iemand de '
           'instellingen van de app wijzigt, met de nieuwe instellingen. Het '
           'tabblad Versies laat zien wanneer een server een nieuwe versie van '
-          'de app heeft geïnstalleerd. '
+          'de app heeft geïnstalleerd. Op het tabblad Bestanden vraag je een '
+          'maplijst of bestanden op bij een server. '
           'De gegevens komen ongecontroleerd binnen via een '
           'open meldpunt en zijn dus indicatief.',
           style: theme.textTheme.bodyMedium,
@@ -1192,16 +1206,33 @@ class _AdminWorkflowLogPageState extends State<AdminWorkflowLogPage> {
             SegmentedButton<_Tab>(
               key: const Key('workflow-log-tabs'),
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: _Tab.created, label: Text('Aangemaakt')),
-                ButtonSegment(value: _Tab.edited, label: Text('Aangepast')),
-                ButtonSegment(value: _Tab.logins, label: Text('Inloggen')),
-                ButtonSegment(value: _Tab.appLog, label: Text('App-log')),
-                ButtonSegment(
+              segments: [
+                const ButtonSegment(
+                  value: _Tab.created,
+                  label: Text('Aangemaakt'),
+                ),
+                const ButtonSegment(
+                  value: _Tab.edited,
+                  label: Text('Aangepast'),
+                ),
+                const ButtonSegment(
+                  value: _Tab.logins,
+                  label: Text('Inloggen'),
+                ),
+                const ButtonSegment(value: _Tab.appLog, label: Text('App-log')),
+                const ButtonSegment(
                   value: _Tab.settings,
                   label: Text('Instellingen'),
                 ),
-                ButtonSegment(value: _Tab.versions, label: Text('Versies')),
+                const ButtonSegment(
+                  value: _Tab.versions,
+                  label: Text('Versies'),
+                ),
+                if (widget.files != null)
+                  const ButtonSegment(
+                    value: _Tab.files,
+                    label: Text('Bestanden'),
+                  ),
               ],
               selected: {_tab},
               onSelectionChanged: (value) {
@@ -1241,11 +1272,12 @@ class _AdminWorkflowLogPageState extends State<AdminWorkflowLogPage> {
               onPressed: _loading ? null : _load,
               icon: const Icon(Icons.refresh),
             ),
-            Text(
-              _tab == _Tab.settings ? '$count wijzigingen' : '$count regels',
-              key: const Key('workflow-log-count'),
-              style: theme.textTheme.bodySmall,
-            ),
+            if (_tab != _Tab.files)
+              Text(
+                _tab == _Tab.settings ? '$count wijzigingen' : '$count regels',
+                key: const Key('workflow-log-count'),
+                style: theme.textTheme.bodySmall,
+              ),
           ],
         ),
         const SizedBox(height: 12),
@@ -1255,6 +1287,12 @@ class _AdminWorkflowLogPageState extends State<AdminWorkflowLogPage> {
           const Padding(
             padding: EdgeInsets.all(16),
             child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_tab == _Tab.files && widget.files != null)
+          WorkflowFilesPanel(
+            identity: widget.identity,
+            files: widget.files!,
+            source: _source,
           )
         else if (_tab == _Tab.appLog)
           _appLogView()

@@ -6,7 +6,7 @@ het in het beheerscherm kan terugkijken: elke inlogpoging, elke doorloop "nieuwe
 zijn eigen logregels (INFO en hoger) op, het **app-log**, en elke wijziging van zijn instellingen, het **instellingenlogboek** (zie hieronder).
 
 Backend: module `workflowlog`. Beheerscherm: `frontend-admin/lib/workflow/admin_workflow_log.dart`, pagina `/workflow-logboek`
-(tabbladen Aangemaakt, Aangepast, Inloggen, App-log, Instellingen en Versies) en `/workflow-logboek/{uuid}` voor de volledige log van één doorloop.
+(tabbladen Aangemaakt, Aangepast, Inloggen, App-log, Instellingen, Versies en Bestanden) en `/workflow-logboek/{uuid}` voor de volledige log van één doorloop.
 
 ## Meldpunt (zonder inlog)
 
@@ -185,3 +185,41 @@ eerst; `limit` standaard 200, maximaal 500. `GET /sources` bevat ook de bronnen 
 
 Het tabblad **Versies** toont een tabel: wanneer, bron, computer, wat er gebeurde, de nieuwe en de vorige versie. Het bronfilter werkt zoals bij de andere
 tabbladen. De eerste start van een app die dit nog niet bijhield meldt niets: er is dan geen vorige versie bekend.
+
+## Bestanden opvragen
+
+Voor onderzoek op afstand (de beheerder kan niet bij de server van de HKH) kan hij bij een computer met de workflow-app de inhoud van een
+map of een aantal bestanden opvragen. Het werkt als een wachtrij: de beheerder zet een verzoek klaar, de app vraagt ongeveer elke minuut of
+er iets klaarstaat voor zijn bron (de computernaam), voert het uit en levert het af. De app belt altijd zelf naar buiten.
+
+Beheer (ingelogde beheerder), `frontend-admin/lib/workflow/admin_workflow_files.dart`, tabblad Bestanden (kies eerst een bron):
+
+| Verzoek | Doel |
+|---|---|
+| `GET /api/admin/workflow-log/file-requests?source=` | De verzoeken, nieuwste eerst, zonder de regels van de maplijsten |
+| `GET /api/admin/workflow-log/file-requests/{id}` | Eén verzoek met de maplijst en per bestand de stand |
+| `POST /api/admin/workflow-log/file-requests` | `{source, kind: LIST\|FILES, paths, recursive?, reason?}`. LIST: één map, of geen pad voor de mappen waar de app bij mag. FILES: hooguit 200 volledige paden |
+| `DELETE /api/admin/workflow-log/file-requests/{id}` | Verwijdert het verzoek en wat ervoor is aangekomen |
+| `GET /api/admin/workflow-log/file-requests/{id}/files/{fileId}` | Download. `410` als het bestand na een herstart niet meer bewaard is |
+
+Meldpunt (zonder inlog, zelfde kop `X-HKH-Workflow-Key`), alleen ophalen en afleveren:
+
+| Verzoek | Doel |
+|---|---|
+| `GET /api/workflow-log/file-requests?source=&computer=` | De openstaande verzoeken van deze bron (hooguit 5, niet ouder dan 7 dagen) |
+| `PUT /api/workflow-log/file-requests/{id}/files?source=&path=&offset=&total=&sha256=` | Een stuk van een bestand als ruwe bytes (hooguit 1 MB), op volgorde; `offset=0` begint opnieuw. Bij het laatste stuk wordt de sha256 gecontroleerd |
+| `POST /api/workflow-log/file-requests/{id}/result` | Klaar: `{source, computer?, failed?, message?, truncated?, entries?: [{path, directory, size?, modified?}], files?: [{path, status: MISSING\|REFUSED\|TOO_LARGE\|FAILED, message?}]}` |
+
+- **Wat de app stuurt, bepaalt de app.** Hij leest alleen uit zijn eigen mappen (werkmap, back-up, scans, resten, logboek) en stuurt nooit een
+  bestand dat een wachtwoord kan bevatten; al het andere komt terug als `REFUSED`. De beheerder van de app kan het hele opvragen uitzetten.
+- **Opslag.** Maplijsten (hooguit 5000 regels) staan in `workflow_file_request`. De bestanden staan in een map van de pod
+  (`hkh.workflow-log.files-dir`, in de uitrol een `emptyDir` van 1 GB op `/var/hkh-workflow-files`): **na een herstart van de backend zijn ze
+  weg**, bewust (besluit van Robbert, 10 december 2026: het is voor nood). Het verzoek blijft dan staan met "niet meer bewaard"; vraag het opnieuw op.
+  Download dus eerst, en rol daarna pas een nieuwe backend uit.
+- **Grenzen.** 50 MB per bestand, 800 MB voor alles samen (`507` als het vol is), 200 bestanden per verzoek. Een bestand wordt alleen aangenomen
+  voor een openstaand verzoek van die bron en alleen voor een pad dat in dat verzoek staat. Limiet voor de stukken: 120 in één keer, daarna 600 per
+  uur per adres.
+- **Wie kan wat.** De sleutel van het meldpunt is openbaar. Wie hem heeft, kan zien welke paden er voor een bron zijn opgevraagd en voor een
+  openstaand verzoek iets afleveren, maar geen verzoek plaatsen en niets downloaden: dat kan alleen een ingelogde beheerder. Wie een verzoek
+  plaatst en wie downloadt, staat in het log van de backend.
+- Verzoeken ouder dan 30 dagen worden 's nachts verwijderd, met hun bestanden.
