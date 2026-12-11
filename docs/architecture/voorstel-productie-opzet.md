@@ -121,17 +121,35 @@ image op als de ontwikkelaar daar opdracht voor geeft, start hem, controleert of
 gaat anders terug naar de vorige. Er wordt niets vanzelf uitgerold. Het bijwerkmechanisme met WinSW van hkh-workflow is hier dus niet meer
 nodig.
 
-**Uit te zoeken, en dit kan een struikelblok zijn:** de containers zijn Linux-containers. Op
-Windows draaien die via een ingebouwde Linux-laag (WSL 2 of Hyper-V). Dat stelt eisen:
+**Welke uitvoering van Docker.** De containers zijn Linux-containers. Windows kan die niet zelf
+draaien; er is altijd een Linux-laag onder nodig (WSL 2 of een virtuele machine in Hyper-V). Dat
+geldt voor elke variant hieronder. Het verschil zit in beheer en kosten.
+
+| Variant | Kosten | Geschikt voor een server |
+|---|---|---|
+| Een virtuele Linux-machine in Hyper-V, met daarin de gewone Docker | gratis, open source | ja: start vanzelf met de server, ook als er niemand inlogt |
+| De gewone Docker binnen WSL 2 | gratis, open source | redelijk: vanzelf starten zonder dat iemand inlogt vraagt een extra instelling |
+| Podman | gratis, open source | redelijk: werkt als Docker en gebruikt ook WSL 2; hetzelfde punt met vanzelf starten |
+| Docker Desktop | gratis voor kleine organisaties; pas betaald boven 250 medewerkers of een grote omzet | nee: bedoeld voor werkplekken, wordt op Windows Server niet ondersteund en verwacht een ingelogde gebruiker |
+| Rancher Desktop | gratis, open source | nee: ook een programma voor werkplekken |
+
+De licentie is voor de HKH dus geen bezwaar, ook niet bij Docker Desktop. Docker Desktop valt af om
+een andere reden: het is geen programma voor een server.
+
+Voorlopige voorkeur: een virtuele Linux-machine in Hyper-V met de gewone Docker. Dat is de
+uitvoering die het meest op een gewone Linux-server lijkt, en alles wat thuis in Docker werkt,
+werkt daar hetzelfde. Als de server geen Hyper-V toelaat: de gewone Docker binnen WSL 2.
+
+**Uit te zoeken, en dit kan een struikelblok zijn:**
 
 - welke versie van Windows de server heeft;
 - of de server zelf een virtuele machine is; dan moet de beheerder toestaan dat er binnen die
-  machine nog een laag draait;
-- welke uitvoering van Docker past: Docker Desktop is bedoeld voor werkplekken en vraagt bij
-  organisaties een licentie; op een server is Docker binnen WSL 2 de gebruikelijke weg;
-- dat de containers vanzelf starten na een herstart van Windows, ook als er niemand inlogt.
+  machine nog een laag draait, en dat kan niet overal;
+- of de containers vanzelf starten na een herstart van Windows, ook als er niemand inlogt.
 
 Dit moet op de echte server worden geprobeerd vóór er verder wordt gebouwd (stap 1 in hoofdstuk 12).
+Lukt het niet, dan is de terugval: dezelfde programma's als Windows-service, zonder Docker, zoals
+hkh-workflow nu draait.
 
 **hkh-workflow** draait nu als Windows-service en werkt met mappen op de werkplek. Voorstel: dat
 blijft voorlopig zo, buiten Docker. Het is een bestaand, werkend programma met een eigen
