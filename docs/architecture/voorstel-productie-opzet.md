@@ -651,6 +651,41 @@ knop in het technische deel van het beheer ("opnieuw naar de hosting sturen").
 Mislukt het halverwege, dan staat de oude lijst er nog en begint de volgende poging gewoon opnieuw.
 Er loopt altijd maar één publicatie tegelijk.
 
+Er wordt dus gewoon geüpload, in de map waar de site staat. Een aparte map die na afloop wordt
+omgewisseld, is overwogen en afgevallen: ftp kan op de hosting niets kopiëren, dus dan zou bij elke
+wijziging de hele site met alle foto's opnieuw omhoog moeten.
+
+### Een grote update
+
+Een gewone publicatie raakt een paar bestanden en is in seconden klaar. Bij een nieuwe versie van
+de site verandert er veel tegelijk, en kan een bezoeker halverwege een pagina zien die niet bij de
+rest past. Daarvoor zijn er twee mogelijkheden, die de technisch beheerder per keer kiest:
+
+- **"De site is in onderhoud."** Tijdens het uploaden krijgt elke bezoeker één eenvoudige pagina
+  te zien met die mededeling. Dat gaat met een regel in `.htaccess`, die als eerste wordt
+  neergezet en als laatste weer wordt weggehaald. Zoekmachines krijgen te horen dat het tijdelijk
+  is. Mislukt de upload, dan blijft de mededeling staan tot het is opgelost of teruggezet; dat staat
+  dan in het beheer.
+- **Inplannen.** De publicatie wordt klaargezet voor een tijdstip, bijvoorbeeld 's nachts.
+  `hkh-server` voert hem dan uit en zet de afloop in het beheer.
+
+De twee zijn te combineren: 's nachts, met de mededeling erbij. Voor test en ontwikkelen is geen
+van beide nodig.
+
+### Snel tijdens het ontwikkelen
+
+Bij het ontwikkelen moet een wijziging vrijwel meteen te zien zijn. Daarom:
+
+- **Alleen wat veranderd is, gaat omhoog.** De vergelijking gebeurt op de eigen computer, tegen
+  de lijst van de vorige keer. De hosting wordt niet eerst afgelopen.
+- **De verbinding blijft open** zolang er gewerkt wordt, zodat niet bij elke wijziging opnieuw
+  wordt ingelogd.
+- **Het gaat vanzelf:** een wijziging in een sjabloon, de opmaak of de inhoud wordt opgemerkt,
+  de betrokken pagina's worden opnieuw opgebouwd en geüpload.
+
+Het doel is dat een wijziging binnen een paar seconden op `dev` staat. Wat sneller moet, gebeurt
+op de nagemaakte hosting thuis (hoofdstuk 8); daar is het direct.
+
 **Regel:** wat op de hosting komt, komt altijd uit `hkh-server` en nooit rechtstreeks uit git of
 van een laptop. Dat geldt voor `new`, `test` en `www`; de map `dev` is er juist voor het
 ontwikkelen. Een lokale opbouw bevat de inhoud van de eerste import en niet wat de redactie
