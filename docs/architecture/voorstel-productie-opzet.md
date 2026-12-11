@@ -129,7 +129,7 @@ de huidige `backend` en de Python-redactie vervangt.
 | `forms` | inschrijven, wachtlijst, afmelden, vrije plaatsen | nieuw in Kotlin, naar `website/cms.py` |
 | `auth` | inloggen met Google, sessies, rollen | bestaat |
 | `collection` | het archief: inlezen uit ZCBS, zoeken | bestaat |
-| `aisearch` | zoeken met AI | bestaat, zie hoofdstuk 10 |
+| `aisearch` | zoeken met AI | bestaat; de koppeling met de Agent Runtime wordt een lokale aanroep, zie hoofdstuk 10 |
 | `workflowlog` | logboek van hkh-workflow, bestanden opvragen, opdrachten op afstand | bestaat |
 | `environment` | productie naar test kopiëren (hoofdstuk 7) | nieuw |
 
@@ -250,15 +250,32 @@ Prijzen en wat gratis is, moeten bij het aanvragen worden nagekeken.
 ## 10. Zoeken met AI
 
 Het zoeken met AI loopt nu via de Agent Runtime op het cluster thuis, op een persoonlijk
-abonnement. Dat vervalt. Mogelijkheden:
+abonnement. Die Agent Runtime vervalt hier, net als de rest van het cluster.
 
-- een eigen API-sleutel van de HKH bij de AI-leverancier, met betaling per gebruik en een
-  maandgrens;
-- zoeken met AI voorlopig uitzetten en later beslissen;
-- tijdelijk het cluster thuis blijven gebruiken, alleen hiervoor.
+Besloten (11 december 2026): er komt een AI-abonnement op de Windows-server zelf, en `hkh-server`
+roept de AI daar lokaal aan.
 
-Dit is een beslissing van de HKH, omdat er doorlopende kosten aan zitten. Het gewone zoeken in het
-archief heeft geen AI nodig en blijft werken.
+Wat dat voor het programma betekent:
+
+- De module `aisearch` praat nu met de Agent Runtime: een opdracht aanmaken, de voortgang volgen,
+  het resultaat ophalen, bijlagen meesturen, afbreken (`AgentRuntimeClient`). Die ene klasse wordt
+  vervangen door een uitvoerder die het AI-programma op de server zelf start en hetzelfde
+  teruggeeft. De rest van de module (vragen, antwoorden, delen, exporteren) verandert niet.
+- De uitvoerder krijgt wat de Agent Runtime nu regelt en dus zelf moet doen: een wachtrij met een
+  grens aan het aantal vragen tegelijk, een tijdslimiet per vraag, afbreken, en de voortgang die de
+  bezoeker te zien krijgt.
+- De AI mag alleen zoeken in het archief via `hkh-server`. Hij krijgt geen toegang tot bestanden of
+  opdrachten op de server.
+- Het abonnement is ingelogd bij de Windows-gebruiker waaronder de service draait. Die inlog staat
+  op de server en nergens anders.
+- Test en productie delen hetzelfde abonnement. Test krijgt een lagere grens, zodat proberen op
+  test het zoeken op productie niet stillegt.
+
+Het gewone zoeken in het archief heeft geen AI nodig en blijft ook werken als de AI niet
+beschikbaar is.
+
+Uit te zoeken: welk abonnement, of de voorwaarden gebruik door bezoekers van een website toestaan,
+en hoeveel vragen per dag ermee kunnen.
 
 ## 11. Beveiliging en beheer
 
@@ -302,7 +319,7 @@ dan bij de HKH en niet meer thuis.
 | Onderwerp | Vraag | Wie |
 |---|---|---|
 | Verbinding naar buiten | optie A, B of C; welk domein | HKH en de beheerder van de hosting |
-| Zoeken met AI | eigen sleutel, uitzetten of tijdelijk thuis | HKH |
+| Zoeken met AI | welk abonnement op de server; staan de voorwaarden gebruik via de website toe; hoeveel vragen per dag | HKH |
 | Onderzoeksapp | mee naar de hosting of vervallen | HKH |
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
 | Subdomeinen | `new` en `test` aanmaken, wachtwoord op `test` | beheerder van de hosting |
