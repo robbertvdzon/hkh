@@ -1,47 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 660" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 730" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
 <defs><marker id="p" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#3e4c59"/></marker>
 <marker id="q" markerWidth="10" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M10,0 L0,4 L10,8 z" fill="#3e4c59"/></marker></defs>
-<rect width="1160" height="660" fill="#ffffff"/>
-<rect x="250" y="40" width="650" height="500" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
+<rect width="1160" height="730" fill="#ffffff"/>
+<rect x="250" y="40" width="650" height="570" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
 <text x="268" y="65" font-size="15" font-weight="700" fill="#1f2933">Windows-server bij de HKH</text>
 <text x="268" y="82" font-size="11.5" fill="#52606d">alles in containers, met Podman</text>
 <rect x="485" y="95" width="180" height="56" rx="8" fill="#f1f3f5" stroke="#8d99a6" stroke-width="1.5"/>
 <text x="575.0" y="115.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">tunnel</text>
 <text x="575.0" y="131.0" text-anchor="middle" font-size="11" fill="#52606d">verbinding naar buiten</text>
-<rect x="405" y="200" width="340" height="120" rx="10" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2" stroke-dasharray="4 3"/>
-<text x="575" y="219" text-anchor="middle" font-size="12.5" fill="#1f2933">hkh-server: de API</text>
-<rect x="420" y="232" width="150" height="74" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
-<text x="495.0" y="261.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">productie</text>
-<text x="495.0" y="277.0" text-anchor="middle" font-size="11" fill="#52606d">eigen gegevens</text>
-<rect x="580" y="232" width="150" height="74" rx="8" fill="#fdf1d8" stroke="#c08a1e" stroke-width="1.5"/>
-<text x="655.0" y="261.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">test</text>
-<text x="655.0" y="277.0" text-anchor="middle" font-size="11" fill="#52606d">eigen gegevens</text>
-<rect x="275" y="400" width="170" height="66" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
-<text x="360.0" y="418.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">database</text>
-<text x="360.0" y="434.0" text-anchor="middle" font-size="11" fill="#52606d">PostgreSQL</text>
-<text x="360.0" y="448.0" text-anchor="middle" font-size="11" fill="#52606d">hkh_prod en hkh_test</text>
-<rect x="490" y="400" width="170" height="66" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
-<text x="575.0" y="418.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">AI</text>
-<text x="575.0" y="434.0" text-anchor="middle" font-size="11" fill="#52606d">Claude Code</text>
-<text x="575.0" y="448.0" text-anchor="middle" font-size="11" fill="#52606d">op het abonnement</text>
-<rect x="705" y="400" width="170" height="66" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
-<text x="790.0" y="418.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">bijwerker</text>
-<text x="790.0" y="434.0" text-anchor="middle" font-size="11" fill="#52606d">start en vervangt</text>
-<text x="790.0" y="448.0" text-anchor="middle" font-size="11" fill="#52606d">alle containers</text>
+<rect x="405" y="200" width="340" height="212" rx="10" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="575" y="219" text-anchor="middle" font-size="12" fill="#1f2933">hkh-server: de API, met per omgeving een eigen database</text>
+<rect x="420" y="232" width="150" height="64" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
+<text x="495.0" y="256.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">productie</text>
+<text x="495.0" y="272.0" text-anchor="middle" font-size="11" fill="#52606d">hkh-server</text>
+<rect x="580" y="232" width="150" height="64" rx="8" fill="#fdf1d8" stroke="#c08a1e" stroke-width="1.5"/>
+<text x="655.0" y="256.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">test</text>
+<text x="655.0" y="272.0" text-anchor="middle" font-size="11" fill="#52606d">hkh-server</text>
+<rect x="420" y="332" width="150" height="64" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
+<text x="495.0" y="356.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">database</text>
+<text x="495.0" y="372.0" text-anchor="middle" font-size="11" fill="#52606d">PostgreSQL, productie</text>
+<rect x="580" y="332" width="150" height="64" rx="8" fill="#fdf1d8" stroke="#c08a1e" stroke-width="1.5"/>
+<text x="655.0" y="356.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">database</text>
+<text x="655.0" y="372.0" text-anchor="middle" font-size="11" fill="#52606d">PostgreSQL, test</text>
+<path d="M495,296 V331" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<path d="M655,296 V331" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<rect x="420" y="480" width="170" height="66" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
+<text x="505.0" y="498.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">AI</text>
+<text x="505.0" y="514.0" text-anchor="middle" font-size="11" fill="#52606d">Claude Code</text>
+<text x="505.0" y="528.0" text-anchor="middle" font-size="11" fill="#52606d">op het abonnement</text>
+<rect x="620" y="480" width="170" height="66" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
+<text x="705.0" y="498.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">bijwerker</text>
+<text x="705.0" y="514.0" text-anchor="middle" font-size="11" fill="#52606d">start en vervangt</text>
+<text x="705.0" y="528.0" text-anchor="middle" font-size="11" fill="#52606d">alle containers</text>
 <path d="M575,151 V199" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
 <text x="585" y="180" text-anchor="start" font-size="11.5" fill="#1f2933">alle aanroepen</text>
-<path d="M480,320 V362 H360 V399" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
-<text x="352" y="355" text-anchor="end" font-size="11.5" fill="#1f2933">gegevens</text>
-<path d="M575,321 V399" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" marker-start="url(#q)"/>
-<text x="585" y="356" text-anchor="start" font-size="11.5" fill="#1f2933">vraag stellen</text>
-<text x="585" y="371" text-anchor="start" font-size="11.5" fill="#1f2933">AI zoekt in archief</text>
-<path d="M670,320 V362 H790 V399" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
-<text x="798" y="355" text-anchor="start" font-size="11.5" fill="#1f2933">opdracht: bijwerken</text>
+<path d="M505,413 V479" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" marker-start="url(#q)"/>
+<text x="493" y="442" text-anchor="end" font-size="11.5" fill="#1f2933">vraag stellen</text>
+<text x="493" y="457" text-anchor="end" font-size="11.5" fill="#1f2933">AI zoekt in archief</text>
+<path d="M705,412 V479" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<text x="715" y="448" text-anchor="start" font-size="11.5" fill="#1f2933">opdracht: bijwerken</text>
 <rect x="30" y="20" width="180" height="50" rx="8" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
 <text x="120.0" y="37.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">Browser</text>
 <text x="120.0" y="53.0" text-anchor="middle" font-size="11" fill="#52606d">bezoeker of redactie</text>
 <rect x="30" y="98" width="180" height="50" rx="8" fill="#f1f3f5" stroke="#8d99a6" stroke-width="1.5"/>
-<text x="120.0" y="128.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">Cloudflare</text>
+<text x="120.0" y="115.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">Doorgeefdienst</text>
+<text x="120.0" y="131.0" text-anchor="middle" font-size="11" fill="#52606d">NetBird of Cloudflare</text>
 <path d="M120,70 V97" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
 <path d="M484,123 H211" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" marker-start="url(#q)"/>
 <text x="348" y="115" text-anchor="middle" font-size="11.5" fill="#1f2933">de tunnel belt zelf uit</text>
@@ -59,14 +62,14 @@
 <text x="847" y="252" text-anchor="middle" font-size="11.5" fill="#1f2933">site publiceren (ftp)</text>
 <path d="M949,290 H746" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
 <text x="847" y="306" text-anchor="middle" font-size="11.5" fill="#1f2933">bestanden van ZCBS lezen</text>
-<rect x="950" y="400" width="180" height="66" rx="8" fill="#f1f3f5" stroke="#8d99a6" stroke-width="1.5"/>
-<text x="1040.0" y="425.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">Images op GitHub</text>
-<text x="1040.0" y="441.0" text-anchor="middle" font-size="11" fill="#52606d">alle versies</text>
-<path d="M875,433 H949" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
-<text x="912" y="425" text-anchor="middle" font-size="11.5" fill="#1f2933">haalt op</text>
-<rect x="490" y="580" width="170" height="56" rx="8" fill="#f1f3f5" stroke="#8d99a6" stroke-width="1.5"/>
-<text x="575.0" y="600.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">Claude</text>
-<text x="575.0" y="616.0" text-anchor="middle" font-size="11" fill="#52606d">de aanbieder van de AI</text>
-<path d="M575,466 V579" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
-<text x="585" y="562" text-anchor="start" font-size="11.5" fill="#1f2933">buiten de server</text>
+<rect x="950" y="480" width="180" height="66" rx="8" fill="#f1f3f5" stroke="#8d99a6" stroke-width="1.5"/>
+<text x="1040.0" y="505.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">Images op GitHub</text>
+<text x="1040.0" y="521.0" text-anchor="middle" font-size="11" fill="#52606d">alle versies</text>
+<path d="M790,513 H949" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<text x="870" y="505" text-anchor="middle" font-size="11.5" fill="#1f2933">haalt op</text>
+<rect x="420" y="650" width="170" height="56" rx="8" fill="#f1f3f5" stroke="#8d99a6" stroke-width="1.5"/>
+<text x="505.0" y="670.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2933">Claude</text>
+<text x="505.0" y="686.0" text-anchor="middle" font-size="11" fill="#52606d">de aanbieder van de AI</text>
+<path d="M505,546 V649" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<text x="515" y="634" text-anchor="start" font-size="11.5" fill="#1f2933">buiten de server</text>
 </svg>
