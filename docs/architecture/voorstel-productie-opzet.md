@@ -327,7 +327,7 @@ adres staat dan de server. Er zijn dus twee mogelijkheden.
 | Wat de Windows-server doet | alleen gegevens geven en ontvangen (bijlage A) | ook de schermen van het beheer leveren |
 | Vuistregel | alles wat je ziet staat op de hosting | het beheer is één geheel met de server |
 | Bijwerken | `hkh-server` stuurt het beheerscherm mee bij het publiceren, zodat scherm en server bij elkaar passen | komt mee in het programma |
-| Extra inlogstap van Cloudflare (hoofdstuk 9) | werkt niet goed: die stap hoort bij het adres van de server, en het scherm staat ergens anders | werkt |
+| Extra inlogstap van Cloudflare (Cloudflare kan vóór een adres een eigen inlogscherm zetten) | werkt niet goed: die stap hoort bij het adres van de server, en het scherm staat ergens anders | werkt |
 | Als de server uit staat | het scherm opent en meldt dat de server niet bereikbaar is | er opent niets |
 
 Voorlopige voorkeur: op de hosting, onder `/admin/` van `new` en van `test`. Dan is de Windows-server
@@ -335,9 +335,8 @@ een zuivere API en staat alle opmaak op één plek. De prijs is de extra inlogst
 bescherming van het beheer is dan het inloggen met Google, de rechten per redacteur en een grens
 aan het aantal pogingen.
 
-Uit te zoeken bij een API op een ander adres dan de site (optie A in hoofdstuk 9): de server
-herkent een bezoeker die niet is ingelogd nu aan een cookie. Browsers sturen zo'n cookie niet mee
-naar een ander adres. Voor zoeken met AI zonder inloggen moet dat dan anders.
+De API krijgt het adres `api.` van de HKH (hoofdstuk 9). De site en de API vallen dan onder
+hetzelfde domein, zodat de browser ook cookies meestuurt.
 
 ### Het archief inlezen
 
@@ -557,27 +556,69 @@ PostgreSQL en de nagemaakte hosting.
 
 ## 9. Verbinding naar buiten
 
-Het beheer en de interactieve delen moeten van buiten bij de Windows-server kunnen.
+De API op de Windows-server moet van buiten te bereiken zijn, voor bezoekers en voor de redactie
+thuis. Het adres wordt `api.historischekringheemskerk.nl`.
 
-| Optie | Vraagt | Voor | Tegen |
-|---|---|---|---|
-| A. Cloudflare Tunnel met een apart domein | een nieuw domein bij Cloudflare | niets veranderen aan het domein van de HKH; snel | bezoekers zien bij inloggen een ander adres; CORS-instellingen |
-| B. Cloudflare Tunnel met het domein van de HKH | de DNS van het domein naar Cloudflare | alles onder één adres, geen CORS | akkoord van de beheerder van de hosting; mailinstellingen moeten zorgvuldig mee |
-| C. Tailscale Funnel | een Tailscale-account | geen domein nodig | adres met de naam van Tailscale; minder mogelijkheden voor een extra inlog |
-| D. Poort openzetten bij de HKH | vast adres of dynamische DNS, eigen certificaat | geen derde partij | de server hangt direct aan internet; afgeraden |
-| E. Huurserver als doorgeefluik | een kleine server en eigen beheer | volledig in eigen hand | weer een server om te onderhouden |
+### Gekozen: een tunnel van Cloudflare, zonder de domeinnaam te verhuizen
 
-Voorstel: beginnen met A om te bouwen en te testen, en bij de wissel van `www` overgaan op B.
+Op de server draait de tunnel als container. Die belt zelf naar Cloudflare; er gaat bij de HKH geen
+poort open. Cloudflare neemt de aanroepen van buiten aan en geeft ze door de tunnel door.
 
-Bij A en B kan Cloudflare vóór het beheer een extra inlogstap zetten (Cloudflare Access). Dat is
-een sterke bescherming, omdat het inlogscherm van het beheer dan niet eens bereikbaar is zonder die
-stap. Dit werkt alleen als het beheerscherm op de Windows-server staat (zie hoofdstuk 5).
+De domeinnaam van de HKH blijft waar hij is. Cloudflare heeft een functie om een adres van een
+ander domein aan te nemen. Wat ervoor nodig is:
 
-De site is al voorbereid op een API op een ander adres: `assets/api-config.js` en de instelling
-voor toegestane herkomst. Inloggen gaat met een token en niet met een cookie, dus browsers
-blokkeren het niet.
+- **In het beheer van de domeinnaam van de HKH (DirectAdmin) komen twee regels bij:** een
+  verwijzing van `api` naar Cloudflare, en een controleregel waarmee wordt aangetoond dat het
+  domein van de HKH is. De website, de mail en alle bestaande regels blijven zoals ze zijn.
+- **Bij Cloudflare moet de tunnel aan een domein hangen dat daar al staat.** Daarvoor wordt geen
+  nieuw domein aangevraagd: de ontwikkelaar heeft al een domein bij Cloudflare, en dat wordt
+  hiervoor gebruikt. Bezoekers zien dat domein nooit; zij zien alleen `api.` van de HKH.
 
-Prijzen en wat gratis is, moeten bij het aanvragen worden nagekeken.
+Ermee stoppen of overstappen is de regel `api` weghalen of ergens anders heen laten wijzen. De site
+en de server veranderen daar niet door.
+
+Waar rekening mee te houden is:
+
+- **De HKH leunt hiermee op een domein van de ontwikkelaar.** Vervalt dat domein, dan werkt `api`
+  niet meer tot er een ander domein onder hangt. Wil de HKH dat niet, dan is een eigen los domein
+  bij Cloudflare de oplossing; dat kost ongeveer tien euro per jaar.
+- **Cloudflare is een Amerikaans bedrijf.** Alle aanroepen van de API lopen erdoorheen. De site
+  zelf (de bestanden op de hosting) loopt er niet doorheen.
+- **Nog niet geprobeerd.** Volgens de documentatie van Cloudflare zit deze functie in het gratis
+  pakket, tot honderd adressen, en kan er een tunnel achter hangen. Of het samen zo werkt, moet
+  een proef uitwijzen.
+
+### Wat dit voor de site betekent
+
+De site (`www`) en de API (`api`) zijn voor de browser twee adressen. De server moet daarom
+toestaan dat pagina's van de site hem aanroepen (CORS). Dat is één instelling, en de site is er al
+op gebouwd: `assets/api-config.js` zegt waar de API staat, en de server heeft een instelling voor
+de adressen die hem mogen aanroepen. Inloggen gaat met een code die bij elke aanroep meegaat.
+
+Omdat beide adressen onder hetzelfde domein vallen, stuurt de browser ook cookies mee. Het herkennen
+van een bezoeker die niet is ingelogd, blijft daardoor werken.
+
+### Een Europees alternatief om te proberen: NetBird
+
+NetBird is een Duits bedrijf met een dienst die hetzelfde doet: een programma op de server belt
+naar buiten, en NetBird geeft het verkeer door. Ook daar blijft de domeinnaam waar hij is en komt
+er alleen een verwijzing voor `api` bij. Er is geen eigen domein bij NetBird nodig.
+
+Het is de moeite waard om te proberen, omdat het Europees is en niets van de ontwikkelaar vraagt.
+Wat nog niet duidelijk is: de functie is volgens de documentatie nog in beta, het is niet bekend of
+hij in het gratis pakket zit, en ook niet waar de servers staan waar het verkeer doorheen gaat.
+
+Overstappen van Cloudflare naar NetBird of terug is alleen de regel `api` aanpassen.
+
+### Afgevallen
+
+| Mogelijkheid | Waarom niet |
+|---|---|
+| De hele domeinnaam bij Cloudflare onderbrengen | de HKH houdt het beheer van de domeinnaam liever waar het is |
+| Een nieuw domein voor de API | niet nodig, en bezoekers zouden een vreemd adres zien |
+| Een huurserver als doorgeefluik | een tweede server om te onderhouden en te beveiligen |
+| Een poort openzetten bij de HKH | het netwerk van de HKH komt dan aan internet te hangen |
+| Alles onder `www`, met `/api` naar de server | al het verkeer van de site zou dan via Cloudflare moeten |
 
 ## 10. Zoeken met AI
 
@@ -662,7 +703,8 @@ website toestaan, hoe lang de code geldig blijft, en hoeveel vragen per dag erme
    met Claude Code op het abonnement, en vanzelf starten na een herstart. Daarna de server kopen en
    inrichten: de containers met een leeg `hkh-server`, de bijwerker en de back-up. Tegelijk: de map
    `dev` op de hosting, en publiceren daarheen vanaf de eigen computer.
-2. **Verbinding naar buiten** (optie A) en de extra inlogstap voor het beheer.
+2. **Verbinding naar buiten:** de tunnel van Cloudflare met het adres `api.` van de HKH. Als proef
+   ook NetBird.
 3. **Bestaande modules overzetten** naar `hkh-server`: inloggen, archief, logboek. hkh-workflow
    meldt zich bij de nieuwe plek.
 4. **Redactie in Kotlin:** inhoud, opbouwen, uploads, formulieren, met de overgezette tests.
@@ -682,7 +724,7 @@ dan bij de HKH en niet meer thuis.
 
 | Onderwerp | Vraag | Wie |
 |---|---|---|
-| Verbinding naar buiten | optie A, B of C; welk domein | HKH en de beheerder van de hosting |
+| Verbinding naar buiten | twee regels voor `api` in het beheer van de domeinnaam; mag de tunnel aan een domein van de ontwikkelaar hangen, of neemt de HKH een eigen los domein; NetBird proberen (hoofdstuk 9) | HKH en de beheerder van de hosting |
 | Zoeken met AI | welke vorm van het Claude-abonnement; staan de voorwaarden gebruik via de website toe; hoeveel vragen per dag | HKH |
 | Onderzoeksapp | mee naar de hosting of vervallen | HKH |
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
