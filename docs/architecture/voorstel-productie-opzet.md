@@ -8,9 +8,12 @@ beschrijft hoe dat technisch kan, met de middelen die de HKH heeft.
 
 ## 1. Uitgangspunten
 
-- **Twee plekken, meer niet.** De webhosting van de HKH (bestanden via ftp, PHP, Perl en MySQL;
-  geen eigen programma's) en een Windows-server binnen de HKH (daar kan alles op draaien, maar hij
-  is van buiten niet bereikbaar). Het cluster thuis is na de overgang nergens meer voor nodig.
+- **Twee plekken, meer niet.** De webhosting van de HKH en een Windows-server binnen de HKH (daar
+  kan alles op draaien, maar hij is van buiten niet bereikbaar). Het cluster thuis is na de overgang
+  nergens meer voor nodig.
+- **Op de hosting staan van ons alleen bestanden.** HTML, stijl, JavaScript en afbeeldingen, er
+  met ftp neergezet. De hosting kan ook PHP, Perl en MySQL draaien; dat gebruiken WordPress en ZCBS,
+  maar de nieuwe site niet. Er draait daar dus geen programma van ons.
 - **De leesbare site blijft werken als de server uit staat.** Pagina's, nieuws, agenda en zoeken
   binnen de site zijn bestanden op de hosting. Alleen inschrijven, inloggen en zoeken in het archief
   hebben de Windows-server nodig.
