@@ -100,7 +100,7 @@ Op de server draaien als Windows-service:
 | `hkh-server` (test) | hetzelfde programma, eventueel een nieuwere versie | `hkh_test` |
 | `hkh-workflow` | bestaat al; scans verwerken en naar ZCBS sturen | geen |
 | PostgreSQL 16 | één installatie, twee databases | |
-| tunnel | de verbinding naar buiten (hoofdstuk 8) | |
+| tunnel | de verbinding naar buiten (hoofdstuk 9) | |
 
 Test en productie zijn twee keer hetzelfde programma, elk met een eigen instellingenbestand, poort,
 database en map voor uploads. Dat is eenvoudiger en veiliger dan één programma dat twee omgevingen
@@ -112,6 +112,40 @@ overgenomen, niet opnieuw bedacht.
 
 hkh-workflow meldt zich nu bij het logboek op een vast adres op het cluster. Dat adres wordt het
 lokale adres van `hkh-server` productie.
+
+### Varianten voor de opslag (nog te kiezen)
+
+De tabel hierboven gaat uit van PostgreSQL. Dat is niet de enige mogelijkheid. Er zijn twee soorten
+gegevens, en die stellen verschillende eisen:
+
+- **Wat niet opnieuw te maken is:** de inhoud van de site (pagina's, nieuws, agenda), de
+  inschrijvingen en wachtlijsten, en de gebruikers met hun rechten. Dit is weinig, maar het mag niet
+  verloren gaan.
+- **Wat opnieuw op te bouwen is:** het archief met ruim 5.000 stukken en de zoekindex. Dit is veel,
+  maar het kan altijd opnieuw worden ingelezen. Het zoeken heeft wel een database nodig.
+
+| Variant | Hoe | Voordeel | Nadeel |
+|---|---|---|---|
+| 1. PostgreSQL voor alles | zoals in de tabel hierboven | de bestaande code werkt zonder aanpassing; het zoeken in het archief blijft zoals het is | een databaseserver op Windows om te installeren, bij te werken en te bewaken |
+| 2. Een database als bestand (SQLite) voor alles | geen databaseserver; het programma leest en schrijft zelf één bestand per omgeving | niets te beheren op Windows; een back-up is één bestand kopiëren; inschrijvingen blijven veilig geteld | het zoeken in het archief moet worden omgebouwd; uit te zoeken of zoeken op Nederlandse woordvormen dan even goed werkt |
+| 3. Gemengd: bestanden en een database | inhoud en inschrijvingen als JSON-bestanden in mappen; het archief in een database (PostgreSQL of SQLite) | het onvervangbare deel is leesbaar met een teksteditor en eenvoudig te kopiëren; de database bevat alleen wat opnieuw op te bouwen is en hoeft dus niet in de back-up | versies, botsende wijzigingen van twee redacteuren en het tellen van de wachtlijst moet het programma zelf regelen; twee soorten opslag |
+
+**In elke variant** gaat er een kopie naar de hosting, zodat een nieuwe of herstelde Windows-server
+zichzelf kan vullen:
+
+- de inhoud van de site, bij elke publicatie, als bestand naast de site;
+- alles met persoonsgegevens (inschrijvingen, gebruikers) versleuteld, elke nacht of na elke
+  wijziging. De sleutel staat niet op de hosting. Op hetzelfde hostingaccount draait de oude
+  WordPress, en een lek daarin kan alle bestanden van het account lezen.
+
+**Afgevallen: de hosting als werkopslag.** Het beheer zou dan rechtstreeks via ftp lezen en
+schrijven en zelf niets bewaren. Dat valt af omdat inschrijven dan van twee systemen afhangt, een
+afgebroken upload een half bestand achterlaat, het tellen van een wachtlijst via ftp niet
+betrouwbaar is, en persoonsgegevens dan onversleuteld naast WordPress staan. De kopie hierboven
+geeft hetzelfde voordeel (de server is vervangbaar) zonder die nadelen.
+
+Voorlopige voorkeur: variant 2, als het zoeken in het archief daarmee goed genoeg blijkt. Anders
+variant 1.
 
 ## 5. Het programma `hkh-server`
 
@@ -287,7 +321,7 @@ en hoeveel vragen per dag ermee kunnen.
 - **Alleen-lezen toegang voor onderzoek.** Het opvragen van bestanden in het logboek krijgt de
   hosting als extra bron: maplijst en download, via `hkh-server`, zonder dat het wachtwoord de
   server verlaat. Schrijven kan langs die weg niet.
-- **Back-up.** De database op de Windows-server is de bron van alles. Elke nacht een export van
+- **Back-up.** De opslag op de Windows-server is de bron van alles (varianten in hoofdstuk 4). Elke nacht een export van
   beide databases en de uploads naar een schijf van de HKH, en versleuteld naar een plek buiten het
   gebouw. Terugzetten wordt één keer echt geoefend.
 - **Bewaking.** Een eenvoudige controle van buiten die meldt als de site of de server niet
@@ -324,5 +358,6 @@ dan bij de HKH en niet meer thuis.
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
 | Subdomeinen | `new` en `test` aanmaken, wachtwoord op `test` | beheerder van de hosting |
 | Windows-server | genoeg geheugen en schijf voor PostgreSQL en twee services; wie doet Windows-updates | HKH |
-| Back-up buiten het gebouw | waarheen | HKH |
+| Opslag op de Windows-server | variant 1, 2 of 3 uit hoofdstuk 4; eerst uitzoeken hoe het zoeken in het archief zonder PostgreSQL werkt | ontwikkelaar |
+| Back-up buiten het gebouw | de versleutelde kopie op de hosting (hoofdstuk 4) of een andere plek | HKH |
 | E-mail | het proefmodel verstuurt geen e-mail; moet een inschrijving een bevestiging per mail krijgen, en via welke server (test mag dan nooit naar echte adressen sturen) | HKH en de beheerder van de hosting |
