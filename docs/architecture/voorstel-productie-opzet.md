@@ -92,6 +92,43 @@ Wie alleen redacteur is, ziet het technische deel niet. Het deel voor hkh-workfl
 adres: het is één onderdeel van het technische beheer, voor dezelfde persoon, en een vierde reeks
 subdomeinen zou meer beheer geven dan het oplevert.
 
+### Drie ftp-accounts, elk met een eigen map
+
+Elke omgeving krijgt een eigen ftp-account dat alleen in zijn eigen map kan:
+
+| Account | Kan alleen in | Wie gebruikt het |
+|---|---|---|
+| `new` | de map van productie: `new` en `new-admin` | hkh-server productie |
+| `test` | de map van test: `test` en `test-admin` | hkh-server test |
+| `dev` | de map van ontwikkelen: `dev` en `dev-admin` | de ontwikkelaar, vanaf de eigen computer |
+
+Zo kan geen omgeving een andere raken. Een fout op test of tijdens het bouwen kan de echte site
+niet overschrijven, en geen van de drie accounts kan bij `www` of bij ZCBS.
+
+De hosting zet een ftp-account vast op één map. Omdat elke omgeving twee subdomeinen heeft (de site
+en het beheer), krijgt elke omgeving daarom één map met twee mappen erin:
+
+```
+new/
+  site/      → subdomein new
+  admin/     → subdomein new-admin
+test/
+  site/      → subdomein test
+  admin/     → subdomein test-admin
+dev/
+  site/      → subdomein dev
+  admin/     → subdomein dev-admin
+```
+
+Nog na te gaan bij de hosting: of een subdomein naar een zelfgekozen map kan wijzen. Kan dat niet,
+dan worden het zes accounts, één per subdomein. Voor de opzet maakt dat geen verschil.
+
+**De bestanden van ZCBS** vallen buiten deze drie accounts. Om het archief in te lezen moet
+`hkh-server` productie die bestanden kunnen ophalen. Daarvoor gebruikt het een tweede account: het
+bestaande account voor ZCBS, waarmee het alleen leest. Een alleen-lezen account kan de hosting niet
+maken; dat het bij lezen blijft, zit dus in het programma. Test en ontwikkelen krijgen dit account
+niet: zij werken met een kopie van de ingelezen gegevens.
+
 ### Een eigen map voor het ontwikkelen
 
 Tijdens het bouwen wordt meteen de echte hosting van de HKH gebruikt, zodat er niets is dat pas bij
@@ -101,8 +138,8 @@ de overgang voor het eerst wordt geprobeerd. Daarvoor komt er een derde plek bij
 - **Niemand ziet het zomaar.** Er is geen link naartoe en zoekmachines krijgen te horen dat ze het
   niet mogen opnemen. Een wachtwoord is niet nodig: er staat alleen proefinhoud, en wie het adres
   niet kent, komt er niet.
-- **Een eigen ftp-account dat alleen in `dev` en `dev-admin` kan.** De hosting kan een ftp-account vastzetten op
-  één map. De computer van de ontwikkelaar krijgt alleen dat account. Een fout tijdens het bouwen
+- **Het eigen ftp-account `dev`,** dat alleen in de map van ontwikkelen kan. De computer van de
+  ontwikkelaar krijgt alleen dat account. Een fout tijdens het bouwen
   kan dan `www`, `new`, `test` en ZCBS niet raken.
 - **Het archief inlezen** gebeurt uit de bestanden van ZCBS, en daar kan dit account niet bij. Voor
   het ontwikkelen wordt daarom één keer een kopie van die bestanden in de eigen map gezet, of
@@ -626,7 +663,7 @@ map van `test`.
 | Draait op | de Windows-server | de Windows-server | de computer van de ontwikkelaar |
 | Database | eigen container | eigen container | eigen, lokaal |
 | Publiceert naar | `new` (later `www`) | `test` | `dev` |
-| Ftp-account | kan in `new`, `test` en hun beheer | hetzelfde | kan alleen in `dev` en `dev-admin` |
+| Ftp-account | `new`: alleen de map van productie | `test`: alleen de map van test | `dev`: alleen de map van ontwikkelen |
 | Beheer op | `new-admin` (later `admin`) | `test-admin` | `dev-admin` |
 | Versie | de versie die op test is goedgekeurd | de versie die de ontwikkelaar daar neerzet | wat er op dat moment wordt gebouwd |
 | Balk in het beheer | geen | "testomgeving" | "ontwikkelomgeving" |
@@ -841,10 +878,10 @@ website toestaan, hoe lang de code geldig blijft, en hoeveel vragen per dag erme
 
 - **Geheimen** (ftp-wachtwoord, databasewachtwoord, sleutels) staan in een instellingenbestand op de
   server, buiten de repository. Deze repository is openbaar.
-- **Ftp-accounts.** Een account voor de site, beperkt tot de mappen van `new`, `test` en hun beheer; een
-  account voor het ontwikkelen, beperkt tot de map van `dev`; en het bestaande account van
-  hkh-workflow voor ZCBS. Een alleen-lezen ftp-account kan de hosting niet
-  maken.
+- **Ftp-accounts.** Drie accounts, `new`, `test` en `dev`, die elk alleen in de map van hun eigen
+  omgeving kunnen (hoofdstuk 3). Daarnaast het bestaande account voor ZCBS: hkh-workflow schrijft
+  ermee, `hkh-server` productie leest er alleen mee. Een alleen-lezen ftp-account kan de hosting
+  niet maken.
 - **Alleen-lezen toegang voor onderzoek.** Het opvragen van bestanden in het logboek krijgt de
   hosting als extra bron: maplijst en download, via `hkh-server`, zonder dat het wachtwoord de
   server verlaat. Schrijven kan langs die weg niet.
@@ -887,7 +924,7 @@ dan bij de HKH en niet meer thuis.
 | Zoeken met AI | welke vorm van het Claude-abonnement; staan de voorwaarden gebruik via de website toe; hoeveel vragen per dag | HKH |
 | Onderzoeksapp | mee naar de hosting of vervallen | HKH |
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
-| Subdomeinen voor de site | `new`, `test` en `dev` aanmaken, wachtwoord op `test`, en een ftp-account dat alleen in `dev` en `dev-admin` kan | beheerder van de hosting |
+| Subdomeinen en ftp-accounts | zes subdomeinen aanmaken (`new`, `test`, `dev` en hun beheer), wachtwoord op `test`, en drie ftp-accounts die elk alleen in hun eigen map kunnen; nagaan of een subdomein naar een zelfgekozen map kan wijzen | beheerder van de hosting |
 | De nieuwe server | Windows Server of Windows 11 Pro; de minimale of de aangeraden uitvoering; aanmelden bij TechSoup; offerte bij een computerwinkel (hoofdstuk 4) | HKH |
 | Beheer op afstand van de server | hoe wordt er ingelogd als de bijwerker niet werkt | HKH |
 | Windows-updates | wie doet ze, en wanneer mag de server herstarten | HKH |
