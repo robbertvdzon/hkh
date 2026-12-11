@@ -20,8 +20,12 @@ beschrijft hoe dat technisch kan, met de middelen die de HKH heeft.
 - **ZCBS blijft precies zoals het is.** De cgi-bin-scripts en de statische pagina's van ZCBS worden
   niet verplaatst en niet aangeraakt.
 - **WordPress blijft staan** tot ruim na de overgang, maar krijgt dan geen bezoekers meer.
-- **Eén taal aan de serverkant: Kotlin.** Geen Python meer. Beheer zoals bij hkh-workflow: één
-  programma als Windows-service, dat zichzelf bijwerkt.
+- **Eén taal aan de serverkant: Kotlin.** Geen Python meer. Eén programma, dat zichzelf
+  bijwerkt.
+- **Alles in Docker.** Op de Windows-server draait de nieuwe opzet in containers; op Windows zelf
+  wordt alleen Docker geïnstalleerd.
+- **Vanaf het begin op de echte hosting.** Tijdens het bouwen wordt de hosting van de HKH al
+  gebruikt, in een eigen afgeschermde map.
 - **De redactie werkt ook thuis.** Het beheer moet dus van buiten bereikbaar zijn.
 - **Testen los van productie.** Een testomgeving met een kopie van de echte inhoud, waar je vrij in
   kunt proberen en die je kunt terugzetten.
@@ -44,6 +48,24 @@ Een subdomein en geen submap, omdat alle links in de site bij de hoofdmap beginn
 `/nieuws/…`). `test` krijgt een wachtwoord via de hosting. Beide subdomeinen zeggen tegen
 zoekmachines dat ze niet geïndexeerd mogen worden, tot de wissel.
 
+### Een eigen map voor het ontwikkelen
+
+Tijdens het bouwen wordt meteen de echte hosting van de HKH gebruikt, zodat er niets is dat pas bij
+de overgang voor het eerst wordt geprobeerd. Daarvoor komt er een derde plek bij, naast `new` en
+`test`: een subdomein `dev` met een eigen map.
+
+- **Niemand ziet het zomaar.** Er staat een wachtwoord op, er is geen link naartoe, en zoekmachines
+  krijgen te horen dat ze het niet mogen opnemen.
+- **Een eigen ftp-account dat alleen in die map kan.** De hosting kan een ftp-account vastzetten op
+  één map. De computer van de ontwikkelaar krijgt alleen dat account. Een fout tijdens het bouwen
+  kan dan `www`, `new`, `test` en ZCBS niet raken.
+- **Het archief inlezen** gebeurt uit de bestanden van ZCBS, en daar kan dit account niet bij. Voor
+  het ontwikkelen wordt daarom één keer een kopie van die bestanden in de eigen map gezet, of
+  lokaal bewaard.
+
+Het wachtwoord van dit account staat alleen in een instellingenbestand op de computer van de
+ontwikkelaar, niet in de repository.
+
 ### De wissel van `www`
 
 De nieuwe site is geen los startbestand maar honderden bestanden in mappen. De wissel gaat daarom
@@ -63,30 +85,61 @@ een maplijst van de hosting nodig.
 
 ## 4. De Windows-server
 
-Op de server draaien als Windows-service:
+Alles van de nieuwe opzet draait op de server in Docker. Op Windows zelf wordt alleen Docker
+geïnstalleerd; de programma's, de database en de AI zitten in containers.
 
-| Service | Wat | Database |
+| Container | Wat | Gegevens |
 |---|---|---|
-| `hkh-server` (productie) | beheer, publiceren, formulieren, archief, logboek | `hkh_prod` |
-| `hkh-server` (test) | hetzelfde programma, eventueel een nieuwere versie | `hkh_test` |
-| `hkh-workflow` | bestaat al; scans verwerken en naar ZCBS sturen | geen |
-| PostgreSQL 16 | één installatie, twee databases | |
-| tunnel | de verbinding naar buiten (hoofdstuk 9) | |
+| `hkh-server` (productie) | de API: redactie, publiceren, formulieren, archief, logboek | eigen database en eigen map voor uploads |
+| `hkh-server` (test) | hetzelfde programma, eventueel een nieuwere versie | eigen database en eigen map voor uploads |
+| database | PostgreSQL, één container met twee databases (`hkh_prod`, `hkh_test`) | een vaste map op de schijf van de server |
+| tunnel | de verbinding naar buiten (hoofdstuk 9) | geen |
 
-Test en productie zijn twee keer hetzelfde programma, elk met een eigen instellingenbestand, poort,
-database en map voor uploads. Dat is eenvoudiger en veiliger dan één programma dat twee omgevingen
-kent: een fout in de testversie kan productie niet raken, en test kan een nieuwere versie draaien.
+De AI (hoofdstuk 10) draait binnen de container van `hkh-server`, of in een eigen container ernaast.
 
-Installeren en bijwerken gaat zoals bij hkh-workflow (WinSW, een startscript dat een klaargezette
-jar plaatst, controleert en terugdraait als de nieuwe niet gezond wordt). Dat mechanisme wordt
-overgenomen, niet opnieuw bedacht.
+Waarom dit goed past:
+
+- **Windows blijft schoon.** Geen Java, geen database en geen AI-programma op Windows zelf. Een
+  nieuwe server inrichten is Docker installeren, één bestand met de opzet neerzetten en starten.
+- **Overal hetzelfde.** Dezelfde containers draaien op de computer van de ontwikkelaar en op de
+  server. "Bij mij werkt het wel" komt dan niet voor.
+- **De AI zit opgesloten.** Een AI-programma kan bestanden lezen en opdrachten uitvoeren. In een
+  container kan het alleen bij wat de container bevat, niet bij de rest van de server.
+- **Terugdraaien is eenvoudig.** Elke versie is een image met een nummer. Terug naar de vorige
+  versie is de vorige image starten.
+
+Test en productie zijn twee keer dezelfde image, elk met eigen instellingen, een eigen database en
+een eigen map voor uploads. Een fout in de testversie kan productie niet raken, en test kan een
+nieuwere versie draaien.
+
+**Bijwerken.** De build op GitHub maakt van elke versie een image. De server haalt een nieuwe image
+op (elke nacht, of met een knop in het beheer), start hem, controleert of hij gezond is en gaat
+anders terug naar de vorige. Het bijwerkmechanisme met WinSW van hkh-workflow is hier dus niet meer
+nodig.
+
+**Uit te zoeken, en dit kan een struikelblok zijn:** de containers zijn Linux-containers. Op
+Windows draaien die via een ingebouwde Linux-laag (WSL 2 of Hyper-V). Dat stelt eisen:
+
+- welke versie van Windows de server heeft;
+- of de server zelf een virtuele machine is; dan moet de beheerder toestaan dat er binnen die
+  machine nog een laag draait;
+- welke uitvoering van Docker past: Docker Desktop is bedoeld voor werkplekken en vraagt bij
+  organisaties een licentie; op een server is Docker binnen WSL 2 de gebruikelijke weg;
+- dat de containers vanzelf starten na een herstart van Windows, ook als er niemand inlogt.
+
+Dit moet op de echte server worden geprobeerd vóór er verder wordt gebouwd (stap 1 in hoofdstuk 12).
+
+**hkh-workflow** draait nu als Windows-service en werkt met mappen op de werkplek. Voorstel: dat
+blijft voorlopig zo, buiten Docker. Het is een bestaand, werkend programma met een eigen
+bijwerkmechanisme, en het heeft met de nieuwe site alleen het logboek gemeen. Of het later ook in
+een container gaat, is een aparte beslissing.
 
 hkh-workflow meldt zich nu bij het logboek op een vast adres op het cluster. Dat adres wordt het
 lokale adres van `hkh-server` productie.
 
 ### Varianten voor de opslag (nog te kiezen)
 
-De tabel hierboven gaat uit van PostgreSQL. Dat is niet de enige mogelijkheid. Er zijn twee soorten
+De tabel hierboven gaat uit van PostgreSQL in een container. Dat is niet de enige mogelijkheid. Er zijn twee soorten
 gegevens, en die stellen verschillende eisen:
 
 - **Wat niet opnieuw te maken is:** de inhoud van de site (pagina's, nieuws, agenda), de
@@ -97,8 +150,8 @@ gegevens, en die stellen verschillende eisen:
 
 | Variant | Hoe | Voordeel | Nadeel |
 |---|---|---|---|
-| 1. PostgreSQL voor alles | zoals in de tabel hierboven | de bestaande code werkt zonder aanpassing; het zoeken in het archief blijft zoals het is | een databaseserver op Windows om te installeren, bij te werken en te bewaken |
-| 2. Een database als bestand (SQLite) voor alles | geen databaseserver; het programma leest en schrijft zelf één bestand per omgeving | niets te beheren op Windows; een back-up is één bestand kopiëren; inschrijvingen blijven veilig geteld | het zoeken in het archief moet worden omgebouwd; uit te zoeken of zoeken op Nederlandse woordvormen dan even goed werkt |
+| 1. PostgreSQL voor alles | zoals in de tabel hierboven | de bestaande code werkt zonder aanpassing; het zoeken in het archief blijft zoals het is | een extra container; in Docker hoeft er op Windows niets voor te worden geïnstalleerd |
+| 2. Een database als bestand (SQLite) voor alles | geen aparte database; het programma leest en schrijft zelf één bestand per omgeving | één container minder; een back-up is één bestand kopiëren; inschrijvingen blijven veilig geteld | het zoeken in het archief moet worden omgebouwd; uit te zoeken of zoeken op Nederlandse woordvormen dan even goed werkt |
 | 3. Gemengd: bestanden en een database | inhoud en inschrijvingen als JSON-bestanden in mappen; het archief in een database (PostgreSQL of SQLite) | het onvervangbare deel is leesbaar met een teksteditor en eenvoudig te kopiëren; de database bevat alleen wat opnieuw op te bouwen is en hoeft dus niet in de back-up | versies, botsende wijzigingen van twee redacteuren en het tellen van de wachtlijst moet het programma zelf regelen; twee soorten opslag |
 
 **In elke variant** gaat er een kopie naar de hosting, zodat een nieuwe of herstelde Windows-server
@@ -115,8 +168,9 @@ afgebroken upload een half bestand achterlaat, het tellen van een wachtlijst via
 betrouwbaar is, en persoonsgegevens dan onversleuteld naast WordPress staan. De kopie hierboven
 geeft hetzelfde voordeel (de server is vervangbaar) zonder die nadelen.
 
-Voorlopige voorkeur: variant 2, als het zoeken in het archief daarmee goed genoeg blijkt. Anders
-variant 1.
+Voorlopige voorkeur: variant 1. Het bezwaar tegen PostgreSQL was het beheer op Windows, en dat
+vervalt nu alles in Docker draait. De bestaande code en het zoeken in het archief blijven dan zoals
+ze zijn.
 
 ## 5. Het programma `hkh-server`
 
@@ -284,7 +338,7 @@ moeten bij het overzetten worden omgezet.
 ## 6. Publiceren naar de hosting
 
 Dit is de functie "upload ftp". Hij zit in `hkh-server` en wordt gestart door het beheer, niet
-vanaf een laptop.
+vanaf een laptop. De enige uitzondering is de map `dev` tijdens het ontwikkelen (hoofdstuk 3).
 
 **Wanneer:** na elke publicatie in het beheer, na de nachtelijke opbouw van de agenda, en met een
 knop in het technische deel van het beheer ("opnieuw naar de hosting sturen").
@@ -306,21 +360,23 @@ Mislukt het halverwege, dan staat de oude lijst er nog en begint de volgende pog
 Er loopt altijd maar één publicatie tegelijk.
 
 **Regel:** wat op de hosting komt, komt altijd uit `hkh-server` en nooit rechtstreeks uit git of
-van een laptop. Een lokale opbouw bevat de inhoud van de eerste import en niet wat de redactie
+van een laptop. Dat geldt voor `new`, `test` en `www`; de map `dev` is er juist voor het
+ontwikkelen. Een lokale opbouw bevat de inhoud van de eerste import en niet wat de redactie
 sindsdien heeft ingevoerd.
 
 Per omgeving staat in de instellingen naar welke map er gepubliceerd wordt. Test kan alleen naar de
 map van `test`.
 
-## 7. Test en productie
+## 7. Test, productie en ontwikkelen
 
-| | Productie | Test |
-|---|---|---|
-| Database | `hkh_prod` | `hkh_test` |
-| Uploads | eigen map | eigen map |
-| Publiceert naar | `new` (later `www`) | `test` |
-| Versie | de laatste release van `main` | de laatste build, ook van een branch |
-| Balk in het beheer | geen | "testomgeving" |
+| | Productie | Test | Ontwikkelen |
+|---|---|---|---|
+| Draait op | de Windows-server | de Windows-server | de computer van de ontwikkelaar |
+| Database | `hkh_prod` | `hkh_test` | eigen, lokaal |
+| Publiceert naar | `new` (later `www`) | `test` | `dev` |
+| Ftp-account | kan in `new` en `test` | hetzelfde | kan alleen in `dev` |
+| Versie | de laatste release van `main` | de laatste build, ook van een branch | wat er op dat moment wordt gebouwd |
+| Balk in het beheer | geen | "testomgeving" | "ontwikkelomgeving" |
 
 **Productie naar test kopiëren.** Een knop in het technische deel van het beheer van de
 testomgeving, alleen voor de hoofdbeheerder:
@@ -338,11 +394,14 @@ alleen code (sjablonen, opmaak, programma).
 
 ## 8. Ontwikkelen en uitrollen
 
-- **Op de eigen computer:** PostgreSQL in Docker, `hkh-server` uit de IDE. Sjablonen en CSS worden
-  bij elke aanroep opnieuw gelezen, dus een wijziging is direct te zien zonder publiceren.
-- **Laten zien:** een build van een branch wordt een voorlopige release. De testservice haalt die
+- **Op de eigen computer:** dezelfde containers als op de server, met één opdracht gestart. Tijdens
+  het bouwen draait `hkh-server` uit de IDE tegen de database in Docker. Sjablonen en CSS worden bij
+  elke aanroep opnieuw gelezen, dus een wijziging is direct te zien zonder publiceren.
+- **Naar de echte hosting:** vanaf de eigen computer publiceren naar `dev`, met het ftp-account dat
+  alleen daar kan. Zo wordt het publiceren vanaf het begin getest tegen de echte hosting.
+- **Laten zien:** een build van een branch wordt een voorlopige image. De testcontainer haalt die
   op (knop of automatisch), bouwt op en publiceert naar `test`.
-- **Naar productie:** merge naar `main`, de build maakt een release, de productieservice werkt
+- **Naar productie:** merge naar `main`, de build maakt een image, de productiecontainer werkt
   zich bij (elke nacht, of met de knop) en bouwt de site opnieuw op met de nieuwe sjablonen en de
   bestaande inhoud.
 
@@ -407,8 +466,9 @@ en hoeveel vragen per dag ermee kunnen.
 
 - **Geheimen** (ftp-wachtwoord, databasewachtwoord, sleutels) staan in een instellingenbestand op de
   server, buiten de repository. Deze repository is openbaar.
-- **Ftp-accounts.** Een apart account voor de site, beperkt tot de mappen van `new` en `test`, en
-  het bestaande account van hkh-workflow voor ZCBS. Een alleen-lezen ftp-account kan de hosting niet
+- **Ftp-accounts.** Een account voor de site, beperkt tot de mappen van `new` en `test`; een
+  account voor het ontwikkelen, beperkt tot de map van `dev`; en het bestaande account van
+  hkh-workflow voor ZCBS. Een alleen-lezen ftp-account kan de hosting niet
   maken.
 - **Alleen-lezen toegang voor onderzoek.** Het opvragen van bestanden in het logboek krijgt de
   hosting als extra bron: maplijst en download, via `hkh-server`, zonder dat het wachtwoord de
@@ -418,12 +478,14 @@ en hoeveel vragen per dag ermee kunnen.
   gebouw. Terugzetten wordt één keer echt geoefend.
 - **Bewaking.** Een eenvoudige controle van buiten die meldt als de site of de server niet
   bereikbaar is.
-- **Herstarten.** De services starten vanzelf na een herstart van Windows en na een crash.
+- **Herstarten.** De containers starten vanzelf na een herstart van Windows en na een crash.
 
 ## 12. Stappen
 
-1. **Server klaarzetten.** PostgreSQL en de twee services met een leeg `hkh-server`; update
-   werkt; back-up loopt.
+1. **Docker op de server.** Eerst proberen of Docker met Linux-containers op deze server draait en
+   vanzelf start na een herstart. Daarna de containers met een leeg `hkh-server`; bijwerken werkt;
+   back-up loopt. Tegelijk: de map `dev` op de hosting, en publiceren daarheen vanaf de eigen
+   computer.
 2. **Verbinding naar buiten** (optie A) en de extra inlogstap voor het beheer.
 3. **Bestaande modules overzetten** naar `hkh-server`: inloggen, archief, logboek. hkh-workflow
    meldt zich bij de nieuwe plek.
@@ -448,8 +510,10 @@ dan bij de HKH en niet meer thuis.
 | Zoeken met AI | welk abonnement op de server; staan de voorwaarden gebruik via de website toe; hoeveel vragen per dag | HKH |
 | Onderzoeksapp | mee naar de hosting of vervallen | HKH |
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
-| Subdomeinen | `new` en `test` aanmaken, wachtwoord op `test` | beheerder van de hosting |
-| Windows-server | genoeg geheugen en schijf voor PostgreSQL en twee services; wie doet Windows-updates | HKH |
+| Subdomeinen | `new`, `test` en `dev` aanmaken, wachtwoord op `test` en `dev`, en een ftp-account dat alleen in `dev` kan | beheerder van de hosting |
+| Docker op de Windows-server | welke versie van Windows; is de server een virtuele machine; welke uitvoering van Docker; start het vanzelf na een herstart (hoofdstuk 4) | HKH en de beheerder van de server |
+| hkh-workflow | blijft een Windows-service of gaat ook in een container | ontwikkelaar |
+| Windows-server | genoeg geheugen en schijf voor Docker met vier containers en de AI; wie doet Windows-updates | HKH |
 | Niet-gepubliceerde stukken en de AI | mag de AI stukken gebruiken die nog niet openbaar zijn, zoals recente nummers van Heemskring; keuze 1 tot en met 4 in hoofdstuk 5. Andere niet-gepubliceerde stukken gebruikt de AI nooit | HKH |
 | Bestanden van ZCBS | waar staan de gegevensbestanden, hoe zijn ze opgebouwd, waar staat het kenmerk gepubliceerd, en waaraan is een stuk van Heemskring te herkennen; staan pdf's van niet-gepubliceerde stukken in een openbare map | beheerder van ZCBS |
 | Plek van het beheerscherm | op de hosting of op de Windows-server (hoofdstuk 5); weegt de zuivere API op tegen het missen van de extra inlogstap | ontwikkelaar en HKH |
