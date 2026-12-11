@@ -107,11 +107,11 @@ database en de AI zitten in containers.
 | `hkh-server` (test) | hetzelfde programma, eventueel een nieuwere versie | eigen database en eigen map voor uploads |
 | database (productie) | PostgreSQL voor productie | een vaste map op de schijf van de server |
 | database (test) | PostgreSQL voor test, eventueel een nieuwere versie | een eigen vaste map op de schijf van de server |
-| tunnel | de verbinding naar buiten (hoofdstuk 9); een kant-en-klare image van de aanbieder | geen |
+| tunnel | de verbinding naar buiten (hoofdstuk 9); een kant-en-klare image van Cloudflare | geen |
 | AI | het AI-programma dat vragen uitvoert (hoofdstuk 10) | alleen de inlog van het abonnement |
 | bijwerker | start en vervangt de andere containers, in opdracht van het beheer (zie hieronder) | geen |
 
-![De containers op de Windows-server en wie wie aanroept: de tunnel geeft aanroepen door aan hkh-server productie en test; die gebruiken elk hun eigen database, en samen de AI en de bijwerker; daarbuiten staan de doorgeefdienst, hkh-workflow, de webhosting, de images op GitHub en Claude](voorstel-productie-opzet-containers.svg)
+![De containers op de Windows-server en wie wie aanroept: de tunnel geeft aanroepen door aan hkh-server productie en test; die gebruiken elk hun eigen database, en samen de AI en de bijwerker; daarbuiten staan Cloudflare, hkh-workflow, de webhosting, de images op GitHub en Claude](voorstel-productie-opzet-containers.svg)
 
 Test en productie hebben elk een eigen container voor de database. Zo kan een nieuwe versie van
 PostgreSQL eerst op test worden geprobeerd, en kan test productie ook via de database niet raken.
@@ -565,46 +565,47 @@ PostgreSQL en de nagemaakte hosting.
 De API op de Windows-server moet van buiten te bereiken zijn, voor bezoekers en voor de redactie
 thuis. Het adres wordt `api.historischekringheemskerk.nl`.
 
-In beide mogelijkheden hieronder draait op de server een tunnel als container. Die belt zelf naar
-buiten; er gaat bij de HKH geen poort open. De aanbieder neemt de aanroepen van buiten aan en geeft
-ze door de tunnel door. De domeinnaam van de HKH blijft waar hij is: in het beheer van de
-domeinnaam (DirectAdmin) komt alleen een verwijzing voor `api` bij, met een controleregel. De
-website, de mail en alle bestaande regels blijven zoals ze zijn.
+### Gekozen: een tunnel van Cloudflare
 
-### Eerst proberen: NetBird
+Op de server draait de tunnel als container. Die belt zelf naar Cloudflare; er gaat bij de HKH geen
+poort open. Cloudflare neemt de aanroepen van buiten aan en geeft ze door de tunnel door.
 
-NetBird is een Duits bedrijf met een dienst die precies dit doet. Waarom dit de eerste keuze is:
+De domeinnaam van de HKH blijft waar hij is. Zo wordt het ingericht:
 
-- **Europees.** Het verkeer van de API loopt niet via een Amerikaans bedrijf.
-- **Geen extra domein nodig.** Alleen de verwijzing voor `api` in het beheer van de domeinnaam.
-- **Geen eigen server om te onderhouden.** NetBird draait het doorgeefluik en regelt het
-  certificaat voor het beveiligde adres.
+1. **Een nieuw domein: `historischekringheemskerk-api.nl`.** De HKH vraagt dit aan en zet het bij
+   Cloudflare. De tunnel hangt aan dit domein. Het kost ongeveer tien euro per jaar.
+2. **`api.historischekringheemskerk.nl` verwijst daarnaartoe.** In het beheer van de domeinnaam van
+   de HKH (DirectAdmin) komt een verwijzing voor `api` bij, met een controleregel waarmee wordt
+   aangetoond dat het domein van de HKH is.
+3. **Cloudflare neemt het adres `api.historischekringheemskerk.nl` aan** en stuurt het verkeer door
+   de tunnel naar `hkh-server`.
 
-Wat de proef moet uitwijzen:
+De site en het beheer gebruiken alleen `api.historischekringheemskerk.nl`. Het nieuwe domein is de
+kapstok waar de tunnel aan hangt; bezoekers krijgen het niet te zien. De website, de mail en alle
+bestaande regels van de domeinnaam blijven zoals ze zijn.
 
-- de functie is volgens de documentatie nog in beta; is hij stabiel genoeg voor een site in gebruik;
-- zit hij in het gratis pakket, en zo niet, wat kost hij;
-- waar staan de servers waar het verkeer doorheen gaat;
-- welke regel er precies in het beheer van de domeinnaam moet komen.
+Waar rekening mee te houden is:
 
-### Terugval: een tunnel van Cloudflare
-
-Als NetBird niet voldoet, wordt het de tunnel van Cloudflare. Die is langer in gebruik en gratis,
-maar vraagt meer:
-
-- **Een extra domein voor de HKH.** Cloudflare kan `api.` van de HKH alleen aannemen als de tunnel
-  bij Cloudflare aan een domein hangt dat daar staat. Daarvoor vraagt de HKH een eigen, los domein
-  aan en zet dat bij Cloudflare. Dat kost ongeveer tien euro per jaar. Bezoekers zien dat domein
-  nooit; zij zien alleen `api.` van de HKH. Er wordt geen domein van de ontwikkelaar voor gebruikt.
 - **Cloudflare is een Amerikaans bedrijf.** Alle aanroepen van de API lopen erdoorheen. De site zelf
   (de bestanden op de hosting) niet.
+- **Het nieuwe domein moet elk jaar verlengd worden.** Verloopt het, dan werkt `api` niet meer. Het
+  staat daarom op naam van de HKH, niet van de ontwikkelaar.
+- **Nog niet geprobeerd.** Volgens de documentatie van Cloudflare zit het aannemen van een adres van
+  een ander domein in het gratis pakket, tot honderd adressen, en kan er een tunnel achter hangen.
+  Of het samen zo werkt, moet een proef uitwijzen.
 
-Volgens de documentatie van Cloudflare zit het aannemen van een adres van een ander domein in het
-gratis pakket, tot honderd adressen, en kan er een tunnel achter hangen. Ook dit is nog niet
-geprobeerd.
+Waarom Cloudflare: de tunnel is daar een product dat al jaren door veel sites wordt gebruikt, het
+is gratis en het vraagt geen onderhoud. Europese diensten die hetzelfde doen, zijn er nauwelijks.
 
-Overstappen van de ene naar de andere is de regel `api` aanpassen en een andere tunnel starten. De
-site en `hkh-server` veranderen daar niet door.
+### Een Europese optie: NetBird
+
+NetBird is een Duits bedrijf met een dienst die hetzelfde doet. Er is geen extra domein voor nodig:
+alleen de verwijzing voor `api`.
+
+De functie is nog in beta. Hij bestaat sinds februari 2026, en er zijn nog weinig ervaringen van
+anderen te vinden. Daarom is het nu niet de keuze. Het blijft een optie om later te proberen:
+overstappen is de regel `api` aanpassen en een andere tunnel starten, zonder dat de site of
+`hkh-server` verandert.
 
 ### Wat dit voor de site betekent
 
@@ -710,8 +711,9 @@ website toestaan, hoe lang de code geldig blijft, en hoeveel vragen per dag erme
    met Claude Code op het abonnement, en vanzelf starten na een herstart. Daarna de server kopen en
    inrichten: de containers met een leeg `hkh-server`, de bijwerker en de back-up. Tegelijk: de map
    `dev` op de hosting, en publiceren daarheen vanaf de eigen computer.
-2. **Verbinding naar buiten:** eerst NetBird proberen met het adres `api.` van de HKH. Voldoet dat
-   niet, dan de tunnel van Cloudflare met een extra domein.
+2. **Verbinding naar buiten:** het domein `historischekringheemskerk-api.nl` aanvragen en bij
+   Cloudflare zetten, de tunnel inrichten, en `api.historischekringheemskerk.nl` ernaar laten
+   verwijzen.
 3. **Bestaande modules overzetten** naar `hkh-server`: inloggen, archief, logboek. hkh-workflow
    meldt zich bij de nieuwe plek.
 4. **Redactie in Kotlin:** inhoud, opbouwen, uploads, formulieren, met de overgezette tests.
@@ -731,7 +733,7 @@ dan bij de HKH en niet meer thuis.
 
 | Onderwerp | Vraag | Wie |
 |---|---|---|
-| Verbinding naar buiten | een verwijzing voor `api` in het beheer van de domeinnaam; NetBird proberen; als het Cloudflare wordt: een extra domein aanvragen (hoofdstuk 9) | HKH en de beheerder van de hosting |
+| Verbinding naar buiten | het domein `historischekringheemskerk-api.nl` aanvragen op naam van de HKH; een account bij Cloudflare op naam van de HKH; de verwijzing voor `api` in het beheer van de domeinnaam (hoofdstuk 9) | HKH en de beheerder van de hosting |
 | Zoeken met AI | welke vorm van het Claude-abonnement; staan de voorwaarden gebruik via de website toe; hoeveel vragen per dag | HKH |
 | Onderzoeksapp | mee naar de hosting of vervallen | HKH |
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
