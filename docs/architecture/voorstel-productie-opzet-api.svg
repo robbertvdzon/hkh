@@ -22,7 +22,7 @@
 <text x="416" y="308" font-size="11.5" fill="#52606d">gesprekken, vragen, delen, pdf</text>
 <text x="976" y="290" text-anchor="end" font-size="11" fill="#52606d">bijlage A2</text>
 <rect x="400" y="334" width="590" height="52" rx="8" fill="#fdf1d8" stroke="#c08a1e" stroke-width="1.5"/>
-<text x="416" y="356" font-size="14" font-weight="600" fill="#1f2933">Redactie</text>
+<text x="416" y="356" font-size="14" font-weight="600" fill="#1f2933">Functioneel beheer</text>
 <text x="416" y="374" font-size="11.5" fill="#52606d">pagina's, nieuws, agenda, uploads, inschrijflijsten</text>
 <text x="976" y="356" text-anchor="end" font-size="11" fill="#52606d">bijlage A4</text>
 <rect x="400" y="400" width="590" height="52" rx="8" fill="#fdf1d8" stroke="#c08a1e" stroke-width="1.5"/>
@@ -45,11 +45,11 @@
 <path d="M250,223 L399,228" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
 <path d="M250,223 L399,294" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
 <rect x="30" y="336" width="220" height="48" rx="8" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
-<text x="140.0" y="352.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Het beheer in de browser</text>
+<text x="140.0" y="352.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Het beheer: functioneel</text>
 <text x="140.0" y="368.0" text-anchor="middle" font-size="11" fill="#52606d">redacteur</text>
 <path d="M250,360 L399,360" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
 <rect x="30" y="402" width="220" height="48" rx="8" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
-<text x="140.0" y="418.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Het beheer in de browser</text>
+<text x="140.0" y="418.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Het beheer: technisch</text>
 <text x="140.0" y="434.0" text-anchor="middle" font-size="11" fill="#52606d">technisch beheerder</text>
 <path d="M250,426 L399,426" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
 <rect x="30" y="468" width="220" height="48" rx="8" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>

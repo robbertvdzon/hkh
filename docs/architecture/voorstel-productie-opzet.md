@@ -38,26 +38,56 @@ beschrijft hoe dat technisch kan, met de middelen die de HKH heeft.
 
 ### Wat de browser waar ophaalt
 
-De bezoeker praat met twee plekken. De pagina zelf komt altijd van de hosting. Alleen waar gegevens
+De browser praat met twee plekken. De pagina zelf komt altijd van de hosting, voor de site en voor
+het beheer. De site en het beheer staan elk op een eigen adres. Alleen waar gegevens
 nodig zijn die niet vooraf in een bestand kunnen staan, vraagt het JavaScript van de pagina die op
 bij de API op de Windows-server.
 
-![Wat de browser waar ophaalt: pagina's, nieuws, agenda en zoeken in de site komen als bestanden van de hosting; inschrijven, archief, zoeken met AI en beheer halen hun gegevens bij de API op de Windows-server](voorstel-productie-opzet-browser.svg)
+![Wat de browser waar ophaalt: pagina's, nieuws, agenda en zoeken in de site komen als bestanden van de hosting; inschrijven, archief en zoeken met AI halen hun gegevens bij de API op de Windows-server](voorstel-productie-opzet-browser.svg)
 
 ## 3. De hosting
 
-Op de hosting komen drie subdomeinen bij, elk met een eigen map:
+Op de hosting komen zes subdomeinen bij, elk met een eigen map: drie voor de site en drie voor het
+beheer.
 
 | Adres | Map | Inhoud | Wie schrijft erin |
 |---|---|---|---|
 | `www` | hoofdmap | nu WordPress en ZCBS | niemand van ons, tot de wissel |
 | `new` | eigen map | de nieuwe site, met de echte inhoud | hkh-server productie |
+| `new-admin` | eigen map | het beheer van productie | hkh-server productie |
 | `test` | eigen map | de testsite | hkh-server test |
+| `test-admin` | eigen map | het beheer van test | hkh-server test |
 | `dev` | eigen map | proefinhoud tijdens het bouwen | de ontwikkelaar, vanaf de eigen computer |
+| `dev-admin` | eigen map | het beheer tijdens het bouwen | de ontwikkelaar, vanaf de eigen computer |
 
 Een subdomein en geen submap, omdat alle links in de site bij de hoofdmap beginnen (`/assets/…`,
-`/nieuws/…`). `test` krijgt een wachtwoord via de hosting. Alle drie zeggen tegen
-zoekmachines dat ze niet geïndexeerd mogen worden, tot de wissel.
+`/nieuws/…`). `test` krijgt een wachtwoord via de hosting. Alle subdomeinen zeggen tegen
+zoekmachines dat ze niet geïndexeerd mogen worden; voor de site geldt dat tot de wissel, voor het
+beheer altijd.
+
+Bij de wissel wordt `new` de site op `www`, en krijgt `new-admin` de naam `admin`.
+
+### Het beheer op een eigen adres
+
+Het beheer staat los van de site, op een eigen subdomein. Dat heeft drie voordelen:
+
+- **De site en het beheer zitten voor de browser in aparte hokjes.** De inlog van een redacteur
+  wordt bewaard bij het adres van het beheer. Een fout in een pagina van de site kan daar niet bij.
+- **Een extra slot is eenvoudig.** De hosting kan op het hele subdomein van het beheer een
+  wachtwoord zetten, vóór het eigen inlogscherm. Dat is een goedkope tweede drempel.
+- **Los bij te werken.** Een wijziging aan het beheer raakt de bestanden van de site niet, en
+  omgekeerd.
+
+Het beheer heeft twee delen, op hetzelfde adres:
+
+| Deel | Voor wie | Wat |
+|---|---|---|
+| Functioneel | redacteuren | agenda, nieuws, pagina's, foto's, inschrijvingen en wachtlijsten, publiceren |
+| Technisch | de technisch beheerder | het logboek, de containers bijwerken, de site opnieuw naar de hosting sturen, back-up, het archief inlezen, en alles van hkh-workflow: doorlopen, logregels, opdrachten op afstand, bestanden opvragen |
+
+Wie alleen redacteur is, ziet het technische deel niet. Het deel voor hkh-workflow krijgt geen eigen
+adres: het is één onderdeel van het technische beheer, voor dezelfde persoon, en een vierde reeks
+subdomeinen zou meer beheer geven dan het oplevert.
 
 ### Een eigen map voor het ontwikkelen
 
@@ -68,7 +98,7 @@ de overgang voor het eerst wordt geprobeerd. Daarvoor komt er een derde plek bij
 - **Niemand ziet het zomaar.** Er is geen link naartoe en zoekmachines krijgen te horen dat ze het
   niet mogen opnemen. Een wachtwoord is niet nodig: er staat alleen proefinhoud, en wie het adres
   niet kent, komt er niet.
-- **Een eigen ftp-account dat alleen in die map kan.** De hosting kan een ftp-account vastzetten op
+- **Een eigen ftp-account dat alleen in `dev` en `dev-admin` kan.** De hosting kan een ftp-account vastzetten op
   één map. De computer van de ontwikkelaar krijgt alleen dat account. Een fout tijdens het bouwen
   kan dan `www`, `new`, `test` en ZCBS niet raken.
 - **Het archief inlezen** gebeurt uit de bestanden van ZCBS, en daar kan dit account niet bij. Voor
@@ -322,24 +352,20 @@ Nog te beslissen: de Flutter-onderzoeksapp (`frontend`), die nu onder `/onderzoe
 als gebouwde bestanden mee naar de hosting, of vervallen als het zoekscherm van de nieuwe site
 volstaat.
 
-### Waar het beheerscherm staat (nog te kiezen)
+### Waar het beheerscherm staat
 
 Het beheerscherm (`website/admin`) is HTML en JavaScript, zonder eigen programma erachter. Het logt
 in met een code die het bij elke aanroep meestuurt, en werkt daardoor ook als het op een ander
-adres staat dan de server. Er zijn dus twee mogelijkheden.
+adres staat dan de server.
 
-| | Op de hosting | Op de Windows-server |
-|---|---|---|
-| Wat de Windows-server doet | alleen gegevens geven en ontvangen (bijlage A) | ook de schermen van het beheer leveren |
-| Vuistregel | alles wat je ziet staat op de hosting | het beheer is één geheel met de server |
-| Bijwerken | `hkh-server` stuurt het beheerscherm mee bij het publiceren, zodat scherm en server bij elkaar passen | komt mee in het programma |
-| Extra inlogstap van de aanbieder van de tunnel (die kan vóór een adres een eigen inlogscherm zetten) | werkt niet goed: die stap hoort bij het adres van de server, en het scherm staat ergens anders | werkt |
-| Als de server uit staat | het scherm opent en meldt dat de server niet bereikbaar is | er opent niets |
+Het komt op de hosting, op een eigen subdomein (hoofdstuk 3). De Windows-server is dan een zuivere
+API: hij geeft alleen gegevens en levert geen schermen.
 
-Voorlopige voorkeur: op de hosting, onder `/admin/` van `new` en van `test`. Dan is de Windows-server
-een zuivere API en staat alle opmaak op één plek. De prijs is de extra inlogstap van de aanbieder van de tunnel; de
-bescherming van het beheer is dan het inloggen met Google, de rechten per redacteur en een grens
-aan het aantal pogingen.
+- **Bijwerken:** `hkh-server` stuurt het beheerscherm mee bij het publiceren, naar de map van het
+  beheer. Scherm en server passen daardoor altijd bij elkaar.
+- **Als de server uit staat:** het scherm opent en meldt dat de server niet bereikbaar is.
+- **Bescherming:** inloggen met Google, rechten per redacteur, een grens aan het aantal pogingen,
+  en naar keuze een wachtwoord van de hosting op het hele subdomein.
 
 De API krijgt het adres `api.` van de HKH (hoofdstuk 9). De site en de API vallen dan onder
 hetzelfde domein, zodat de browser ook cookies meestuurt.
@@ -477,7 +503,8 @@ map van `test`.
 | Draait op | de Windows-server | de Windows-server | de computer van de ontwikkelaar |
 | Database | eigen container | eigen container | eigen, lokaal |
 | Publiceert naar | `new` (later `www`) | `test` | `dev` |
-| Ftp-account | kan in `new` en `test` | hetzelfde | kan alleen in `dev` |
+| Ftp-account | kan in `new`, `test` en hun beheer | hetzelfde | kan alleen in `dev` en `dev-admin` |
+| Beheer op | `new-admin` (later `admin`) | `test-admin` | `dev-admin` |
 | Versie | de versie die op test is goedgekeurd | de versie die de ontwikkelaar daar neerzet | wat er op dat moment wordt gebouwd |
 | Balk in het beheer | geen | "testomgeving" | "ontwikkelomgeving" |
 
@@ -691,7 +718,7 @@ website toestaan, hoe lang de code geldig blijft, en hoeveel vragen per dag erme
 
 - **Geheimen** (ftp-wachtwoord, databasewachtwoord, sleutels) staan in een instellingenbestand op de
   server, buiten de repository. Deze repository is openbaar.
-- **Ftp-accounts.** Een account voor de site, beperkt tot de mappen van `new` en `test`; een
+- **Ftp-accounts.** Een account voor de site, beperkt tot de mappen van `new`, `test` en hun beheer; een
   account voor het ontwikkelen, beperkt tot de map van `dev`; en het bestaande account van
   hkh-workflow voor ZCBS. Een alleen-lezen ftp-account kan de hosting niet
   maken.
@@ -737,14 +764,14 @@ dan bij de HKH en niet meer thuis.
 | Zoeken met AI | welke vorm van het Claude-abonnement; staan de voorwaarden gebruik via de website toe; hoeveel vragen per dag | HKH |
 | Onderzoeksapp | mee naar de hosting of vervallen | HKH |
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
-| Subdomeinen | `new`, `test` en `dev` aanmaken, wachtwoord op `test`, en een ftp-account dat alleen in `dev` kan | beheerder van de hosting |
+| Subdomeinen voor de site | `new`, `test` en `dev` aanmaken, wachtwoord op `test`, en een ftp-account dat alleen in `dev` en `dev-admin` kan | beheerder van de hosting |
 | De nieuwe server | Windows Server of Windows 11 Pro; 32 GB geheugen en een SSD; een echte machine (hoofdstuk 4) | HKH |
 | Beheer op afstand van de server | hoe wordt er ingelogd als de bijwerker niet werkt | HKH |
 | hkh-workflow | blijft een Windows-service of gaat ook in een container | ontwikkelaar |
 | Windows-updates | wie doet ze, en wanneer mag de server herstarten | HKH |
 | Niet-gepubliceerde stukken en de AI | mag de AI stukken gebruiken die nog niet openbaar zijn, zoals recente nummers van Heemskring; keuze 1 tot en met 4 in hoofdstuk 5. Andere niet-gepubliceerde stukken gebruikt de AI nooit | HKH |
 | Bestanden van ZCBS | waar staan de gegevensbestanden, hoe zijn ze opgebouwd, waar staat het kenmerk gepubliceerd, en waaraan is een stuk van Heemskring te herkennen; staan pdf's van niet-gepubliceerde stukken in een openbare map | beheerder van ZCBS |
-| Plek van het beheerscherm | op de hosting of op de Windows-server (hoofdstuk 5); weegt de zuivere API op tegen het missen van de extra inlogstap | ontwikkelaar en HKH |
+| Subdomeinen voor het beheer | `new-admin`, `test-admin` en `dev-admin` aanmaken; wel of geen wachtwoord van de hosting op het beheer | beheerder van de hosting en HKH |
 | Dossiers en artikelen | de serverkant niet overzetten (bijlage A7) | HKH |
 | Afbeeldingen van het archief | rechtstreeks van de hosting in plaats van via de server (hoofdstuk 5); waar komen de miniaturen van pdf-scans te staan, en hoeveel ruimte kost dat | ontwikkelaar en de beheerder van de hosting |
 | Opslag op de Windows-server | variant 1, 2 of 3 uit hoofdstuk 4; eerst uitzoeken hoe het zoeken in het archief zonder PostgreSQL werkt | ontwikkelaar |
@@ -813,7 +840,7 @@ bevat een geheime code die alleen voor die ene vraag geldt.
 | `POST /api/auth/beheerrol` | de beheerrol gebruiken | blijft |
 | `GET /api/auth/agent-login` en `POST /api/auth/agent-session` | aparte login voor hulp van AI bij onderzoek en testen (de eerste geeft een pagina) | nog te beslissen; op productie alleen na toestemming |
 
-### A4. Redactie (na inloggen, met rechten per onderdeel)
+### A4. Functioneel beheer: de redactie (na inloggen, met rechten per onderdeel)
 
 Dit deel is nu Python en wordt opnieuw geschreven in Kotlin.
 

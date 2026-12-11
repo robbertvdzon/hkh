@@ -1,58 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 580" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
 <defs><marker id="p" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#3e4c59"/></marker>
 <marker id="q" markerWidth="10" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M10,0 L0,4 L10,8 z" fill="#3e4c59"/></marker></defs>
-<rect width="1120" height="560" fill="#ffffff"/>
-<rect x="30" y="20" width="1060" height="180" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
-<text x="48" y="45" font-size="15" font-weight="700" fill="#1f2933">De browser van de gebruiker</text>
-<text x="48" y="62" font-size="11.5" fill="#52606d">wat iemand op het scherm ziet</text>
-<rect x="50" y="80" width="165" height="96" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
-<text x="132.5" y="120.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Pagina's, nieuws</text>
-<text x="132.5" y="136.0" text-anchor="middle" font-size="11" fill="#52606d">en agenda</text>
-<rect x="225" y="80" width="165" height="96" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
-<text x="307.5" y="133.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Zoeken in de site</text>
-<rect x="480" y="80" width="140" height="96" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
-<text x="550.0" y="120.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Inschrijven</text>
-<text x="550.0" y="136.0" text-anchor="middle" font-size="11" fill="#52606d">en vrije plaatsen</text>
-<rect x="630" y="80" width="140" height="96" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
-<text x="700.0" y="120.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Archief</text>
-<text x="700.0" y="136.0" text-anchor="middle" font-size="11" fill="#52606d">zoeken en stukken</text>
-<rect x="780" y="80" width="140" height="96" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
-<text x="850.0" y="133.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Zoeken met AI</text>
-<rect x="930" y="80" width="140" height="96" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
-<text x="1000.0" y="120.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Beheer</text>
-<text x="1000.0" y="136.0" text-anchor="middle" font-size="11" fill="#52606d">redactie en techniek</text>
-<rect x="30" y="330" width="400" height="200" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
-<text x="48" y="355" font-size="15" font-weight="700" fill="#1f2933">Webhosting</text>
-<text x="48" y="372" font-size="11.5" fill="#52606d">alleen bestanden</text>
-<rect x="470" y="330" width="620" height="200" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
-<text x="488" y="355" font-size="15" font-weight="700" fill="#1f2933">Windows-server: de API</text>
-<text x="488" y="372" font-size="11.5" fill="#52606d">geeft alleen gegevens terug (JSON)</text>
-<text x="50" y="392" text-anchor="start" font-size="12" fill="#1f2933">voor álle schermen de pagina zelf:</text>
-<text x="50" y="409" text-anchor="start" font-size="12" fill="#1f2933">HTML, stijl en JavaScript</text>
-<text x="50" y="426" text-anchor="start" font-size="12" fill="#1f2933"></text>
-<text x="50" y="443" text-anchor="start" font-size="12" fill="#1f2933">de inhoud van pagina's, nieuws en agenda</text>
-<text x="50" y="460" text-anchor="start" font-size="12" fill="#1f2933">de zoeklijst van de site</text>
-<text x="50" y="477" text-anchor="start" font-size="12" fill="#1f2933">afbeeldingen en pdf's van archiefstukken</text>
-<text x="550" y="400" text-anchor="middle" font-size="11.5" fill="#1f2933">plaatsen opvragen,</text>
-<text x="550" y="415" text-anchor="middle" font-size="11.5" fill="#1f2933">formulier insturen</text>
-<text x="700" y="400" text-anchor="middle" font-size="11.5" fill="#1f2933">zoekresultaten,</text>
-<text x="700" y="415" text-anchor="middle" font-size="11.5" fill="#1f2933">gegevens van een stuk</text>
-<text x="850" y="400" text-anchor="middle" font-size="11.5" fill="#1f2933">vragen stellen,</text>
-<text x="850" y="415" text-anchor="middle" font-size="11.5" fill="#1f2933">antwoorden ophalen</text>
-<text x="1000" y="400" text-anchor="middle" font-size="11.5" fill="#1f2933">inhoud opslaan,</text>
-<text x="1000" y="415" text-anchor="middle" font-size="11.5" fill="#1f2933">publiceren, bijwerken</text>
-<path d="M132,176 V329" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
-<path d="M307,176 V329" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
-<text x="142" y="262" text-anchor="start" font-size="11.5" fill="#1f2933">bestanden</text>
-<path d="M550,176 V329" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
-<path d="M700,176 V329" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
-<path d="M850,176 V329" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
-<path d="M1000,176 V329" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
-<text x="560" y="262" text-anchor="start" font-size="11.5" fill="#1f2933">gegevens</text>
-
-
-<text x="74" y="512" text-anchor="start" font-size="11.5" fill="#1f2933">Groen: werkt ook als de Windows-server uit staat</text>
-<rect x="50" y="502" width="16" height="12" rx="2" fill="#e6f4ea" stroke="#3c8c5a"/>
-<text x="514" y="512" text-anchor="start" font-size="11.5" fill="#1f2933">Blauw: de pagina opent altijd, de gegevens alleen als de Windows-server aan staat</text>
-<rect x="490" y="502" width="16" height="12" rx="2" fill="#e8eef7" stroke="#5b7db1"/>
+<rect width="1240" height="580" fill="#ffffff"/>
+<rect x="30" y="20" width="820" height="170" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
+<text x="48" y="45" font-size="15" font-weight="700" fill="#1f2933">In de browser: de site</text>
+<text x="48" y="62" font-size="11.5" fill="#52606d">www (tijdens het bouwen: new, test, dev)</text>
+<rect x="880" y="20" width="330" height="170" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
+<text x="898" y="45" font-size="15" font-weight="700" fill="#1f2933">In de browser: het beheer</text>
+<text x="898" y="62" font-size="11.5" fill="#52606d">admin (new-admin, test-admin, dev-admin)</text>
+<rect x="50" y="76" width="140" height="96" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
+<text x="120.0" y="116.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Pagina's, nieuws</text>
+<text x="120.0" y="132.0" text-anchor="middle" font-size="11" fill="#52606d">en agenda</text>
+<rect x="200" y="76" width="140" height="96" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
+<text x="270.0" y="129.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Zoeken in de site</text>
+<rect x="390" y="76" width="140" height="96" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
+<text x="460.0" y="116.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Inschrijven</text>
+<text x="460.0" y="132.0" text-anchor="middle" font-size="11" fill="#52606d">en vrije plaatsen</text>
+<rect x="540" y="76" width="140" height="96" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
+<text x="610.0" y="116.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Archief</text>
+<text x="610.0" y="132.0" text-anchor="middle" font-size="11" fill="#52606d">zoeken en stukken</text>
+<rect x="690" y="76" width="140" height="96" rx="8" fill="#e8eef7" stroke="#5b7db1" stroke-width="1.5"/>
+<text x="760.0" y="129.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Zoeken met AI</text>
+<rect x="900" y="76" width="145" height="96" rx="8" fill="#fdf1d8" stroke="#c08a1e" stroke-width="1.5"/>
+<text x="972.5" y="109.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Functioneel</text>
+<text x="972.5" y="125.0" text-anchor="middle" font-size="11" fill="#52606d">agenda, nieuws,</text>
+<text x="972.5" y="139.0" text-anchor="middle" font-size="11" fill="#52606d">pagina's, inschrijvingen</text>
+<rect x="1055" y="76" width="145" height="96" rx="8" fill="#fdf1d8" stroke="#c08a1e" stroke-width="1.5"/>
+<text x="1127.5" y="109.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Technisch</text>
+<text x="1127.5" y="125.0" text-anchor="middle" font-size="11" fill="#52606d">logboek, bijwerken,</text>
+<text x="1127.5" y="139.0" text-anchor="middle" font-size="11" fill="#52606d">hkh-workflow</text>
+<rect x="30" y="340" width="330" height="210" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
+<text x="48" y="365" font-size="15" font-weight="700" fill="#1f2933">Webhosting</text>
+<text x="48" y="382" font-size="11.5" fill="#52606d">alleen bestanden</text>
+<rect x="390" y="340" width="820" height="210" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
+<text x="408" y="365" font-size="15" font-weight="700" fill="#1f2933">Windows-server: de API</text>
+<text x="408" y="382" font-size="11.5" fill="#52606d">api.historischekringheemskerk.nl · geeft alleen gegevens terug (JSON)</text>
+<text x="48" y="402" text-anchor="start" font-size="11.5" fill="#1f2933">voor álle schermen de pagina zelf:</text>
+<text x="48" y="418" text-anchor="start" font-size="11.5" fill="#1f2933">HTML, stijl en JavaScript,</text>
+<text x="48" y="434" text-anchor="start" font-size="11.5" fill="#1f2933">ook die van het beheer</text>
+<text x="48" y="450" text-anchor="start" font-size="11.5" fill="#1f2933"></text>
+<text x="48" y="466" text-anchor="start" font-size="11.5" fill="#1f2933">inhoud van pagina's, nieuws en agenda</text>
+<text x="48" y="482" text-anchor="start" font-size="11.5" fill="#1f2933">de zoeklijst van de site</text>
+<text x="48" y="498" text-anchor="start" font-size="11.5" fill="#1f2933">afbeeldingen en pdf's van het archief</text>
+<text x="460" y="410" text-anchor="middle" font-size="11.5" fill="#1f2933">plaatsen opvragen,</text>
+<text x="460" y="425" text-anchor="middle" font-size="11.5" fill="#1f2933">formulier insturen</text>
+<path d="M460,172 V339" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
+<text x="610" y="410" text-anchor="middle" font-size="11.5" fill="#1f2933">zoekresultaten,</text>
+<text x="610" y="425" text-anchor="middle" font-size="11.5" fill="#1f2933">gegevens van een stuk</text>
+<path d="M610,172 V339" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
+<text x="760" y="410" text-anchor="middle" font-size="11.5" fill="#1f2933">vragen stellen,</text>
+<text x="760" y="425" text-anchor="middle" font-size="11.5" fill="#1f2933">antwoorden ophalen</text>
+<path d="M760,172 V339" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
+<text x="972" y="410" text-anchor="middle" font-size="11.5" fill="#1f2933">inhoud opslaan,</text>
+<text x="972" y="425" text-anchor="middle" font-size="11.5" fill="#1f2933">publiceren, lijsten</text>
+<path d="M972,172 V339" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
+<text x="1127" y="410" text-anchor="middle" font-size="11.5" fill="#1f2933">logboek lezen,</text>
+<text x="1127" y="425" text-anchor="middle" font-size="11.5" fill="#1f2933">containers bijwerken</text>
+<path d="M1127,172 V339" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)" stroke-dasharray="6 4"/>
+<path d="M120,172 V339" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<path d="M270,172 V339" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<text x="130" y="265" text-anchor="start" font-size="11.5" fill="#1f2933">bestanden</text>
+<text x="470" y="265" text-anchor="start" font-size="11.5" fill="#1f2933">gegevens</text>
+<rect x="410" y="478" width="16" height="12" rx="2" fill="#e6f4ea" stroke="#3c8c5a"/>
+<text x="434" y="488" text-anchor="start" font-size="11.5" fill="#1f2933">werkt ook als de Windows-server uit staat</text>
+<rect x="410" y="498" width="16" height="12" rx="2" fill="#e8eef7" stroke="#5b7db1"/>
+<text x="434" y="508" text-anchor="start" font-size="11.5" fill="#1f2933">de pagina opent altijd; de gegevens alleen als de Windows-server aan staat</text>
+<rect x="410" y="518" width="16" height="12" rx="2" fill="#fdf1d8" stroke="#c08a1e"/>
+<text x="434" y="528" text-anchor="start" font-size="11.5" fill="#1f2933">het beheer: alleen na inloggen</text>
 </svg>
