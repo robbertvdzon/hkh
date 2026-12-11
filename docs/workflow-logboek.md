@@ -224,3 +224,36 @@ Meldpunt (zonder inlog, zelfde kop `X-HKH-Workflow-Key`), alleen ophalen en afle
   openstaand verzoek iets afleveren, maar geen verzoek plaatsen en niets downloaden: dat kan alleen een ingelogde beheerder. Wie een verzoek
   plaatst en wie downloadt, staat in het log van de backend.
 - Verzoeken ouder dan 30 dagen worden 's nachts verwijderd, met hun bestanden.
+
+## Opdrachten op afstand
+
+De beheerder kan de workflow-app op afstand iets laten doen, via dezelfde weg als het opvragen van bestanden: hij zet een opdracht klaar, de app haalt
+hem binnen ongeveer een minuut op, voert hem uit en meldt de afloop. Het is een vaste lijst; de app weigert alles wat hij niet kent.
+
+| Opdracht | Wat de app doet |
+|---|---|
+| `UPDATE` | Nu bijwerken naar de nieuwste build, zoals de knop in de app. Niet zolang er een programma of upload loopt |
+| `FINISH_FLOW` | Een doorloop afmaken die bij de upload of de back-up is blijven staan. Argumenten: `user`, `collection` (leeg = archief), `skipFailedUpload` (`true`: een upload die weigert overslaan). De upload overschrijft nooit; opruimen gebeurt pas na de back-up |
+
+Een opdracht die de app niet binnen een uur uitvoert vervalt, zodat er nooit iets onverwacht alsnog gebeurt. Dezelfde opdracht kan niet twee keer
+tegelijk klaarstaan voor één bron. De app kan dit uitzetten met de instelling "Opdrachten op afstand toestaan". Opdrachten blijven 90 dagen staan.
+
+In het beheer: Techniek, Workflow-logboek, onderdeel **Opdrachten op afstand** (kies eerst de bron).
+
+### Beheer-API (ingelogde beheerder)
+
+| Aanroep | Wat |
+|---|---|
+| `GET /api/admin/workflow-log/commands?source=` | De opdrachten, nieuwste eerst, met stand (`OPEN`, `DONE`, `FAILED`, `CANCELLED`) en afloop |
+| `POST /api/admin/workflow-log/commands` | `{source, command, arguments}` |
+| `DELETE /api/admin/workflow-log/commands/{id}` | Trekt een opdracht in die nog openstaat (`409` als hij al is afgehandeld) |
+
+### Meldpunt (de app, met de sleutel in de kop)
+
+| Aanroep | Wat |
+|---|---|
+| `GET /api/workflow-log/commands?source=&computer=` | De openstaande opdrachten van deze bron (hooguit 3) |
+| `POST /api/workflow-log/commands/{id}/result` | De afloop: `{source, computer?, ok, message?}` |
+
+Het meldpunt is open (de sleutel staat in de publieke broncode van de app), maar een opdracht klaarzetten kan er niet: dat kan alleen een ingelogde
+beheerder. Wie de sleutel kent kan hooguit zien dat er een opdracht klaarstaat of een afloop melden.

@@ -570,6 +570,7 @@ async function techWorkflow(box, ids) {
     ["settings-changes", "Instellingen"],
     ["version-changes", "Versiewijzigingen"],
     ["file-requests", "Bestanden opvragen"],
+    ["commands", "Opdrachten op afstand"],
   ]);
   const sources = await get("sources"),
     source = techSelect(panel, "Bron", [
@@ -598,6 +599,10 @@ async function techWorkflow(box, ids) {
     filters.hidden = !logs;
     if (path === "file-requests") {
       await techFiles(results, source.value, () => turn === sequence);
+      return;
+    }
+    if (path === "commands") {
+      await techCommands(results, source.value, () => turn === sequence);
       return;
     }
     const params = new URLSearchParams({ limit: "100" });
@@ -865,6 +870,98 @@ async function techFiles(box, source, current) {
   if (requests.some((r) => r.status === "OPEN")) watch();
 }
 let techFilesOpen = null;
+// Opdrachten op afstand: de workflow-app nu laten bijwerken, of een doorloop laten afmaken die bij de upload of de back-up is blijven staan.
+// De app kent alleen deze vaste opdrachten, haalt ze binnen ongeveer een minuut op en meldt de afloop. Een opdracht die een uur blijft liggen vervalt.
+async function techCommands(box, source, current) {
+  const commands = (path = "", body, method) =>
+    adminApi("workflow-log/commands" + path, body, method);
+  const reload = () => techCommands(box, source, current);
+  const give = async (command, args, question) => {
+    if (!confirm(question)) return;
+    await commands("", { source, command, arguments: args });
+    await reload();
+  };
+  const given = await commands("?" + new URLSearchParams(source ? { source } : {}));
+  if (!current() || !box.isConnected) return;
+  const form = el("div");
+  form.append(
+    el(
+      "p",
+      "De app kijkt ongeveer elke minuut of er een opdracht klaarstaat. Hij voert alleen deze twee opdrachten uit en doet daarbij hetzelfde als de knoppen in de app: bijwerken wacht zolang er een programma loopt, de upload overschrijft nooit en er wordt pas opgeruimd na de back-up. De beheerder van de app kan dit in de instellingen uitzetten.",
+      "hint",
+    ),
+  );
+  if (!source) {
+    form.append(el("p", "Kies hierboven eerst de bron (de computer) waar de opdracht voor is."));
+  } else {
+    form.append(
+      action("Nu bijwerken", () =>
+        give("UPDATE", {}, "De workflow-app op " + source + " nu laten bijwerken naar de nieuwste versie? De app is daarna ongeveer een halve minuut weg."),
+      ),
+    );
+    const user = techField(form, "Gebruiker van de doorloop (zoals bij Nieuwe bestanden)"),
+      collection = techField(form, "Collectie", "archief"),
+      skip = techCheck(form, " Een upload die weigert overslaan (de tekst en pdf staan al op de website)");
+    form.append(
+      action(
+        "Doorloop afmaken",
+        async () => {
+          if (!user.value.trim()) throw Error("Vul de gebruiker van de doorloop in.");
+          const args = { user: user.value.trim(), collection: collection.value.trim() || "archief" };
+          if (skip.checked) args.skipFailedUpload = "true";
+          await give(
+            "FINISH_FLOW",
+            args,
+            "De doorloop van " + args.user + " in " + args.collection + " op " + source + " afmaken? De app uploadt de tekst en pdf, maakt de back-up en ruimt daarna op. Is de uitvoer van images.exe nog niet gecontroleerd, dan geldt deze opdracht als die controle.",
+          );
+        },
+        "secondary",
+      ),
+    );
+  }
+  const names = { UPDATE: "Nu bijwerken", FINISH_FLOW: "Doorloop afmaken" };
+  const list = techTable(
+    ["Wanneer", "Bron", "Opdracht", "Door", "Stand", "Afloop", ""],
+    given.map((c) => [
+      nlDate(c.createdAt),
+      c.source,
+      (names[c.command] || c.command) +
+        (c.arguments.user ? ": " + c.arguments.user + " in " + (c.arguments.collection || "archief") : "") +
+        (c.arguments.skipFailedUpload === "true" ? " (upload overslaan)" : ""),
+      c.createdBy,
+      c.status === "OPEN"
+        ? c.pickedAt
+          ? "De app is bezig"
+          : "Wacht op de app"
+        : c.status === "DONE"
+          ? "Gelukt"
+          : c.status === "FAILED"
+            ? "Niet gelukt"
+            : "Vervallen",
+      c.message || "",
+      c.status === "OPEN"
+        ? action(
+            "Intrekken",
+            async () => {
+              await commands("/" + c.id, undefined, "DELETE");
+              await reload();
+            },
+            "plain",
+          )
+        : "",
+    ]),
+    "Er zijn nog geen opdrachten gegeven.",
+  );
+  box.replaceChildren(form, list);
+  // Zolang er een opdracht openstaat, kijken we mee tot de app de afloop meldt. Niet terwijl iemand iets invult.
+  const watch = () =>
+    setTimeout(() => {
+      if (!box.isConnected || !current() || !box.contains(list)) return;
+      if (form.contains(document.activeElement)) watch();
+      else reload().catch(() => {});
+    }, 10000);
+  if (given.some((c) => c.status === "OPEN")) watch();
+}
 async function techCapacity(box, ids) {
   const capacity = (path = "", body) => aiApi("capacity" + path, body);
   const [campaignId, runId, section] = ids;
