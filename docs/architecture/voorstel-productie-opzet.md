@@ -34,7 +34,10 @@ beschrijft hoe dat technisch kan, met de middelen die de HKH heeft.
 
 ## 2. Overzicht
 
-![Overzicht: bezoeker en redactie, de webhosting met www, new, test en ZCBS, en de Windows-server met de verbinding naar buiten, hkh-server productie en test, en hkh-workflow](voorstel-productie-opzet-overzicht.svg)
+![Overzicht: bezoeker en redactie halen pagina's van de webhosting (site, beheer, proefversies en ZCBS) en gegevens via Cloudflare bij de nieuwe Windows-server, waar de tunnel, hkh-server productie en test, de AI en de bijwerker in containers draaien; hkh-workflow blijft op de bestaande server van de HKH](voorstel-productie-opzet-overzicht.svg)
+
+Er zijn drie plekken: de webhosting met alle bestanden, een nieuwe Windows-server bij de HKH waar
+alles in containers draait, en de bestaande server van de HKH waar hkh-workflow blijft staan.
 
 ### Wat de browser waar ophaalt
 
@@ -141,7 +144,7 @@ database en de AI zitten in containers.
 | AI | het AI-programma dat vragen uitvoert (hoofdstuk 10) | alleen de inlog van het abonnement |
 | bijwerker | start en vervangt de andere containers, in opdracht van het beheer (zie hieronder) | geen |
 
-![De containers op de Windows-server en wie wie aanroept: de tunnel geeft aanroepen door aan hkh-server productie en test; die gebruiken elk hun eigen database, en samen de AI en de bijwerker; daarbuiten staan Cloudflare, hkh-workflow, de webhosting, de images op GitHub en Claude](voorstel-productie-opzet-containers.svg)
+![De containers op de Windows-server en wie wie aanroept: de tunnel geeft aanroepen door aan hkh-server productie en test; die gebruiken elk hun eigen database, en samen de AI en de bijwerker; daarbuiten staan Cloudflare, hkh-workflow op de bestaande server, de webhosting, de images op GitHub en Claude](voorstel-productie-opzet-containers.svg)
 
 Alle zeven zijn losse containers; ze worden elk apart gestart en bijgewerkt.
 
@@ -265,13 +268,30 @@ Wat hierbij hoort:
 Op Windows is hiervoor geen gewoon programma nodig. Daar staan alleen Podman en de geplande taak
 die Podman start.
 
-**hkh-workflow** draait nu als Windows-service en werkt met mappen op de werkplek. Voorstel: dat
-blijft voorlopig zo, buiten de containers. Het is een bestaand, werkend programma met een eigen
-bijwerkmechanisme, en het heeft met de nieuwe site alleen het logboek gemeen. Of het later ook in
-een container gaat, is een aparte beslissing.
+### hkh-workflow blijft waar het is
 
-hkh-workflow meldt zich nu bij het logboek op een vast adres op het cluster. Dat adres wordt het
-lokale adres van `hkh-server` productie.
+hkh-workflow komt niet op de nieuwe server. Het blijft als Windows-service draaien op de bestaande
+server van de HKH, waar ook de netwerkschijven op staan. Daar zijn drie redenen voor:
+
+- **Het start Windows-programma's.** hkh-workflow roept de programma's van ZCBS aan (`images.exe` en
+  `pdf2zcbs.exe`). Die draaien niet in een container van Podman, want dat zijn Linux-containers.
+- **De schijven staan op die server.** hkh-workflow werkt daar met lokale mappen, zonder omweg over
+  het netwerk en zonder extra rechten.
+- **Het werkt al.** De vrijwilligers openen het vanaf de pc's in het gebouw, via de naam van die
+  server. Van buiten is het niet bereikbaar, en dat blijft zo.
+
+De regel wordt daarmee eenvoudig: op de nieuwe server draait alles in containers; hkh-workflow
+staat ernaast op de bestaande server.
+
+Het hoort wel bij de rest in het technisch beheer:
+
+- **Volgen.** hkh-workflow meldt elke inlog en elke doorloop bij het logboek van `hkh-server`. Het
+  adres waar het zich meldt, staat nu vast op het cluster; dat wordt
+  `api.historischekringheemskerk.nl`.
+- **Bijwerken op afstand.** hkh-workflow haalt zelf zijn opdrachten op bij `hkh-server`. De nieuwe
+  server hoeft daarvoor niet bij de bestaande server te kunnen. In het technisch beheer staat een
+  opdracht klaar, hkh-workflow haalt hem op en werkt zichzelf bij vanaf GitHub. Dat mechanisme
+  bestaat al.
 
 ### Varianten voor de opslag (nog te kiezen)
 
@@ -769,7 +789,6 @@ dan bij de HKH en niet meer thuis.
 | Subdomeinen voor de site | `new`, `test` en `dev` aanmaken, wachtwoord op `test`, en een ftp-account dat alleen in `dev` en `dev-admin` kan | beheerder van de hosting |
 | De nieuwe server | Windows Server of Windows 11 Pro; 32 GB geheugen en een SSD; een echte machine (hoofdstuk 4) | HKH |
 | Beheer op afstand van de server | hoe wordt er ingelogd als de bijwerker niet werkt | HKH |
-| hkh-workflow | blijft een Windows-service of gaat ook in een container | ontwikkelaar |
 | Windows-updates | wie doet ze, en wanneer mag de server herstarten | HKH |
 | Niet-gepubliceerde stukken en de AI | mag de AI stukken gebruiken die nog niet openbaar zijn, zoals recente nummers van Heemskring; keuze 1 tot en met 4 in hoofdstuk 5. Andere niet-gepubliceerde stukken gebruikt de AI nooit | HKH |
 | Bestanden van ZCBS | waar staan de gegevensbestanden, hoe zijn ze opgebouwd, waar staat het kenmerk gepubliceerd, en waaraan is een stuk van Heemskring te herkennen; staan pdf's van niet-gepubliceerde stukken in een openbare map | beheerder van ZCBS |
