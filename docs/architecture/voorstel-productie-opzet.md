@@ -143,6 +143,8 @@ database en de AI zitten in containers.
 
 ![De containers op de Windows-server en wie wie aanroept: de tunnel geeft aanroepen door aan hkh-server productie en test; die gebruiken elk hun eigen database, en samen de AI en de bijwerker; daarbuiten staan Cloudflare, hkh-workflow, de webhosting, de images op GitHub en Claude](voorstel-productie-opzet-containers.svg)
 
+Alle zeven zijn losse containers; ze worden elk apart gestart en bijgewerkt.
+
 Test en productie hebben elk een eigen container voor de database. Zo kan een nieuwe versie van
 PostgreSQL eerst op test worden geprobeerd, en kan test productie ook via de database niet raken.
 
