@@ -204,6 +204,8 @@ Wat hierbij hoort:
   Die staan op de server en worden één keer met de hand neergezet.
 - **De database** wordt niet zomaar naar een nieuwe hoofdversie gebracht; dat vraagt een overzetting
   van de gegevens en gebeurt met de hand, na een back-up.
+- **Geen rolling updates.** Bijwerken is stoppen en starten; `hkh-server` is dan ongeveer twintig
+  seconden weg. De site zelf blijft bereikbaar, want die staat op de hosting.
 - **De noodweg:** als ook de bijwerker niet meer werkt, wordt er op de server ingelogd zoals de HKH
   dat voor beheer op afstand regelt.
 
