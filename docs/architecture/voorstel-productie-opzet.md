@@ -22,8 +22,10 @@ beschrijft hoe dat technisch kan, met de middelen die de HKH heeft.
 - **WordPress blijft staan** tot ruim na de overgang, maar krijgt dan geen bezoekers meer.
 - **Eén taal aan de serverkant: Kotlin.** Geen Python meer. Eén programma, dat zichzelf
   bijwerkt.
-- **Alles in Docker.** Op de Windows-server draait de nieuwe opzet in containers; op Windows zelf
-  wordt alleen Docker geïnstalleerd.
+- **De server is Windows.** Bij de HKH is alleen daar ervaring mee, en Claude wordt er op Windows
+  gebruikt. Er wordt een nieuwe machine voor gekocht.
+- **Alles in containers.** De nieuwe opzet draait op de server in containers, met Podman. Op
+  Windows zelf wordt alleen Podman geïnstalleerd.
 - **Vanaf het begin op de echte hosting.** Tijdens het bouwen wordt de hosting van de HKH al
   gebruikt, in een eigen afgeschermde map.
 - **De redactie werkt ook thuis.** Het beheer moet dus van buiten bereikbaar zijn.
@@ -86,24 +88,23 @@ een maplijst van de hosting nodig.
 
 ## 4. De Windows-server
 
-Alles van de nieuwe opzet draait op de server in Docker. Op Windows zelf wordt alleen Docker
-geïnstalleerd; de programma's, de database en de AI zitten in containers.
+De server is een Windows-machine die nog gekocht wordt. Alles van de nieuwe opzet draait daarop in
+containers, met Podman. Op Windows zelf wordt alleen Podman geïnstalleerd; de programma's, de
+database en de AI zitten in containers.
 
 | Container | Wat | Gegevens |
 |---|---|---|
 | `hkh-server` (productie) | de API: redactie, publiceren, formulieren, archief, logboek | eigen database en eigen map voor uploads |
 | `hkh-server` (test) | hetzelfde programma, eventueel een nieuwere versie | eigen database en eigen map voor uploads |
 | database | PostgreSQL, één container met twee databases (`hkh_prod`, `hkh_test`) | een vaste map op de schijf van de server |
-| tunnel | de verbinding naar buiten (hoofdstuk 9) | geen |
+| tunnel | de verbinding naar buiten (hoofdstuk 9); een kant-en-klare image van Cloudflare | geen |
 | AI | het AI-programma dat vragen uitvoert (hoofdstuk 10) | alleen de inlog van het abonnement |
+| bijwerker | zet de juiste versies van de andere containers neer (zie hieronder) | geen |
 
-De tunnel is een eigen container. Het programma van Cloudflare wordt als kant-en-klare image
-geleverd; er hoeft niets voor gebouwd te worden.
+Waarom containers:
 
-Waarom dit goed past:
-
-- **Windows blijft schoon.** Geen Java, geen database en geen AI-programma op Windows zelf. Een
-  nieuwe server inrichten is Docker installeren, één bestand met de opzet neerzetten en starten.
+- **Windows blijft schoon.** Geen Java, geen database en geen AI-programma op Windows zelf. Wie de
+  server beheert, ziet een gewone Windows-machine met één programma erop.
 - **Overal hetzelfde.** Dezelfde containers draaien op de computer van de ontwikkelaar en op de
   server. "Bij mij werkt het wel" komt dan niet voor.
 - **De AI zit opgesloten.** Een AI-programma kan bestanden lezen en opdrachten uitvoeren. In een
@@ -116,43 +117,98 @@ Test en productie zijn twee keer dezelfde image, elk met eigen instellingen, een
 een eigen map voor uploads. Een fout in de testversie kan productie niet raken, en test kan een
 nieuwere versie draaien.
 
-**Bijwerken.** Van elke versie wordt een image gemaakt (hoofdstuk 8). De server haalt een nieuwe
-image op als de ontwikkelaar daar opdracht voor geeft, start hem, controleert of hij gezond is en
-gaat anders terug naar de vorige. Er wordt niets vanzelf uitgerold. Het bijwerkmechanisme met WinSW van hkh-workflow is hier dus niet meer
-nodig.
+### Podman, geïnstalleerd via Windows
 
-**Welke uitvoering van Docker.** De containers zijn Linux-containers. Windows kan die niet zelf
-draaien; er is altijd een Linux-laag onder nodig (WSL 2 of een virtuele machine in Hyper-V). Dat
-geldt voor elke variant hieronder. Het verschil zit in beheer en kosten.
+Podman doet hetzelfde als Docker en gebruikt dezelfde images. Het is open source en gratis, zonder
+licentievoorwaarden om op te letten.
 
-| Variant | Kosten | Geschikt voor een server |
-|---|---|---|
-| Een virtuele Linux-machine in Hyper-V, met daarin de gewone Docker | gratis, open source | ja: start vanzelf met de server, ook als er niemand inlogt |
-| De gewone Docker binnen WSL 2 | gratis, open source | redelijk: vanzelf starten zonder dat iemand inlogt vraagt een extra instelling |
-| Podman | gratis, open source | redelijk: werkt als Docker en gebruikt ook WSL 2; hetzelfde punt met vanzelf starten |
-| Docker Desktop | gratis voor kleine organisaties; pas betaald boven 250 medewerkers of een grote omzet | nee: bedoeld voor werkplekken, wordt op Windows Server niet ondersteund en verwacht een ingelogde gebruiker |
-| Rancher Desktop | gratis, open source | nee: ook een programma voor werkplekken |
+De containers zijn Linux-containers, en Windows kan die niet zelf draaien. Podman regelt daarvoor
+zelf een kleine Linux-laag (WSL 2) en beheert die ook. Alles wordt vanuit Windows bediend; in die
+Linux-laag hoeft niemand in te loggen. Er is dus geen tweede besturingssysteem om te onderhouden.
 
-De licentie is voor de HKH dus geen bezwaar, ook niet bij Docker Desktop. Docker Desktop valt af om
-een andere reden: het is geen programma voor een server.
+Wat er eenmalig wordt ingericht:
 
-Voorlopige voorkeur: een virtuele Linux-machine in Hyper-V met de gewone Docker. Dat is de
-uitvoering die het meest op een gewone Linux-server lijkt, en alles wat thuis in Docker werkt,
-werkt daar hetzelfde. Als de server geen Hyper-V toelaat: de gewone Docker binnen WSL 2.
+- **Een vast Windows-account** waaronder Podman draait. Niet het persoonlijke account van een
+  vrijwilliger.
+- **Een geplande taak in Windows** die Podman start als de server opstart, ook als er niemand
+  inlogt.
+- **Per container de instelling "altijd opnieuw starten"**, zodat een container na een crash
+  vanzelf terugkomt.
 
-**Uit te zoeken, en dit kan een struikelblok zijn:**
+### De machine
 
-- welke versie van Windows de server heeft;
-- of de server zelf een virtuele machine is; dan moet de beheerder toestaan dat er binnen die
-  machine nog een laag draait, en dat kan niet overal;
-- of de containers vanzelf starten na een herstart van Windows, ook als er niemand inlogt.
+Omdat de server nog gekocht wordt, kan hij op deze opzet worden uitgezocht:
 
-Dit moet op de echte server worden geprobeerd vóór er verder wordt gebouwd (stap 1 in hoofdstuk 12).
-Lukt het niet, dan is de terugval: dezelfde programma's als Windows-service, zonder Docker, zoals
-hkh-workflow nu draait.
+- een echte machine, geen virtuele, zodat de Linux-laag van Podman zonder meer werkt;
+- een recente Windows, waar WSL 2 in zit;
+- 32 GB geheugen (16 GB is het minimum); er draaien zes containers, waaronder twee keer het
+  programma, de database en de AI. Dit is een schatting, geen meting;
+- een SSD, met ruimte voor de database, de uploads en de back-ups.
+
+Nog te kiezen: Windows Server of Windows 11 Pro. Windows Server is duur en heeft licenties per
+gebruiker. Windows 11 Pro kan wat hier nodig is ook en kost een fractie, maar werkt zichzelf bij en
+herstart op momenten die minder in de hand te houden zijn.
+
+**Eerst proberen.** Vóór de aankoop wordt de opzet op een willekeurige Windows-computer
+geprobeerd: Podman installeren, een container met het AI-programma starten met de inlog van het
+abonnement, en nagaan dat alles vanzelf terugkomt na een herstart. Lukt dat niet, dan wordt dan
+bekeken hoe verder.
+
+### Bijwerken op afstand
+
+De server is van buiten niet bereikbaar. Bijwerken gaat daarom andersom: de server kijkt zelf wat
+er moet draaien.
+
+**Eén bestand in git zegt wat er draait.** In de repository staat een kort bestand met per
+container de versie van de image:
+
+| Container | Versie |
+|---|---|
+| `hkh-server` productie | bijvoorbeeld `2027.03.1` |
+| `hkh-server` test | bijvoorbeeld `2027.03.2` |
+| AI | … |
+| tunnel | … |
+| database | … |
+
+Uitrollen is dat bestand wijzigen en naar GitHub sturen. Dat kan vanaf elke plek. De geschiedenis
+van het bestand in git is meteen het logboek van wat er wanneer draaide, en terug naar een vorige
+versie is de vorige regel terugzetten.
+
+**De bijwerker voert het uit.** Dat is een kleine container op de server. Hij:
+
+1. haalt elke paar minuten het bestand op van GitHub (alleen lezen, zonder wachtwoord, want de
+   repository is openbaar);
+2. vergelijkt het met wat er draait;
+3. haalt bij een verschil de nieuwe image op en start die;
+4. controleert of de nieuwe versie gezond is, en zet anders de vorige terug;
+5. meldt de uitkomst aan `hkh-server`.
+
+**Zien wat er draait.** Het technische deel van het beheer toont per container: welke versie
+gevraagd is, welke versie draait, sinds wanneer, en hoe de laatste keer bijwerken verliep. Daarnaast
+geeft `/api/version` de versie van `hkh-server` zelf.
+
+Er is dus geen gewoon programma op Windows nodig voor het bijwerken. Op Windows staan alleen Podman
+en de geplande taak die Podman start.
+
+Wat hierbij hoort:
+
+- **De images** staan in de opslag voor images van GitHub. Die is voor een openbare repository
+  gratis, en de server kan ze zonder wachtwoord ophalen. In een image staan geen geheimen.
+- **Instellingen en geheimen** (wachtwoorden, de inlog van het abonnement) staan niet in dat
+  bestand en niet in de images. Die staan op de server en worden één keer met de hand neergezet.
+- **De bijwerker is de enige container die Podman mag bedienen.** Dat is veel macht. Daarom is hij
+  klein, heeft hij geen ingang van buiten, leest hij alleen dat ene bestand, en accepteert hij
+  alleen images uit de eigen opslag en de vaste images van de tunnel en de database.
+- **De database** wordt niet zomaar naar een nieuwe hoofdversie gebracht; dat vraagt een overzetting
+  van de gegevens en gebeurt met de hand, na een back-up.
+- **De noodweg:** als de bijwerker zelf niet meer werkt, wordt er op de server ingelogd zoals de HKH
+  dat voor beheer op afstand regelt.
+
+Uit te zoeken: Podman heeft zelf een functie om images automatisch bij te werken. Als die volstaat,
+is de bijwerker nog kleiner of niet nodig.
 
 **hkh-workflow** draait nu als Windows-service en werkt met mappen op de werkplek. Voorstel: dat
-blijft voorlopig zo, buiten Docker. Het is een bestaand, werkend programma met een eigen
+blijft voorlopig zo, buiten de containers. Het is een bestaand, werkend programma met een eigen
 bijwerkmechanisme, en het heeft met de nieuwe site alleen het logboek gemeen. Of het later ook in
 een container gaat, is een aparte beslissing.
 
@@ -172,7 +228,7 @@ gegevens, en die stellen verschillende eisen:
 
 | Variant | Hoe | Voordeel | Nadeel |
 |---|---|---|---|
-| 1. PostgreSQL voor alles | zoals in de tabel hierboven | de bestaande code werkt zonder aanpassing; het zoeken in het archief blijft zoals het is | een extra container; in Docker hoeft er op Windows niets voor te worden geïnstalleerd |
+| 1. PostgreSQL voor alles | zoals in de tabel hierboven | de bestaande code werkt zonder aanpassing; het zoeken in het archief blijft zoals het is | een extra container; er hoeft op Windows niets voor te worden geïnstalleerd |
 | 2. Een database als bestand (SQLite) voor alles | geen aparte database; het programma leest en schrijft zelf één bestand per omgeving | één container minder; een back-up is één bestand kopiëren; inschrijvingen blijven veilig geteld | het zoeken in het archief moet worden omgebouwd; uit te zoeken of zoeken op Nederlandse woordvormen dan even goed werkt |
 | 3. Gemengd: bestanden en een database | inhoud en inschrijvingen als JSON-bestanden in mappen; het archief in een database (PostgreSQL of SQLite) | het onvervangbare deel is leesbaar met een teksteditor en eenvoudig te kopiëren; de database bevat alleen wat opnieuw op te bouwen is en hoeft dus niet in de back-up | versies, botsende wijzigingen van twee redacteuren en het tellen van de wachtlijst moet het programma zelf regelen; twee soorten opslag |
 
@@ -191,7 +247,7 @@ betrouwbaar is, en persoonsgegevens dan onversleuteld naast WordPress staan. De 
 geeft hetzelfde voordeel (de server is vervangbaar) zonder die nadelen.
 
 Voorlopige voorkeur: variant 1. Het bezwaar tegen PostgreSQL was het beheer op Windows, en dat
-vervalt nu alles in Docker draait. De bestaande code en het zoeken in het archief blijven dan zoals
+vervalt nu alles in containers draait. De bestaande code en het zoeken in het archief blijven dan zoals
 ze zijn.
 
 ## 5. Het programma `hkh-server`
@@ -426,7 +482,7 @@ alleen code (sjablonen, opmaak, programma).
 | Snelheid | publiceren duurt een seconde, werkt ook zonder internet | zoals het straks echt is |
 
 De nagemaakte hosting is geen aparte server om te onderhouden. Het is een container in dezelfde
-Docker-opzet en start met dezelfde opdracht als de rest. De automatische tests gebruiken dezelfde
+opzet met Podman en start met dezelfde opdracht als de rest. De automatische tests gebruiken dezelfde
 container; ze hangen nooit af van de echte hosting.
 
 Op `dev` wordt gecontroleerd wat alleen de echte hosting kan laten zien:
@@ -439,7 +495,7 @@ Op `dev` wordt gecontroleerd wat alleen de echte hosting kan laten zien:
 
 ### De dagelijkse gang
 
-- **Bouwen:** `hkh-server` draait uit de IDE tegen de database in Docker. Sjablonen en CSS worden
+- **Bouwen:** `hkh-server` draait uit de IDE tegen de database in een container. Sjablonen en CSS worden
   bij elke aanroep opnieuw gelezen, dus een wijziging is direct te zien zonder publiceren.
 - **Laten zien:** een versie wordt een image. De testcontainer op de server haalt die op, bouwt de
   site op en publiceert naar `test`.
@@ -457,18 +513,19 @@ Twee opdrachten, als script in de repository:
 1. **Versie maken.** Draait alle tests, bouwt de image en zet hem klaar met het nummer van de
    wijziging in git. Het script weigert als er wijzigingen zijn die nog niet in git staan, zodat
    altijd na te gaan is welke code er draait.
-2. **Versie uitrollen.** Vertelt de server welke image hij moet starten: eerst op test, na
-   goedkeuring op productie. De server controleert of de nieuwe versie gezond is en gaat anders
-   terug naar de vorige.
+2. **Versie uitrollen.** Zet de nieuwe versie in het bestand met versies (hoofdstuk 4) en stuurt
+   dat naar GitHub: eerst voor test, na goedkeuring voor productie. De bijwerker op de server pakt
+   het binnen een paar minuten op, controleert of de nieuwe versie gezond is en gaat anders terug
+   naar de vorige.
 
-De image moet ergens staan waar de server hem kan ophalen. Dat kan de opslag voor images van GitHub
-zijn; die is voor een openbare repository gratis en vraagt geen pijplijn.
+De image staat in de opslag voor images van GitHub. Die is voor een openbare repository gratis en
+vraagt geen pijplijn.
 
 **Wat er zonder pijplijn wegvalt, en hoe dat wordt opgevangen.** De pijplijn deed behalve uitrollen
 nog één ding: bij elke wijziging de tests draaien op een schone computer. Dat vangt het script op
 door de tests te draaien vóór het een versie maakt. Het verschil is dat het script op de computer
-van de ontwikkelaar draait en dus afhangt van wat daar is geïnstalleerd. Omdat het bouwen in Docker
-gebeurt, is dat verschil klein.
+van de ontwikkelaar draait en dus afhangt van wat daar is geïnstalleerd. Omdat het bouwen in een
+container gebeurt, is dat verschil klein.
 
 Een tussenweg, als dat later gewenst is: een kleine pijplijn die alleen de tests draait en niets
 uitrolt. Dat kost niets en is geen onderdeel van het uitrollen.
@@ -508,40 +565,42 @@ Prijzen en wat gratis is, moeten bij het aanvragen worden nagekeken.
 Het zoeken met AI loopt nu via de Agent Runtime op het cluster thuis, op een persoonlijk
 abonnement. Die Agent Runtime vervalt hier, net als de rest van het cluster.
 
-Besloten (11 december 2026): er komt een AI-abonnement voor de HKH, en `hkh-server` roept de AI aan
-op de Windows-server zelf, via een AI-programma (een harnas). Welk abonnement en welk programma is
-nog niet gekozen.
+Besloten (11 december 2026): de HKH neemt een abonnement op Claude. Dat wordt op de Windows-server
+gewoon gebruikt, en `hkh-server` roept de AI aan via Claude Code, in een eigen container op
+dezelfde server.
 
-### Een abonnement werkt ook in Docker
+### Eén account voor Windows en de container
 
-De vraag was of een abonnement wel in een container kan, omdat je ervoor ingelogd moet zijn.
-Uitgezocht in de Agent Runtime: die doet het al zo. Elke vraag draait daar in een container, op een
-abonnement, zonder ingelogde gebruiker in die container.
+De container van de AI gebruikt hetzelfde account als Claude op Windows. Zo werkt het:
 
-| Programma | Hoe de inlog in de container komt |
-|---|---|
-| Claude Code | Eén keer inloggen op een gewone computer en daar een langlopende code laten maken (`claude setup-token`). Die code gaat als instelling mee naar de container. In de container hoeft niemand in te loggen. |
-| Codex | Na het inloggen staat de inlog in één bestand. Dat bestand wordt in de container beschikbaar gemaakt. |
+1. Op Windows logt iemand met de browser in bij Claude, met het abonnement van de HKH.
+2. Daar wordt één keer een langlopende code aangemaakt (`claude setup-token`). Dat is een inlog van
+   het abonnement zelf, geen sleutel waarbij per vraag wordt betaald.
+3. De container van de AI krijgt die code als instelling. In de container hoeft niemand in te
+   loggen.
 
-Voor de Windows-server betekent dat:
+Dit is dezelfde werkwijze als in de Agent Runtime, waar elke vraag ook in een container op een
+abonnement draait.
 
-- **Inloggen gebeurt één keer**, door wie het abonnement van de HKH beheert. Niet op de server
-  zelf en niet bij een Windows-gebruiker.
-- **De code of het bestand staat alleen in de container van de AI**, als geheim op de server. Niet
-  in de repository en niet in de container van `hkh-server`.
+Wat daarbij hoort:
+
+- **De code staat alleen in de container van de AI**, als geheim op de server. Niet in de
+  repository en niet in de container van `hkh-server`.
 - **De code verloopt.** Hij moet af en toe worden vernieuwd. Het beheer toont een waarschuwing als
   de AI niet meer kan inloggen.
+- **Eén account is ook één limiet.** Vragen van bezoekers van de site tellen mee voor wat de mensen
+  bij de HKH zelf met Claude kunnen doen, en omgekeerd. De grens aan het aantal vragen per dag
+  (hieronder) is daarvoor de rem.
 
-Uit te zoeken bij de keuze van het programma: hoe lang zo'n code geldig is, en of de inlog in een
-bestand goed blijft werken als hij op één plek wordt gebruikt en nergens anders.
+Dit wordt eerst geprobeerd op een willekeurige Windows-computer (hoofdstuk 4).
 
 ### Hoe het in elkaar zit
 
 - **De AI krijgt een eigen container.** Daarin draait het AI-programma met een klein
   uitvoerprogramma eromheen, dat opdrachten van `hkh-server` aanneemt. Zo kan de AI niet bij de
   database of de wachtwoorden van `hkh-server`. De Agent Runtime houdt die scheiding ook aan.
-- **`hkh-server` start zelf geen containers.** Dat zou toegang tot Docker zelf vragen, en daarmee
-  tot de hele server.
+- **`hkh-server` start zelf geen containers.** Dat zou toegang tot Podman zelf vragen, en daarmee
+  tot alle andere containers.
 - **De module `aisearch`** praat nu met de Agent Runtime: een opdracht aanmaken, de voortgang
   volgen, het resultaat ophalen, bijlagen meesturen, afbreken (`AgentRuntimeClient`). Die ene klasse
   gaat praten met de container van de AI. De rest van de module (vragen, antwoorden, delen,
@@ -557,8 +616,8 @@ bestand goed blijft werken als hij op één plek wordt gebruikt en nergens ander
 Het gewone zoeken in het archief heeft geen AI nodig en blijft ook werken als de AI niet
 beschikbaar is.
 
-Uit te zoeken: welk abonnement en welk programma, of de voorwaarden gebruik door bezoekers van een
-website toestaan, en hoeveel vragen per dag ermee kunnen.
+Uit te zoeken: welke vorm van het abonnement, of de voorwaarden gebruik door bezoekers van een
+website toestaan, hoe lang de code geldig blijft, en hoeveel vragen per dag ermee kunnen.
 
 ## 11. Beveiliging en beheer
 
@@ -580,10 +639,10 @@ website toestaan, en hoeveel vragen per dag ermee kunnen.
 
 ## 12. Stappen
 
-1. **Docker op de server.** Eerst proberen of Docker met Linux-containers op deze server draait en
-   vanzelf start na een herstart. Daarna de containers met een leeg `hkh-server`; bijwerken werkt;
-   back-up loopt. Tegelijk: de map `dev` op de hosting, en publiceren daarheen vanaf de eigen
-   computer.
+1. **Proef en server.** Eerst op een willekeurige Windows-computer proberen: Podman, een container
+   met Claude Code op het abonnement, en vanzelf starten na een herstart. Daarna de server kopen en
+   inrichten: de containers met een leeg `hkh-server`, de bijwerker en de back-up. Tegelijk: de map
+   `dev` op de hosting, en publiceren daarheen vanaf de eigen computer.
 2. **Verbinding naar buiten** (optie A) en de extra inlogstap voor het beheer.
 3. **Bestaande modules overzetten** naar `hkh-server`: inloggen, archief, logboek. hkh-workflow
    meldt zich bij de nieuwe plek.
@@ -605,13 +664,14 @@ dan bij de HKH en niet meer thuis.
 | Onderwerp | Vraag | Wie |
 |---|---|---|
 | Verbinding naar buiten | optie A, B of C; welk domein | HKH en de beheerder van de hosting |
-| Zoeken met AI | welk abonnement op de server; staan de voorwaarden gebruik via de website toe; hoeveel vragen per dag | HKH |
+| Zoeken met AI | welke vorm van het Claude-abonnement; staan de voorwaarden gebruik via de website toe; hoeveel vragen per dag | HKH |
 | Onderzoeksapp | mee naar de hosting of vervallen | HKH |
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
 | Subdomeinen | `new`, `test` en `dev` aanmaken, wachtwoord op `test`, en een ftp-account dat alleen in `dev` kan | beheerder van de hosting |
-| Docker op de Windows-server | welke versie van Windows; is de server een virtuele machine; welke uitvoering van Docker; start het vanzelf na een herstart (hoofdstuk 4) | HKH en de beheerder van de server |
+| De nieuwe server | Windows Server of Windows 11 Pro; 32 GB geheugen en een SSD; een echte machine (hoofdstuk 4) | HKH |
+| Beheer op afstand van de server | hoe wordt er ingelogd als de bijwerker niet werkt | HKH |
 | hkh-workflow | blijft een Windows-service of gaat ook in een container | ontwikkelaar |
-| Windows-server | genoeg geheugen en schijf voor Docker met vijf containers; wie doet Windows-updates | HKH |
+| Windows-updates | wie doet ze, en wanneer mag de server herstarten | HKH |
 | Niet-gepubliceerde stukken en de AI | mag de AI stukken gebruiken die nog niet openbaar zijn, zoals recente nummers van Heemskring; keuze 1 tot en met 4 in hoofdstuk 5. Andere niet-gepubliceerde stukken gebruikt de AI nooit | HKH |
 | Bestanden van ZCBS | waar staan de gegevensbestanden, hoe zijn ze opgebouwd, waar staat het kenmerk gepubliceerd, en waaraan is een stuk van Heemskring te herkennen; staan pdf's van niet-gepubliceerde stukken in een openbare map | beheerder van ZCBS |
 | Plek van het beheerscherm | op de hosting of op de Windows-server (hoofdstuk 5); weegt de zuivere API op tegen het missen van de extra inlogstap | ontwikkelaar en HKH |
@@ -749,6 +809,7 @@ Deze bestaan nog niet. De namen worden bij het bouwen gekozen.
 | productie naar test kopiëren | technisch beheer op test |
 | de hosting bekijken: maplijst en een bestand downloaden, zonder te kunnen schrijven | technisch beheer |
 | de back-up starten en de laatste back-up tonen | technisch beheer |
+| per container tonen welke versie gevraagd is en welke draait; de uitkomst van het bijwerken ontvangen van de bijwerker | technisch beheer, en de bijwerker |
 
 ## Bijlage B. De tabellen in de database
 
