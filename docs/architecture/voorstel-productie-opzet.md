@@ -112,9 +112,9 @@ Test en productie zijn twee keer dezelfde image, elk met eigen instellingen, een
 een eigen map voor uploads. Een fout in de testversie kan productie niet raken, en test kan een
 nieuwere versie draaien.
 
-**Bijwerken.** De build op GitHub maakt van elke versie een image. De server haalt een nieuwe image
-op (elke nacht, of met een knop in het beheer), start hem, controleert of hij gezond is en gaat
-anders terug naar de vorige. Het bijwerkmechanisme met WinSW van hkh-workflow is hier dus niet meer
+**Bijwerken.** Van elke versie wordt een image gemaakt (hoofdstuk 8). De server haalt een nieuwe
+image op als de ontwikkelaar daar opdracht voor geeft, start hem, controleert of hij gezond is en
+gaat anders terug naar de vorige. Er wordt niets vanzelf uitgerold. Het bijwerkmechanisme met WinSW van hkh-workflow is hier dus niet meer
 nodig.
 
 **Uit te zoeken, en dit kan een struikelblok zijn:** de containers zijn Linux-containers. Op
@@ -375,7 +375,7 @@ map van `test`.
 | Database | `hkh_prod` | `hkh_test` | eigen, lokaal |
 | Publiceert naar | `new` (later `www`) | `test` | `dev` |
 | Ftp-account | kan in `new` en `test` | hetzelfde | kan alleen in `dev` |
-| Versie | de laatste release van `main` | de laatste build, ook van een branch | wat er op dat moment wordt gebouwd |
+| Versie | de versie die op test is goedgekeurd | de versie die de ontwikkelaar daar neerzet | wat er op dat moment wordt gebouwd |
 | Balk in het beheer | geen | "testomgeving" | "ontwikkelomgeving" |
 
 **Productie naar test kopiëren.** Een knop in het technische deel van het beheer van de
@@ -394,19 +394,68 @@ alleen code (sjablonen, opmaak, programma).
 
 ## 8. Ontwikkelen en uitrollen
 
-- **Op de eigen computer:** dezelfde containers als op de server, met één opdracht gestart. Tijdens
-  het bouwen draait `hkh-server` uit de IDE tegen de database in Docker. Sjablonen en CSS worden bij
-  elke aanroep opnieuw gelezen, dus een wijziging is direct te zien zonder publiceren.
-- **Naar de echte hosting:** vanaf de eigen computer publiceren naar `dev`, met het ftp-account dat
-  alleen daar kan. Zo wordt het publiceren vanaf het begin getest tegen de echte hosting.
-- **Laten zien:** een build van een branch wordt een voorlopige image. De testcontainer haalt die
-  op (knop of automatisch), bouwt op en publiceert naar `test`.
-- **Naar productie:** merge naar `main`, de build maakt een image, de productiecontainer werkt
-  zich bij (elke nacht, of met de knop) en bouwt de site opnieuw op met de nieuwe sjablonen en de
-  bestaande inhoud.
+### Twee plekken om te proberen
+
+| | Nagemaakte hosting op de eigen computer | `dev` op de echte hosting |
+|---|---|---|
+| Wat het is | één extra container: een webserver met een ftp-server ervoor | het subdomein `dev` (hoofdstuk 3) |
+| Waarvoor | het dagelijkse bouwen en de automatische tests | controleren wat thuis niet na te maken is |
+| Hoe vaak | bij elke wijziging | af en toe, en altijd vóór iets naar `test` gaat |
+| Snelheid | publiceren duurt een seconde, werkt ook zonder internet | zoals het straks echt is |
+
+De nagemaakte hosting is geen aparte server om te onderhouden. Het is een container in dezelfde
+Docker-opzet en start met dezelfde opdracht als de rest. De automatische tests gebruiken dezelfde
+container; ze hangen nooit af van de echte hosting.
+
+Op `dev` wordt gecontroleerd wat alleen de echte hosting kan laten zien:
+
+- of de ftp-server van de hoster doet wat het programma verwacht (hernoemen, tijdstempels,
+  afgebroken verbindingen);
+- of de regels in `.htaccess` daar werken, want dat hangt af van wat de hoster toestaat;
+- hoe lang het publiceren van de hele site echt duurt;
+- of de site vanaf dat adres goed met de API praat.
+
+### De dagelijkse gang
+
+- **Bouwen:** `hkh-server` draait uit de IDE tegen de database in Docker. Sjablonen en CSS worden
+  bij elke aanroep opnieuw gelezen, dus een wijziging is direct te zien zonder publiceren.
+- **Laten zien:** een versie wordt een image. De testcontainer op de server haalt die op, bouwt de
+  site op en publiceert naar `test`.
+- **Naar productie:** de productiecontainer krijgt dezelfde image die op test is goedgekeurd en
+  bouwt de site opnieuw op met de nieuwe sjablonen en de bestaande inhoud.
+
+### Uitrollen met de hand, zonder pijplijn
+
+Nu rolt een pijplijn op GitHub elke wijziging uit naar het cluster. Dat vervalt met het cluster: er
+is niets meer waar GitHub naartoe kan uitrollen, want de Windows-server is van buiten niet
+bereikbaar. Uitrollen wordt een handeling van de ontwikkelaar.
+
+Twee opdrachten, als script in de repository:
+
+1. **Versie maken.** Draait alle tests, bouwt de image en zet hem klaar met het nummer van de
+   wijziging in git. Het script weigert als er wijzigingen zijn die nog niet in git staan, zodat
+   altijd na te gaan is welke code er draait.
+2. **Versie uitrollen.** Vertelt de server welke image hij moet starten: eerst op test, na
+   goedkeuring op productie. De server controleert of de nieuwe versie gezond is en gaat anders
+   terug naar de vorige.
+
+De image moet ergens staan waar de server hem kan ophalen. Dat kan de opslag voor images van GitHub
+zijn; die is voor een openbare repository gratis en vraagt geen pijplijn.
+
+**Wat er zonder pijplijn wegvalt, en hoe dat wordt opgevangen.** De pijplijn deed behalve uitrollen
+nog één ding: bij elke wijziging de tests draaien op een schone computer. Dat vangt het script op
+door de tests te draaien vóór het een versie maakt. Het verschil is dat het script op de computer
+van de ontwikkelaar draait en dus afhangt van wat daar is geïnstalleerd. Omdat het bouwen in Docker
+gebeurt, is dat verschil klein.
+
+Een tussenweg, als dat later gewenst is: een kleine pijplijn die alleen de tests draait en niets
+uitrolt. Dat kost niets en is geen onderdeel van het uitrollen.
+
+De huidige pijplijnen in `.github/workflows` (images bouwen voor het cluster, de proefomgeving, de
+app) worden bij het opruimen verwijderd.
 
 "Klaar" blijft: de volledige build met tests is groen. De integratietests draaien tegen een echte
-PostgreSQL en een nagemaakte ftp-server.
+PostgreSQL en de nagemaakte hosting.
 
 ## 9. Verbinding naar buiten
 
@@ -497,7 +546,7 @@ en hoeveel vragen per dag ermee kunnen.
 8. **Proefperiode:** de redactie werkt in het nieuwe beheer, `new` is de site, `www` is nog
    WordPress.
 9. **De wissel van `www`**, met de doorverwijzingen.
-10. **Opruimen:** cluster uit, Python en `deploy/` uit de repository.
+10. **Opruimen:** cluster uit; Python, `deploy/` en de pijplijnen uit de repository.
 
 Stap 1 tot en met 3 leveren al iets bruikbaars op: het logboek en het opvragen op afstand draaien
 dan bij de HKH en niet meer thuis.
