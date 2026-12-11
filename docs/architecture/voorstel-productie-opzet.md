@@ -351,40 +351,28 @@ Het hoort wel bij de rest in het technisch beheer:
   opdracht klaar, hkh-workflow haalt hem op en werkt zichzelf bij vanaf GitHub. Dat mechanisme
   bestaat al.
 
-### Varianten voor de opslag (nog te kiezen)
+### De opslag: alles in PostgreSQL
 
-De tabel hierboven gaat uit van PostgreSQL in een container. Dat is niet de enige mogelijkheid. Er zijn twee soorten
-gegevens, en die stellen verschillende eisen:
+Alle gegevens staan in PostgreSQL: de inhoud van de site, de inschrijvingen en wachtlijsten, de
+gebruikers, het archief en de zoekindex. Elke omgeving heeft zijn eigen database in een eigen
+container. De bestaande code en het zoeken in het archief blijven daarmee zoals ze zijn, en op
+Windows zelf hoeft er niets voor te worden geïnstalleerd.
+
+Er zijn twee soorten gegevens:
 
 - **Wat niet opnieuw te maken is:** de inhoud van de site (pagina's, nieuws, agenda), de
   inschrijvingen en wachtlijsten, en de gebruikers met hun rechten. Dit is weinig, maar het mag niet
   verloren gaan.
 - **Wat opnieuw op te bouwen is:** het archief met ruim 5.000 stukken en de zoekindex. Dit is veel,
-  maar het kan altijd opnieuw worden ingelezen. Het zoeken heeft wel een database nodig.
+  maar het kan altijd opnieuw worden ingelezen.
 
-| Variant | Hoe | Voordeel | Nadeel |
-|---|---|---|---|
-| 1. PostgreSQL voor alles | zoals in de tabel hierboven | de bestaande code werkt zonder aanpassing; het zoeken in het archief blijft zoals het is | een extra container; er hoeft op Windows niets voor te worden geïnstalleerd |
-| 2. Een database als bestand (SQLite) voor alles | geen aparte database; het programma leest en schrijft zelf één bestand per omgeving | één container minder; een back-up is één bestand kopiëren; inschrijvingen blijven veilig geteld | het zoeken in het archief moet worden omgebouwd; uit te zoeken of zoeken op Nederlandse woordvormen dan even goed werkt |
-| 3. Gemengd: bestanden en een database | inhoud en inschrijvingen als JSON-bestanden in mappen; het archief in een database (PostgreSQL of SQLite) | het onvervangbare deel is leesbaar met een teksteditor en eenvoudig te kopiëren; de database bevat alleen wat opnieuw op te bouwen is en hoeft dus niet in de back-up | versies, botsende wijzigingen van twee redacteuren en het tellen van de wachtlijst moet het programma zelf regelen; twee soorten opslag |
-
-**In elke variant** gaat er een kopie naar de hosting, zodat een nieuwe of herstelde Windows-server
-zichzelf kan vullen:
+Van het eerste soort gaat er een kopie naar de hosting, zodat een nieuwe of herstelde
+Windows-server zichzelf kan vullen:
 
 - de inhoud van de site, bij elke publicatie, als bestand naast de site;
 - alles met persoonsgegevens (inschrijvingen, gebruikers) versleuteld, elke nacht of na elke
   wijziging. De sleutel staat niet op de hosting. Op hetzelfde hostingaccount draait de oude
   WordPress, en een lek daarin kan alle bestanden van het account lezen.
-
-**Afgevallen: de hosting als werkopslag.** Het beheer zou dan rechtstreeks via ftp lezen en
-schrijven en zelf niets bewaren. Dat valt af omdat inschrijven dan van twee systemen afhangt, een
-afgebroken upload een half bestand achterlaat, het tellen van een wachtlijst via ftp niet
-betrouwbaar is, en persoonsgegevens dan onversleuteld naast WordPress staan. De kopie hierboven
-geeft hetzelfde voordeel (de server is vervangbaar) zonder die nadelen.
-
-Voorlopige voorkeur: variant 1. Het bezwaar tegen PostgreSQL was het beheer op Windows, en dat
-vervalt nu alles in containers draait. De bestaande code en het zoeken in het archief blijven dan zoals
-ze zijn.
 
 ## 5. Het programma `hkh-server`
 
@@ -774,7 +762,7 @@ website toestaan, hoe lang de code geldig blijft, en hoeveel vragen per dag erme
 - **Alleen-lezen toegang voor onderzoek.** Het opvragen van bestanden in het logboek krijgt de
   hosting als extra bron: maplijst en download, via `hkh-server`, zonder dat het wachtwoord de
   server verlaat. Schrijven kan langs die weg niet.
-- **Back-up.** De opslag op de Windows-server is de bron van alles (varianten in hoofdstuk 4). Elke nacht een export van
+- **Back-up.** De opslag op de Windows-server is de bron van alles (hoofdstuk 4). Elke nacht een export van
   beide databases en de uploads naar een schijf van de HKH, en versleuteld naar een plek buiten het
   gebouw. Terugzetten wordt één keer echt geoefend.
 - **Bewaking.** Een eenvoudige controle van buiten die meldt als de site of de server niet
@@ -822,7 +810,6 @@ dan bij de HKH en niet meer thuis.
 | Subdomeinen voor het beheer | `new-admin`, `test-admin` en `dev-admin` aanmaken; wel of geen wachtwoord van de hosting op het beheer | beheerder van de hosting en HKH |
 | Dossiers en artikelen | de serverkant niet overzetten (bijlage A7) | HKH |
 | Afbeeldingen van het archief | rechtstreeks van de hosting in plaats van via de server (hoofdstuk 5); waar komen de miniaturen van pdf-scans te staan, en hoeveel ruimte kost dat | ontwikkelaar en de beheerder van de hosting |
-| Opslag op de Windows-server | variant 1, 2 of 3 uit hoofdstuk 4; eerst uitzoeken hoe het zoeken in het archief zonder PostgreSQL werkt | ontwikkelaar |
 | Back-up buiten het gebouw | de versleutelde kopie op de hosting (hoofdstuk 4) of een andere plek | HKH |
 | E-mail | het proefmodel verstuurt geen e-mail; moet een inschrijving een bevestiging per mail krijgen, en via welke server (test mag dan nooit naar echte adressen sturen) | HKH en de beheerder van de hosting |
 
