@@ -6,6 +6,9 @@ Wat er nu in deze repository staat (statische site, redactie in Python, backend 
 OpenShift) is het proefmodel. De HKH heeft toestemming gegeven om het echt te doen. Dit stuk
 beschrijft hoe dat technisch kan, met de middelen die de HKH heeft.
 
+De nieuwe site wordt opnieuw opgezet in een nieuwe repository, `hkh-website`. Het proefmodel in
+deze repository blijft bestaan en blijft draaien, om na te lezen en om mee te vergelijken.
+
 ## 1. Uitgangspunten
 
 - **Twee plekken, meer niet.** De webhosting van de HKH en een Windows-server binnen de HKH (daar
@@ -406,8 +409,9 @@ Windows-server zichzelf kan vullen:
 
 ## 5. Het programma `hkh-server`
 
-Eén Kotlin-programma (Spring Boot, Spring Modulith, zoals de huidige `backend` en hkh-workflow) dat
-de huidige `backend` en de Python-redactie vervangt.
+Eén Kotlin-programma (Spring Boot, Spring Modulith, zoals de `backend` van het proefmodel en
+hkh-workflow) dat de `backend` en de Python-redactie van het proefmodel vervangt. Het wordt nieuw
+opgezet in een eigen repository, `hkh-website`.
 
 ### Eén programma, ook voor het beheer
 
@@ -448,29 +452,64 @@ gebruikt: alles wordt Kotlin.
 | `publish` | de editie naar de hosting sturen (hoofdstuk 6) | nieuw |
 | `media` | foto's en documenten uploaden en verkleinen | nieuw in Kotlin; vervangt `website/cms.py` uit het proefmodel |
 | `forms` | inschrijven, wachtlijst, afmelden, vrije plaatsen | nieuw in Kotlin; vervangt `website/cms.py` uit het proefmodel |
-| `auth` | inloggen met Google, sessies, rollen | bestaat |
-| `collection` | het archief: inlezen uit de bestanden van ZCBS, zoeken, en de regel voor niet-gepubliceerde stukken | bestaat; het inlezen wordt nieuw |
-| `aisearch` | zoeken met AI | bestaat; de koppeling met de Agent Runtime wordt een lokale aanroep, zie hoofdstuk 10 |
-| `workflowlog` | logboek van hkh-workflow, bestanden opvragen, opdrachten op afstand | bestaat |
+| `auth` | inloggen met Google, sessies, rollen | overnemen uit het proefmodel na nalopen |
+| `collection` | het archief: inlezen uit de bestanden van ZCBS, zoeken, en de regel voor niet-gepubliceerde stukken | het inlezen nieuw; het zoeken overnemen na nalopen |
+| `aisearch` | zoeken met AI | de aanroep van de AI nieuw (hoofdstuk 10); de rest overnemen na nalopen |
+| `workflowlog` | logboek van hkh-workflow, bestanden opvragen, opdrachten op afstand | overnemen uit het proefmodel na nalopen |
 | `environment` | productie naar test kopiëren (hoofdstuk 7) | nieuw |
 
 De sjablonen zijn nu Jinja. Voor Kotlin bestaat Pebble, met bijna dezelfde schrijfwijze; de
-sjablonen in `website/templates` kunnen dan grotendeels blijven. Het JavaScript en de CSS van de
-site (`website/assets`) en het beheerscherm (`website/admin`) blijven zoals ze zijn.
+sjablonen in `website/templates` van het proefmodel kunnen dan grotendeels worden overgenomen. Het
+JavaScript en de CSS van de site (`website/assets`) en het beheerscherm (`website/admin`) gaan als
+uitgangspunt mee naar de nieuwe repository.
 
 De tests van de redactie uit het proefmodel (`website/test_editorial.py`: rollen, versieconflicten, publiceren,
 wachtlijsten, afmelden) worden eerst als tests in Kotlin overgezet. Zij leggen vast wat het nieuwe
 deel moet doen.
 
-### Opnieuw beginnen of verder bouwen
+### Opnieuw beginnen, in een nieuwe repository
 
-De bestaande Kotlin-backend is ongeveer 14.600 regels met tests, en de modules die blijven
-(`auth`, `collection`, `aisearch`, `workflowlog`) doen wat ze moeten doen. Voorstel: die als basis
-nemen en opruimen, en alleen het Python-deel (ongeveer 2.500 regels met sjablonen) nieuw schrijven.
-Helemaal opnieuw beginnen kost meer en levert hetzelfde op.
+De nieuwe site wordt opnieuw opgezet, in een nieuwe repository: `hkh-website`. Het proefmodel in de
+repository `hkh` blijft bestaan en blijft draaien op het cluster.
 
-Wat vervalt: de Python-redactie, de Flutter-beheerapp (`frontend-admin`), alles onder `deploy/`
-(OpenShift, ArgoCD, sealed secrets), de previews per pull request en de containerbuilds.
+Dat geeft twee dingen:
+
+- **De oude code blijft na te lezen.** Niets wordt weggegooid of omgebouwd; bij elke vraag hoe iets
+  in het proefmodel werkte, is het antwoord op te zoeken.
+- **De twee versies zijn in de browser naast elkaar te leggen.** Het proefmodel draait door, zodat
+  de nieuwe site scherm voor scherm met de oude te vergelijken is.
+
+Waarom opnieuw en niet verder bouwen op de bestaande backend:
+
+- **De kern verandert toch.** Het archief wordt ingelezen uit bestanden in plaats van via het web,
+  het zoeken met AI krijgt een eigen container in plaats van de Agent Runtime, en het beheer wordt
+  hoe dan ook nieuw.
+- **Er zit veel in wat vervalt:** dossiers, de proefomgevingen van het cluster, de proeven met veel
+  vragen tegelijk. Verder bouwen zou betekenen dat eerst allemaal weghalen.
+- **De database kan in één keer goed.** Het proefmodel heeft 44 opeenvolgende aanpassingen van de
+  tabellen, waarin de hele zoektocht zit. De nieuwe begint met één schema.
+
+Het kost meer werk dan verder bouwen. Dat is een bewuste keuze: liever in één keer goed.
+
+Zo gaat het in zijn werk:
+
+- **Een leeg project** met de opbouw zoals die nu bedoeld is.
+- **Per module bewust beslissen:** nieuw schrijven, of overnemen uit het proefmodel na nalopen.
+  Niets komt er ongezien in. De kolom Herkomst in de tabel hierboven zegt per module wat het
+  uitgangspunt is.
+- **De tests van het proefmodel zijn de lijst van wat het moet kunnen.** In die tests liggen de
+  uitzonderingen vast die onderweg zijn opgelost. Ze worden per module overgezet of vervangen, zodat
+  er geen ongemerkt verdwijnt.
+- **Eén overzetting van gegevens:** de uitkomsten van de AI over de ruim 5.000 lange stukken van het
+  archief. Die hebben veel tijd en rekenwerk gekost en worden overgenomen in de nieuwe database,
+  niet opnieuw gemaakt. De inhoud van de site wordt in stap 6 overgezet (hoofdstuk 12).
+
+Wat niet meekomt naar de nieuwe repository: de Python-redactie, de Flutter-beheerapp
+(`frontend-admin`), alles onder `deploy/` (OpenShift, ArgoCD, sealed secrets), de previews per pull
+request, de containerbuilds en de dossiers.
+
+Het proefmodel gaat pas uit als de nieuwe site het heeft overgenomen (hoofdstuk 12). Tot die tijd
+meldt hkh-workflow zich nog bij het logboek van het proefmodel.
 
 Nog te beslissen: de Flutter-onderzoeksapp (`frontend`), die nu onder `/onderzoek/` hangt. Die kan
 als gebouwde bestanden mee naar de hosting, of vervallen als het zoekscherm van de nieuwe site
@@ -829,13 +868,15 @@ website toestaan, hoe lang de code geldig blijft, en hoeveel vragen per dag erme
 
 1. **Proef en server.** Eerst op een willekeurige Windows-computer proberen: Podman, een container
    met Claude Code op het abonnement, en vanzelf starten na een herstart. Daarna de server kopen en
-   inrichten: de containers met een leeg `hkh-server`, de bijwerker en de back-up. Tegelijk: de map
+   inrichten: de nieuwe repository `hkh-website` met een leeg `hkh-server`, de containers, de
+   bijwerker en de back-up. Tegelijk: de map
    `dev` op de hosting, en publiceren daarheen vanaf de eigen computer.
 2. **Verbinding naar buiten:** het domein `historischekringheemskerk-api.nl` aanvragen en bij
    Cloudflare zetten, de tunnel inrichten, en `api.historischekringheemskerk.nl` ernaar laten
    verwijzen.
-3. **Bestaande modules overzetten** naar `hkh-server`: inloggen, archief, logboek. hkh-workflow
-   meldt zich bij de nieuwe plek.
+3. **De eerste modules** in `hkh-server`: inloggen, archief en logboek, overgenomen na nalopen of
+   nieuw geschreven, met de tests van het proefmodel als lijst. De uitkomsten van de AI over het
+   archief overzetten. hkh-workflow meldt zich daarna bij de nieuwe plek.
 4. **Redactie in Kotlin:** inhoud, opbouwen, uploads, formulieren, met de overgezette tests.
 5. **Publiceren naar de hosting**, eerst alleen naar `test`.
 6. **Inhoud overzetten** van de proefomgeving op het cluster naar de database van productie, en publiceren naar
@@ -844,7 +885,7 @@ website toestaan, hoe lang de code geldig blijft, en hoeveel vragen per dag erme
 8. **Proefperiode:** de redactie werkt in het nieuwe beheer, `new` is de site, `www` is nog
    WordPress.
 9. **De wissel van `www`**, met de doorverwijzingen.
-10. **Opruimen:** cluster uit; Python, `deploy/` en de pijplijnen uit de repository.
+10. **Het proefmodel uit:** het cluster uit. De repository `hkh` blijft staan als naslag.
 
 Stap 1 tot en met 3 leveren al iets bruikbaars op: het logboek en het opvragen op afstand draaien
 dan bij de HKH en niet meer thuis.
