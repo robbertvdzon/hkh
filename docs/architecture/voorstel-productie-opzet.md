@@ -36,18 +36,27 @@ beschrijft hoe dat technisch kan, met de middelen die de HKH heeft.
 
 ![Overzicht: bezoeker en redactie, de webhosting met www, new, test en ZCBS, en de Windows-server met de verbinding naar buiten, hkh-server productie en test, en hkh-workflow](voorstel-productie-opzet-overzicht.svg)
 
+### Wat de browser waar ophaalt
+
+De bezoeker praat met twee plekken. De pagina zelf komt altijd van de hosting. Alleen waar gegevens
+nodig zijn die niet vooraf in een bestand kunnen staan, vraagt het JavaScript van de pagina die op
+bij de API op de Windows-server.
+
+![Wat de browser waar ophaalt: pagina's, nieuws, agenda en zoeken in de site komen als bestanden van de hosting; inschrijven, archief, zoeken met AI en beheer halen hun gegevens bij de API op de Windows-server](voorstel-productie-opzet-browser.svg)
+
 ## 3. De hosting
 
-Op de hosting komen twee subdomeinen bij, elk met een eigen map:
+Op de hosting komen drie subdomeinen bij, elk met een eigen map:
 
 | Adres | Map | Inhoud | Wie schrijft erin |
 |---|---|---|---|
 | `www` | hoofdmap | nu WordPress en ZCBS | niemand van ons, tot de wissel |
 | `new` | eigen map | de nieuwe site, met de echte inhoud | hkh-server productie |
 | `test` | eigen map | de testsite | hkh-server test |
+| `dev` | eigen map | proefinhoud tijdens het bouwen | de ontwikkelaar, vanaf de eigen computer |
 
 Een subdomein en geen submap, omdat alle links in de site bij de hoofdmap beginnen (`/assets/…`,
-`/nieuws/…`). `test` krijgt een wachtwoord via de hosting. Beide subdomeinen zeggen tegen
+`/nieuws/…`). `test` krijgt een wachtwoord via de hosting. Alle drie zeggen tegen
 zoekmachines dat ze niet geïndexeerd mogen worden, tot de wissel.
 
 ### Een eigen map voor het ontwikkelen
@@ -100,6 +109,12 @@ database en de AI zitten in containers.
 | tunnel | de verbinding naar buiten (hoofdstuk 9); een kant-en-klare image van Cloudflare | geen |
 | AI | het AI-programma dat vragen uitvoert (hoofdstuk 10) | alleen de inlog van het abonnement |
 | bijwerker | start en vervangt de andere containers, in opdracht van het beheer (zie hieronder) | geen |
+
+![De containers op de Windows-server en wie wie aanroept: de tunnel geeft aanroepen door aan hkh-server productie en test; die gebruiken de database, de AI en de bijwerker; daarbuiten staan Cloudflare, hkh-workflow, de webhosting, de images op GitHub en Claude](voorstel-productie-opzet-containers.svg)
+
+De pijlen wijzen van wie aanroept naar wie wordt aangeroepen. Tussen `hkh-server` en de AI loopt
+het twee kanten op: `hkh-server` geeft een vraag door, en de AI zoekt tijdens het werk zelf in het
+archief via `hkh-server`.
 
 Waarom containers:
 
@@ -691,6 +706,8 @@ Dit is de stand van het proefmodel: wat de Kotlin-backend en de Python-redactie 
 kolom Straks zegt wat ermee gebeurt in `hkh-server`. Alles geeft JSON terug, tenzij anders vermeld.
 Bij het overzetten worden de adressen niet hernoemd, zodat de site en het beheerscherm blijven
 werken.
+
+![De groepen van adressen van hkh-server en wie ze aanroept: de site in de browser, het beheer in de browser, hkh-workflow en de container van de AI](voorstel-productie-opzet-api.svg)
 
 ### A1. Voor bezoekers van de site
 

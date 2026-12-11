@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 640" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<defs><marker id="p" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#3e4c59"/></marker>
+<marker id="q" markerWidth="10" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M10,0 L0,4 L10,8 z" fill="#3e4c59"/></marker></defs>
+<rect width="1040" height="640" fill="#ffffff"/>
+<rect x="380" y="20" width="630" height="600" rx="12" fill="#fafbfc" stroke="#9aa5b1" stroke-width="1.5"/>
+<text x="398" y="45" font-size="15" font-weight="700" fill="#1f2933">hkh-server: groepen van adressen</text>
+<text x="398" y="62" font-size="11.5" fill="#52606d">per groep staan de adressen zelf in bijlage A</text>
+<rect x="400" y="70" width="590" height="52" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
+<text x="416" y="92" font-size="14" font-weight="600" fill="#1f2933">Inloggen</text>
+<text x="416" y="110" font-size="11.5" fill="#52606d">inloggen met Google, wie ben ik, uitloggen</text>
+<text x="976" y="92" text-anchor="end" font-size="11" fill="#52606d">bijlage A3</text>
+<rect x="400" y="136" width="590" height="52" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
+<text x="416" y="158" font-size="14" font-weight="600" fill="#1f2933">Archief</text>
+<text x="416" y="176" font-size="11.5" fill="#52606d">zoeken, filters, één archiefstuk</text>
+<text x="976" y="158" text-anchor="end" font-size="11" fill="#52606d">bijlage A1</text>
+<rect x="400" y="202" width="590" height="52" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
+<text x="416" y="224" font-size="14" font-weight="600" fill="#1f2933">Formulieren</text>
+<text x="416" y="242" font-size="11.5" fill="#52606d">inschrijven, afmelden, vrije plaatsen</text>
+<text x="976" y="224" text-anchor="end" font-size="11" fill="#52606d">bijlage A1</text>
+<rect x="400" y="268" width="590" height="52" rx="8" fill="#e6f4ea" stroke="#3c8c5a" stroke-width="1.5"/>
+<text x="416" y="290" font-size="14" font-weight="600" fill="#1f2933">Zoeken met AI</text>
+<text x="416" y="308" font-size="11.5" fill="#52606d">gesprekken, vragen, delen, pdf</text>
+<text x="976" y="290" text-anchor="end" font-size="11" fill="#52606d">bijlage A2</text>
+<rect x="400" y="334" width="590" height="52" rx="8" fill="#fdf1d8" stroke="#c08a1e" stroke-width="1.5"/>
+<text x="416" y="356" font-size="14" font-weight="600" fill="#1f2933">Redactie</text>
+<text x="416" y="374" font-size="11.5" fill="#52606d">pagina's, nieuws, agenda, uploads, inschrijflijsten</text>
+<text x="976" y="356" text-anchor="end" font-size="11" fill="#52606d">bijlage A4</text>
+<rect x="400" y="400" width="590" height="52" rx="8" fill="#fdf1d8" stroke="#c08a1e" stroke-width="1.5"/>
+<text x="416" y="422" font-size="14" font-weight="600" fill="#1f2933">Technisch beheer</text>
+<text x="416" y="440" font-size="11.5" fill="#52606d">containers bijwerken, publiceren, back-up, archief inlezen</text>
+<text x="976" y="422" text-anchor="end" font-size="11" fill="#52606d">bijlage A5 en A8</text>
+<rect x="400" y="466" width="590" height="52" rx="8" fill="#f1f3f5" stroke="#8d99a6" stroke-width="1.5"/>
+<text x="416" y="488" font-size="14" font-weight="600" fill="#1f2933">Logboek van hkh-workflow</text>
+<text x="416" y="506" font-size="11.5" fill="#52606d">doorlopen melden, opdrachten ophalen, bestanden insturen</text>
+<text x="976" y="488" text-anchor="end" font-size="11" fill="#52606d">bijlage A6</text>
+<rect x="400" y="532" width="590" height="52" rx="8" fill="#f1f3f5" stroke="#8d99a6" stroke-width="1.5"/>
+<text x="416" y="554" font-size="14" font-weight="600" fill="#1f2933">Zoeken voor de AI</text>
+<text x="416" y="572" font-size="11.5" fill="#52606d">de AI zoekt zelf in het archief en meldt voortgang</text>
+<text x="976" y="554" text-anchor="end" font-size="11" fill="#52606d">bijlage A2</text>
+<rect x="30" y="199" width="220" height="48" rx="8" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+<text x="140.0" y="215.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">De site in de browser</text>
+<text x="140.0" y="231.0" text-anchor="middle" font-size="11" fill="#52606d">bezoeker</text>
+<path d="M250,223 L399,96" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<path d="M250,223 L399,162" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<path d="M250,223 L399,228" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<path d="M250,223 L399,294" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<rect x="30" y="336" width="220" height="48" rx="8" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+<text x="140.0" y="352.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Het beheer in de browser</text>
+<text x="140.0" y="368.0" text-anchor="middle" font-size="11" fill="#52606d">redacteur</text>
+<path d="M250,360 L399,360" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<rect x="30" y="402" width="220" height="48" rx="8" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+<text x="140.0" y="418.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">Het beheer in de browser</text>
+<text x="140.0" y="434.0" text-anchor="middle" font-size="11" fill="#52606d">technisch beheerder</text>
+<path d="M250,426 L399,426" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<rect x="30" y="468" width="220" height="48" rx="8" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+<text x="140.0" y="484.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">hkh-workflow</text>
+<text x="140.0" y="500.0" text-anchor="middle" font-size="11" fill="#52606d">op de werkplek</text>
+<path d="M250,492 L399,492" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<rect x="30" y="534" width="220" height="48" rx="8" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+<text x="140.0" y="550.0" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2933">De container van de AI</text>
+<text x="140.0" y="566.0" text-anchor="middle" font-size="11" fill="#52606d">tijdens een vraag</text>
+<path d="M250,558 L399,558" stroke="#3e4c59" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+<rect x="400" y="596" width="16" height="12" rx="2" fill="#e6f4ea" stroke="#3c8c5a"/>
+<text x="424" y="606" text-anchor="start" font-size="11.5" fill="#1f2933">voor iedereen</text>
+<rect x="530" y="596" width="16" height="12" rx="2" fill="#fdf1d8" stroke="#c08a1e"/>
+<text x="554" y="606" text-anchor="start" font-size="11.5" fill="#1f2933">na inloggen, met rechten</text>
+<rect x="730" y="596" width="16" height="12" rx="2" fill="#f1f3f5" stroke="#8d99a6"/>
+<text x="754" y="606" text-anchor="start" font-size="11.5" fill="#1f2933">voor programma's, met een eigen sleutel</text>
+<text x="30" y="94" text-anchor="start" font-size="11" fill="#1f2933">Redacteur en beheerder loggen</text>
+<text x="30" y="108" text-anchor="start" font-size="11" fill="#1f2933">in via dezelfde groep Inloggen.</text>
+</svg>
