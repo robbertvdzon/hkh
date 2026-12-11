@@ -208,22 +208,30 @@ straks ook in de database van `hkh-server`.
 De aanleiding is het tijdschrift Heemskring. Daar betalen leden voor. De nummers staan in het
 archief, maar worden pas na vijf jaar op gepubliceerd gezet.
 
-De regel voor `hkh-server`:
+Er zijn dus twee soorten niet-gepubliceerde stukken, en ze worden verschillend behandeld:
 
-| Onderdeel | Niet-gepubliceerd stuk |
-|---|---|
-| Gewoon zoeken in het archief | komt niet in de resultaten |
-| Een stuk opvragen op nummer | wordt geweigerd, met de melding dat het stuk nog niet openbaar is |
-| Afbeelding, pdf en miniatuur | worden niet getoond; er gaat geen miniatuur naar de hosting |
-| Zoeken met AI | de AI mag het stuk lezen en gebruiken, onder voorbehoud (zie hieronder) |
-| Bronnen bij een antwoord van de AI | het stuk wordt genoemd (titel, jaar), maar openen kan niet: "dit stuk is nog niet openbaar" |
-| Gedeelde antwoorden en de pdf van een antwoord | dezelfde regel als bij de bronnen |
+- **Heemskring:** het stuk is af en gecontroleerd, maar nog niet vrij. De AI mag het gebruiken.
+- **Alle andere stukken:** het stuk is mogelijk nog niet goed gecontroleerd. Het bestaat voor
+  bezoekers en voor de AI niet.
+
+| Onderdeel | Heemskring, niet gepubliceerd | Ander stuk, niet gepubliceerd |
+|---|---|---|
+| Gewoon zoeken in het archief | komt niet in de resultaten | komt niet in de resultaten |
+| Een stuk opvragen op nummer | geweigerd, met de melding dat het stuk nog niet openbaar is | geweigerd, alsof het stuk niet bestaat |
+| Afbeelding, pdf en miniatuur | niet getoond; er gaat geen miniatuur naar de hosting | niet getoond; er gaat geen miniatuur naar de hosting |
+| Zoeken met AI | de AI mag het stuk lezen en gebruiken, onder voorbehoud (zie hieronder) | de AI krijgt het stuk niet te zien |
+| Samenvatting en trefwoorden door de AI | worden gemaakt | worden pas gemaakt als het stuk gepubliceerd is |
+| Bronnen bij een antwoord van de AI | het stuk wordt genoemd (titel, jaar), maar openen kan niet: "dit stuk is nog niet openbaar" | komt niet voor |
+| Gedeelde antwoorden en de pdf van een antwoord | dezelfde regel als bij de bronnen | komt niet voor |
+
+De server moet een stuk van Heemskring dus kunnen herkennen. Uit te zoeken: of dat aan de collectie
+in ZCBS te zien is, of aan een ander kenmerk. Bij twijfel geldt de strenge regel.
 
 Dit wordt op één plek in de server afgedwongen, niet in het JavaScript van de site. Het kenmerk
 wordt bij elke keer inlezen bijgewerkt, zodat een nummer vanzelf zichtbaar wordt zodra de HKH het
 publiceert.
 
-**Voorbehoud bij de AI.** Als de AI een stuk mag lezen, kan de inhoud in het antwoord terechtkomen:
+**Voorbehoud bij de AI en Heemskring.** Als de AI een stuk mag lezen, kan de inhoud in het antwoord terechtkomen:
 samengevat, of letterlijk als iemand erom vraagt. Wie gericht doorvraagt, kan zo een artikel uit een
 recent nummer grotendeels te lezen krijgen zonder te betalen. De HKH moet dus kiezen:
 
@@ -233,8 +241,8 @@ recent nummer grotendeels te lezen krijgen zonder te betalen. De HKH moet dus ki
 3. alleen ingelogde leden krijgen antwoorden waarin deze stukken zijn gebruikt;
 4. de AI mag ze niet gebruiken.
 
-Dezelfde vraag geldt voor de samenvattingen en trefwoorden die de AI van elk lang stuk heeft
-gemaakt: ook die mogen bij een niet-gepubliceerd stuk niet zomaar getoond worden.
+Dezelfde vraag geldt voor de samenvattingen en trefwoorden die de AI van een nummer van Heemskring
+heeft gemaakt: ook die mogen bij een niet-gepubliceerd nummer niet zomaar getoond worden.
 
 Een tweede punt om na te gaan: als de pdf's van recente nummers op de hosting in een openbare map
 staan, zijn ze voor iemand die het adres kent toch op te vragen, ook al toont ZCBS ze niet. Dat
@@ -442,8 +450,8 @@ dan bij de HKH en niet meer thuis.
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
 | Subdomeinen | `new` en `test` aanmaken, wachtwoord op `test` | beheerder van de hosting |
 | Windows-server | genoeg geheugen en schijf voor PostgreSQL en twee services; wie doet Windows-updates | HKH |
-| Niet-gepubliceerde stukken en de AI | mag de AI stukken gebruiken die nog niet openbaar zijn, zoals recente nummers van Heemskring; keuze 1 tot en met 4 in hoofdstuk 5 | HKH |
-| Bestanden van ZCBS | waar staan de gegevensbestanden, hoe zijn ze opgebouwd, waar staat het kenmerk gepubliceerd; staan pdf's van niet-gepubliceerde stukken in een openbare map | beheerder van ZCBS |
+| Niet-gepubliceerde stukken en de AI | mag de AI stukken gebruiken die nog niet openbaar zijn, zoals recente nummers van Heemskring; keuze 1 tot en met 4 in hoofdstuk 5. Andere niet-gepubliceerde stukken gebruikt de AI nooit | HKH |
+| Bestanden van ZCBS | waar staan de gegevensbestanden, hoe zijn ze opgebouwd, waar staat het kenmerk gepubliceerd, en waaraan is een stuk van Heemskring te herkennen; staan pdf's van niet-gepubliceerde stukken in een openbare map | beheerder van ZCBS |
 | Plek van het beheerscherm | op de hosting of op de Windows-server (hoofdstuk 5); weegt de zuivere API op tegen het missen van de extra inlogstap | ontwikkelaar en HKH |
 | Dossiers en artikelen | de serverkant niet overzetten (bijlage A7) | HKH |
 | Afbeeldingen van het archief | rechtstreeks van de hosting in plaats van via de server (hoofdstuk 5); waar komen de miniaturen van pdf-scans te staan, en hoeveel ruimte kost dat | ontwikkelaar en de beheerder van de hosting |
