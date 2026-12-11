@@ -137,7 +137,7 @@ gebruikt: alles wordt Kotlin.
 | `media` | foto's en documenten uploaden en verkleinen | nieuw in Kotlin; vervangt `website/cms.py` uit het proefmodel |
 | `forms` | inschrijven, wachtlijst, afmelden, vrije plaatsen | nieuw in Kotlin; vervangt `website/cms.py` uit het proefmodel |
 | `auth` | inloggen met Google, sessies, rollen | bestaat |
-| `collection` | het archief: inlezen uit ZCBS, zoeken | bestaat |
+| `collection` | het archief: inlezen uit de bestanden van ZCBS, zoeken, en de regel voor niet-gepubliceerde stukken | bestaat; het inlezen wordt nieuw |
 | `aisearch` | zoeken met AI | bestaat; de koppeling met de Agent Runtime wordt een lokale aanroep, zie hoofdstuk 10 |
 | `workflowlog` | logboek van hkh-workflow, bestanden opvragen, opdrachten op afstand | bestaat |
 | `environment` | productie naar test kopiëren (hoofdstuk 7) | nieuw |
@@ -186,6 +186,59 @@ aan het aantal pogingen.
 Uit te zoeken bij een API op een ander adres dan de site (optie A in hoofdstuk 9): de server
 herkent een bezoeker die niet is ingelogd nu aan een cookie. Browsers sturen zo'n cookie niet mee
 naar een ander adres. Voor zoeken met AI zonder inloggen moet dat dan anders.
+
+### Het archief inlezen
+
+**Nu:** het proefmodel leest het archief in door de pagina's van ZCBS één voor één op te vragen via
+het web.
+
+**Straks:** de gegevensbestanden van ZCBS staan op dezelfde hosting. `hkh-server` haalt die
+bestanden met ftp op en leest ze rechtstreeks in. Dat is sneller, vollediger en belast de site van
+ZCBS niet. Het inlezen blijft alleen-lezen: er wordt niets aan de bestanden van ZCBS veranderd.
+
+Uit te zoeken: in welke mappen de gegevensbestanden staan, hoe ze zijn opgebouwd, en hoe
+`hkh-server` merkt dat er iets is gewijzigd, zodat niet elke keer alles opnieuw hoeft.
+
+### Stukken die nog niet gepubliceerd zijn
+
+Met het rechtstreeks inlezen komt er een nieuwe regel bij. In ZCBS heeft een stuk een kenmerk
+"gepubliceerd". Staat dat uit, dan toont ZCBS het stuk niet. In de bestanden staat het wel, en dus
+straks ook in de database van `hkh-server`.
+
+De aanleiding is het tijdschrift Heemskring. Daar betalen leden voor. De nummers staan in het
+archief, maar worden pas na vijf jaar op gepubliceerd gezet.
+
+De regel voor `hkh-server`:
+
+| Onderdeel | Niet-gepubliceerd stuk |
+|---|---|
+| Gewoon zoeken in het archief | komt niet in de resultaten |
+| Een stuk opvragen op nummer | wordt geweigerd, met de melding dat het stuk nog niet openbaar is |
+| Afbeelding, pdf en miniatuur | worden niet getoond; er gaat geen miniatuur naar de hosting |
+| Zoeken met AI | de AI mag het stuk lezen en gebruiken, onder voorbehoud (zie hieronder) |
+| Bronnen bij een antwoord van de AI | het stuk wordt genoemd (titel, jaar), maar openen kan niet: "dit stuk is nog niet openbaar" |
+| Gedeelde antwoorden en de pdf van een antwoord | dezelfde regel als bij de bronnen |
+
+Dit wordt op één plek in de server afgedwongen, niet in het JavaScript van de site. Het kenmerk
+wordt bij elke keer inlezen bijgewerkt, zodat een nummer vanzelf zichtbaar wordt zodra de HKH het
+publiceert.
+
+**Voorbehoud bij de AI.** Als de AI een stuk mag lezen, kan de inhoud in het antwoord terechtkomen:
+samengevat, of letterlijk als iemand erom vraagt. Wie gericht doorvraagt, kan zo een artikel uit een
+recent nummer grotendeels te lezen krijgen zonder te betalen. De HKH moet dus kiezen:
+
+1. de AI mag niet-gepubliceerde stukken vrij gebruiken;
+2. de AI mag ze gebruiken om iets te vinden en kort te noemen, maar niet uitgebreid weergeven of
+   citeren. Dat is een opdracht aan de AI en houdt de meeste gevallen tegen, maar het is geen slot;
+3. alleen ingelogde leden krijgen antwoorden waarin deze stukken zijn gebruikt;
+4. de AI mag ze niet gebruiken.
+
+Dezelfde vraag geldt voor de samenvattingen en trefwoorden die de AI van elk lang stuk heeft
+gemaakt: ook die mogen bij een niet-gepubliceerd stuk niet zomaar getoond worden.
+
+Een tweede punt om na te gaan: als de pdf's van recente nummers op de hosting in een openbare map
+staan, zijn ze voor iemand die het adres kent toch op te vragen, ook al toont ZCBS ze niet. Dat
+staat los van de nieuwe site, maar het is goed om te weten.
 
 ### Afbeeldingen en pdf's van het archief
 
@@ -389,6 +442,8 @@ dan bij de HKH en niet meer thuis.
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
 | Subdomeinen | `new` en `test` aanmaken, wachtwoord op `test` | beheerder van de hosting |
 | Windows-server | genoeg geheugen en schijf voor PostgreSQL en twee services; wie doet Windows-updates | HKH |
+| Niet-gepubliceerde stukken en de AI | mag de AI stukken gebruiken die nog niet openbaar zijn, zoals recente nummers van Heemskring; keuze 1 tot en met 4 in hoofdstuk 5 | HKH |
+| Bestanden van ZCBS | waar staan de gegevensbestanden, hoe zijn ze opgebouwd, waar staat het kenmerk gepubliceerd; staan pdf's van niet-gepubliceerde stukken in een openbare map | beheerder van ZCBS |
 | Plek van het beheerscherm | op de hosting of op de Windows-server (hoofdstuk 5); weegt de zuivere API op tegen het missen van de extra inlogstap | ontwikkelaar en HKH |
 | Dossiers en artikelen | de serverkant niet overzetten (bijlage A7) | HKH |
 | Afbeeldingen van het archief | rechtstreeks van de hosting in plaats van via de server (hoofdstuk 5); waar komen de miniaturen van pdf-scans te staan, en hoeveel ruimte kost dat | ontwikkelaar en de beheerder van de hosting |
@@ -411,7 +466,7 @@ werken.
 | `GET /api/collections` | de collecties van het archief | blijft |
 | `GET /api/collections/search` | zoeken in het archief | blijft |
 | `GET /api/collections/facets` | de filters bij het zoeken | blijft |
-| `GET /api/collections/{collectie}/{nummer}` | één archiefstuk | blijft |
+| `GET /api/collections/{collectie}/{nummer}` | één archiefstuk | blijft; weigert een stuk dat nog niet gepubliceerd is |
 | `GET /api/collection-media/{code}` | afbeelding of pdf doorgeven (geen JSON) | vervalt, zie hoofdstuk 5 |
 | `GET /api/collection-thumbnail/{code}` | miniatuur van een pdf-scan (geen JSON) | vervalt, zie hoofdstuk 5 |
 | `GET /api/redactie/agenda/{activiteit}/plaatsen` | hoeveel plaatsen er nog vrij zijn | blijft |
@@ -486,7 +541,7 @@ Dit deel is nu Python en wordt opnieuw geschreven in Kotlin.
 | `GET /api/admin/me` | controle van de beheerrol | blijft |
 | `GET /api/admin/dashboard` | de stand van alles voor de startpagina | blijft |
 | `GET /api/admin/requests` | logboek van aanroepen van de server | blijft |
-| `POST /api/admin/collections/scrape`, `GET .../status`, `POST .../stop` | het archief opnieuw inlezen uit ZCBS | blijft |
+| `POST /api/admin/collections/scrape`, `GET .../status`, `POST .../stop` | het archief opnieuw inlezen uit ZCBS | blijft; leest straks de bestanden in plaats van de webpagina's |
 | `GET`, `PUT` en `DELETE /api/admin/ai-search/model` | welk AI-model wordt gebruikt | blijft; hangt af van de keuze in hoofdstuk 10 |
 | `PUT /api/admin/ai-search/method`, `/model-searches`, `/short-first` | hoe de AI zoekt | blijft |
 | `PUT` en `DELETE /api/admin/ai-search/write-budget` | hoe lang een antwoord mag worden | blijft |
@@ -552,7 +607,7 @@ of de gegevens verloren zijn als de tabel wegvalt. Dat bepaalt wat in de back-up
 
 | Tabel | Wat erin staat | Onvervangbaar | Persoonsgegevens |
 |---|---|---|---|
-| `collection_item` | alle archiefstukken zoals ingelezen uit ZCBS, met de zoekindex | nee; opnieuw in te lezen | zoals in het openbare archief |
+| `collection_item` | alle archiefstukken zoals ingelezen uit ZCBS, met de zoekindex; krijgt een kenmerk gepubliceerd | nee; opnieuw in te lezen | ook stukken die nog niet openbaar zijn |
 | `scrape_run` | wanneer het archief is ingelezen en hoe dat ging | nee | nee |
 | `document_card`, `document_card_replaced` | per lang stuk een samenvatting, gemaakt door de AI | nee, maar opnieuw maken kost veel AI-tijd | zoals in het openbare archief |
 | `keyword`, `keyword_mention`, `keyword_mention_replaced` | trefwoorden en waar ze voorkomen | nee, maar opnieuw maken kost veel AI-tijd | zoals in het openbare archief |
