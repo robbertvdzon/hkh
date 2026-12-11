@@ -54,8 +54,9 @@ Tijdens het bouwen wordt meteen de echte hosting van de HKH gebruikt, zodat er n
 de overgang voor het eerst wordt geprobeerd. Daarvoor komt er een derde plek bij, naast `new` en
 `test`: een subdomein `dev` met een eigen map.
 
-- **Niemand ziet het zomaar.** Er staat een wachtwoord op, er is geen link naartoe, en zoekmachines
-  krijgen te horen dat ze het niet mogen opnemen.
+- **Niemand ziet het zomaar.** Er is geen link naartoe en zoekmachines krijgen te horen dat ze het
+  niet mogen opnemen. Een wachtwoord is niet nodig: er staat alleen proefinhoud, en wie het adres
+  niet kent, komt er niet.
 - **Een eigen ftp-account dat alleen in die map kan.** De hosting kan een ftp-account vastzetten op
   één map. De computer van de ontwikkelaar krijgt alleen dat account. Een fout tijdens het bouwen
   kan dan `www`, `new`, `test` en ZCBS niet raken.
@@ -94,8 +95,10 @@ geïnstalleerd; de programma's, de database en de AI zitten in containers.
 | `hkh-server` (test) | hetzelfde programma, eventueel een nieuwere versie | eigen database en eigen map voor uploads |
 | database | PostgreSQL, één container met twee databases (`hkh_prod`, `hkh_test`) | een vaste map op de schijf van de server |
 | tunnel | de verbinding naar buiten (hoofdstuk 9) | geen |
+| AI | het AI-programma dat vragen uitvoert (hoofdstuk 10) | alleen de inlog van het abonnement |
 
-De AI (hoofdstuk 10) draait binnen de container van `hkh-server`, of in een eigen container ernaast.
+De tunnel is een eigen container. Het programma van Cloudflare wordt als kant-en-klare image
+geleverd; er hoeft niets voor gebouwd te worden.
 
 Waarom dit goed past:
 
@@ -104,7 +107,8 @@ Waarom dit goed past:
 - **Overal hetzelfde.** Dezelfde containers draaien op de computer van de ontwikkelaar en op de
   server. "Bij mij werkt het wel" komt dan niet voor.
 - **De AI zit opgesloten.** Een AI-programma kan bestanden lezen en opdrachten uitvoeren. In een
-  container kan het alleen bij wat de container bevat, niet bij de rest van de server.
+  eigen container kan het alleen bij wat die container bevat: niet bij de rest van de server en
+  niet bij de database of de wachtwoorden van `hkh-server`.
 - **Terugdraaien is eenvoudig.** Elke versie is een image met een nummer. Terug naar de vorige
   versie is de vorige image starten.
 
@@ -486,30 +490,57 @@ Prijzen en wat gratis is, moeten bij het aanvragen worden nagekeken.
 Het zoeken met AI loopt nu via de Agent Runtime op het cluster thuis, op een persoonlijk
 abonnement. Die Agent Runtime vervalt hier, net als de rest van het cluster.
 
-Besloten (11 december 2026): er komt een AI-abonnement op de Windows-server zelf, en `hkh-server`
-roept de AI daar lokaal aan.
+Besloten (11 december 2026): er komt een AI-abonnement voor de HKH, en `hkh-server` roept de AI aan
+op de Windows-server zelf, via een AI-programma (een harnas). Welk abonnement en welk programma is
+nog niet gekozen.
 
-Wat dat voor het programma betekent:
+### Een abonnement werkt ook in Docker
 
-- De module `aisearch` praat nu met de Agent Runtime: een opdracht aanmaken, de voortgang volgen,
-  het resultaat ophalen, bijlagen meesturen, afbreken (`AgentRuntimeClient`). Die ene klasse wordt
-  vervangen door een uitvoerder die het AI-programma op de server zelf start en hetzelfde
-  teruggeeft. De rest van de module (vragen, antwoorden, delen, exporteren) verandert niet.
-- De uitvoerder krijgt wat de Agent Runtime nu regelt en dus zelf moet doen: een wachtrij met een
-  grens aan het aantal vragen tegelijk, een tijdslimiet per vraag, afbreken, en de voortgang die de
-  bezoeker te zien krijgt.
-- De AI mag alleen zoeken in het archief via `hkh-server`. Hij krijgt geen toegang tot bestanden of
-  opdrachten op de server.
-- Het abonnement is ingelogd bij de Windows-gebruiker waaronder de service draait. Die inlog staat
-  op de server en nergens anders.
-- Test en productie delen hetzelfde abonnement. Test krijgt een lagere grens, zodat proberen op
-  test het zoeken op productie niet stillegt.
+De vraag was of een abonnement wel in een container kan, omdat je ervoor ingelogd moet zijn.
+Uitgezocht in de Agent Runtime: die doet het al zo. Elke vraag draait daar in een container, op een
+abonnement, zonder ingelogde gebruiker in die container.
+
+| Programma | Hoe de inlog in de container komt |
+|---|---|
+| Claude Code | Eén keer inloggen op een gewone computer en daar een langlopende code laten maken (`claude setup-token`). Die code gaat als instelling mee naar de container. In de container hoeft niemand in te loggen. |
+| Codex | Na het inloggen staat de inlog in één bestand. Dat bestand wordt in de container beschikbaar gemaakt. |
+
+Voor de Windows-server betekent dat:
+
+- **Inloggen gebeurt één keer**, door wie het abonnement van de HKH beheert. Niet op de server
+  zelf en niet bij een Windows-gebruiker.
+- **De code of het bestand staat alleen in de container van de AI**, als geheim op de server. Niet
+  in de repository en niet in de container van `hkh-server`.
+- **De code verloopt.** Hij moet af en toe worden vernieuwd. Het beheer toont een waarschuwing als
+  de AI niet meer kan inloggen.
+
+Uit te zoeken bij de keuze van het programma: hoe lang zo'n code geldig is, en of de inlog in een
+bestand goed blijft werken als hij op één plek wordt gebruikt en nergens anders.
+
+### Hoe het in elkaar zit
+
+- **De AI krijgt een eigen container.** Daarin draait het AI-programma met een klein
+  uitvoerprogramma eromheen, dat opdrachten van `hkh-server` aanneemt. Zo kan de AI niet bij de
+  database of de wachtwoorden van `hkh-server`. De Agent Runtime houdt die scheiding ook aan.
+- **`hkh-server` start zelf geen containers.** Dat zou toegang tot Docker zelf vragen, en daarmee
+  tot de hele server.
+- **De module `aisearch`** praat nu met de Agent Runtime: een opdracht aanmaken, de voortgang
+  volgen, het resultaat ophalen, bijlagen meesturen, afbreken (`AgentRuntimeClient`). Die ene klasse
+  gaat praten met de container van de AI. De rest van de module (vragen, antwoorden, delen,
+  exporteren) verandert niet.
+- **Wat de Agent Runtime nu regelt**, doet `hkh-server` straks zelf: een wachtrij met een grens aan
+  het aantal vragen tegelijk, een tijdslimiet per vraag, afbreken, en de voortgang die de bezoeker
+  te zien krijgt.
+- **De AI mag alleen zoeken in het archief via `hkh-server`** (bijlage A2). De container van de AI
+  kan verder alleen bij de aanbieder van de AI.
+- **Test en productie delen het abonnement** en dezelfde container van de AI. Test krijgt een lagere
+  grens, zodat proberen op test het zoeken op productie niet stillegt.
 
 Het gewone zoeken in het archief heeft geen AI nodig en blijft ook werken als de AI niet
 beschikbaar is.
 
-Uit te zoeken: welk abonnement, of de voorwaarden gebruik door bezoekers van een website toestaan,
-en hoeveel vragen per dag ermee kunnen.
+Uit te zoeken: welk abonnement en welk programma, of de voorwaarden gebruik door bezoekers van een
+website toestaan, en hoeveel vragen per dag ermee kunnen.
 
 ## 11. Beveiliging en beheer
 
@@ -559,10 +590,10 @@ dan bij de HKH en niet meer thuis.
 | Zoeken met AI | welk abonnement op de server; staan de voorwaarden gebruik via de website toe; hoeveel vragen per dag | HKH |
 | Onderzoeksapp | mee naar de hosting of vervallen | HKH |
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
-| Subdomeinen | `new`, `test` en `dev` aanmaken, wachtwoord op `test` en `dev`, en een ftp-account dat alleen in `dev` kan | beheerder van de hosting |
+| Subdomeinen | `new`, `test` en `dev` aanmaken, wachtwoord op `test`, en een ftp-account dat alleen in `dev` kan | beheerder van de hosting |
 | Docker op de Windows-server | welke versie van Windows; is de server een virtuele machine; welke uitvoering van Docker; start het vanzelf na een herstart (hoofdstuk 4) | HKH en de beheerder van de server |
 | hkh-workflow | blijft een Windows-service of gaat ook in een container | ontwikkelaar |
-| Windows-server | genoeg geheugen en schijf voor Docker met vier containers en de AI; wie doet Windows-updates | HKH |
+| Windows-server | genoeg geheugen en schijf voor Docker met vijf containers; wie doet Windows-updates | HKH |
 | Niet-gepubliceerde stukken en de AI | mag de AI stukken gebruiken die nog niet openbaar zijn, zoals recente nummers van Heemskring; keuze 1 tot en met 4 in hoofdstuk 5. Andere niet-gepubliceerde stukken gebruikt de AI nooit | HKH |
 | Bestanden van ZCBS | waar staan de gegevensbestanden, hoe zijn ze opgebouwd, waar staat het kenmerk gepubliceerd, en waaraan is een stuk van Heemskring te herkennen; staan pdf's van niet-gepubliceerde stukken in een openbare map | beheerder van ZCBS |
 | Plek van het beheerscherm | op de hosting of op de Windows-server (hoofdstuk 5); weegt de zuivere API op tegen het missen van de extra inlogstap | ontwikkelaar en HKH |
