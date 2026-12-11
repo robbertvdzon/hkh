@@ -157,6 +157,39 @@ Nog te beslissen: de Flutter-onderzoeksapp (`frontend`), die nu onder `/onderzoe
 als gebouwde bestanden mee naar de hosting, of vervallen als het zoekscherm van de nieuwe site
 volstaat.
 
+### Afbeeldingen en pdf's van het archief
+
+De opmaak van het archief staat op de hosting: de pagina, de stijl en het JavaScript zijn gewone
+bestanden. Het JavaScript vraagt gegevens op bij `hkh-server` en bouwt daar zelf de pagina van. De
+server geeft dus JSON terug, met één uitzondering.
+
+**Nu:** de afbeeldingen en pdf's van archiefstukken lopen ook via de server
+(`/api/collection-media/...` en `/api/collection-thumbnail/...`). De server haalt het bestand op bij
+ZCBS en geeft het door. Dat had in het proefmodel twee redenen:
+
+- de site stond op een ander adres dan ZCBS, en dat adres moest niet zichtbaar zijn;
+- van een pdf-scan maakt de server een kleine afbeelding van de eerste bladzijde, als miniatuur.
+
+**In de nieuwe opzet** staan de site en ZCBS op dezelfde hosting. De eerste reden vervalt dus, en
+het doorgeven wordt een omweg: elke foto reist van de hosting naar de Windows-server en via de
+tunnel weer naar de bezoeker. Dat kost bandbreedte van de HKH en maakt het archief trager.
+
+Voorstel:
+
+- **Afbeeldingen en pdf's:** de JSON wijst rechtstreeks naar het bestand op de hosting. De server
+  geeft ze niet meer door. Het herstellen van oude adressen (sommige stukken verwijzen naar een
+  viewer in plaats van naar de pdf zelf) blijft, maar gebeurt bij het maken van de JSON.
+- **Miniaturen van pdf-scans:** niet meer maken op het moment dat een bezoeker erom vraagt, maar
+  één keer bij het inlezen van het archief, en dan als bestand naar de hosting sturen. Daarna zijn
+  ook de miniaturen gewone bestanden.
+
+Het resultaat: de server geeft bij zoeken alleen nog JSON terug, en een bezoeker die door
+zoekresultaten bladert, belast de Windows-server nauwelijks.
+
+Een bijkomend punt: in de code staat het adres van het proefmodel op het cluster vast, ook in
+eerder opgeslagen antwoorden van de AI. Dat moet een instelling worden, en de opgeslagen antwoorden
+moeten bij het overzetten worden omgezet.
+
 ## 6. Publiceren naar de hosting
 
 Dit is de functie "upload ftp". Hij zit in `hkh-server` en wordt gestart door het beheer, niet
@@ -326,6 +359,7 @@ dan bij de HKH en niet meer thuis.
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
 | Subdomeinen | `new` en `test` aanmaken, wachtwoord op `test` | beheerder van de hosting |
 | Windows-server | genoeg geheugen en schijf voor PostgreSQL en twee services; wie doet Windows-updates | HKH |
+| Afbeeldingen van het archief | rechtstreeks van de hosting in plaats van via de server (hoofdstuk 5); waar komen de miniaturen van pdf-scans te staan, en hoeveel ruimte kost dat | ontwikkelaar en de beheerder van de hosting |
 | Opslag op de Windows-server | variant 1, 2 of 3 uit hoofdstuk 4; eerst uitzoeken hoe het zoeken in het archief zonder PostgreSQL werkt | ontwikkelaar |
 | Back-up buiten het gebouw | de versleutelde kopie op de hosting (hoofdstuk 4) of een andere plek | HKH |
 | E-mail | het proefmodel verstuurt geen e-mail; moet een inschrijving een bevestiging per mail krijgen, en via welke server (test mag dan nooit naar echte adressen sturen) | HKH en de beheerder van de hosting |
