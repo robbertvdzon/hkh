@@ -67,7 +67,7 @@ images:
   newTag: sha-dec8510
 - name: backend-image
   newName: ghcr.io/robbertvdzon/hkh-backend
-  newTag: sha-dec8510
+  newTag: sha-9d1c334
 - name: frontend-image
   newName: ghcr.io/robbertvdzon/hkh-frontend
   newTag: sha-65eeb1a
