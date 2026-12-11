@@ -44,7 +44,8 @@ alles in containers draait, en de bestaande server van de HKH waar hkh-workflow 
 De browser praat met twee plekken. De pagina zelf komt altijd van de hosting, voor de site en voor
 het beheer. De site en het beheer staan elk op een eigen adres. Alleen waar gegevens
 nodig zijn die niet vooraf in een bestand kunnen staan, vraagt het JavaScript van de pagina die op
-bij de API op de Windows-server.
+bij de API op de Windows-server. Die API is één programma, `hkh-server`, voor de site en voor
+het beheer (hoofdstuk 5).
 
 ![Wat de browser waar ophaalt: pagina's, nieuws, agenda en zoeken in de site komen als bestanden van de hosting; inschrijven, archief en zoeken met AI halen hun gegevens bij de API op de Windows-server](voorstel-productie-opzet-browser.svg)
 
@@ -301,8 +302,37 @@ Zo loopt een opdracht:
 
 **`hkh-server` zelf bijwerken** kan ook vanuit dit scherm, al valt het scherm tijdens het wisselen
 even weg. De bijwerker maakt het af en zet de vorige versie terug als de nieuwe niet gezond wordt.
-Mocht productie toch niet meer opkomen, dan kan het beheer van de testomgeving dezelfde opdracht
-geven: beide schermen kunnen bij de bijwerker.
+
+#### Terugzetten via de andere omgeving
+
+Productie en test zijn twee losse programma's, elk met een eigen beheer. Beide kunnen de bijwerker
+opdrachten geven, voor alle containers. Daardoor is er altijd een tweede ingang als één van de twee
+vastloopt:
+
+| Wat loopt vast | Hoe het wordt teruggezet |
+|---|---|
+| Test start niet meer na een nieuwe versie | in het beheer van productie (`admin`) test terugzetten naar de vorige versie |
+| Productie start niet meer na een nieuwe versie | in het beheer van test (`test-admin`) productie terugzetten naar de vorige versie |
+
+De gewone volgorde is daarom: eerst test bijwerken en daar kijken of alles werkt, daarna
+productie. Gaat het bij test mis, dan heeft geen bezoeker er last van en staat het met een paar
+klikken terug.
+
+Waar dit op rust:
+
+- **De twee worden nooit tegelijk bijgewerkt.** Er moet er altijd één draaien om de ander terug te
+  kunnen zetten.
+- **Test moet dus blijven draaien,** ook in weken dat er niets te testen valt. Het is de tweede
+  ingang voor productie.
+- **Alleen de technisch beheerder** kan dit, in beide omgevingen. Test heeft eigen accounts; de
+  technisch beheerder heeft er in allebei een.
+- **Een oudere versie moet met de database van nu kunnen werken.** Een nieuwe versie past bij het
+  starten soms de tabellen aan. Die aanpassingen worden zo gemaakt dat de vorige versie er nog mee
+  werkt: wel een kolom of tabel erbij, niet in dezelfde versie iets weghalen. Kan dat een keer niet,
+  dan staat dat bij de versie en gaat er eerst een back-up van de database aan vooraf.
+
+Dit is de enige plek waar test iets aan productie kan doen. De gegevens, de database en de bestanden
+op de hosting van productie blijven voor test onbereikbaar.
 
 Wat hierbij hoort:
 
@@ -378,6 +408,32 @@ Windows-server zichzelf kan vullen:
 
 Eén Kotlin-programma (Spring Boot, Spring Modulith, zoals de huidige `backend` en hkh-workflow) dat
 de huidige `backend` en de Python-redactie vervangt.
+
+### Eén programma, ook voor het beheer
+
+Twee namen lopen makkelijk door elkaar:
+
+- **`hkh-server`** is het programma op de Windows-server. Het is de hele API: voor bezoekers van de
+  site én voor het beheer.
+- **Het beheer** is de schermen op `admin`, die op de hosting staan (hoofdstuk 3). Die gebruiken
+  een deel van de API, na inloggen.
+
+Er is dus geen apart programma voor het beheer. Binnen `hkh-server` is het een eigen groep modules.
+Daar is voor gekozen omdat:
+
+- het beheer en de site met dezelfde gegevens werken: een redacteur maakt een activiteit aan, een
+  bezoeker schrijft zich in, de redacteur ziet de lijst. Twee programma's zouden dezelfde database
+  delen of elkaar steeds moeten aanroepen;
+- twee programma's bij elke wijziging aan de gegevens tegelijk moeten worden bijgewerkt, en één
+  programma niet uit de pas kan lopen;
+- het klein is: een paar redacteuren en een bescheiden aantal bezoekers;
+- de grenzen er toch zijn: modules mogen elkaar alleen via afgesproken ingangen gebruiken, en dat
+  wordt bij het bouwen gecontroleerd. Later splitsen blijft mogelijk.
+
+Een apart programma zou het beheer niet veiliger maken: de redactie werkt ook thuis, dus het moet
+hoe dan ook van buiten bereikbaar zijn. Het ene echte risico, dat een vastgelopen `hkh-server` ook
+het bijwerken blokkeert, is opgevangen doordat test en productie elkaar kunnen terugzetten
+(hoofdstuk 4).
 
 ### Wat erin zit
 
