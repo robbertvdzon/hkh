@@ -164,6 +164,29 @@ Nog te beslissen: de Flutter-onderzoeksapp (`frontend`), die nu onder `/onderzoe
 als gebouwde bestanden mee naar de hosting, of vervallen als het zoekscherm van de nieuwe site
 volstaat.
 
+### Waar het beheerscherm staat (nog te kiezen)
+
+Het beheerscherm (`website/admin`) is HTML en JavaScript, zonder eigen programma erachter. Het logt
+in met een code die het bij elke aanroep meestuurt, en werkt daardoor ook als het op een ander
+adres staat dan de server. Er zijn dus twee mogelijkheden.
+
+| | Op de hosting | Op de Windows-server |
+|---|---|---|
+| Wat de Windows-server doet | alleen gegevens geven en ontvangen (bijlage A) | ook de schermen van het beheer leveren |
+| Vuistregel | alles wat je ziet staat op de hosting | het beheer is één geheel met de server |
+| Bijwerken | `hkh-server` stuurt het beheerscherm mee bij het publiceren, zodat scherm en server bij elkaar passen | komt mee in het programma |
+| Extra inlogstap van Cloudflare (hoofdstuk 9) | werkt niet goed: die stap hoort bij het adres van de server, en het scherm staat ergens anders | werkt |
+| Als de server uit staat | het scherm opent en meldt dat de server niet bereikbaar is | er opent niets |
+
+Voorlopige voorkeur: op de hosting, onder `/admin/` van `new` en van `test`. Dan is de Windows-server
+een zuivere API en staat alle opmaak op één plek. De prijs is de extra inlogstap van Cloudflare; de
+bescherming van het beheer is dan het inloggen met Google, de rechten per redacteur en een grens
+aan het aantal pogingen.
+
+Uit te zoeken bij een API op een ander adres dan de site (optie A in hoofdstuk 9): de server
+herkent een bezoeker die niet is ingelogd nu aan een cookie. Browsers sturen zo'n cookie niet mee
+naar een ander adres. Voor zoeken met AI zonder inloggen moet dat dan anders.
+
 ### Afbeeldingen en pdf's van het archief
 
 De opmaak van het archief staat op de hosting: de pagina, de stijl en het JavaScript zijn gewone
@@ -281,7 +304,7 @@ Voorstel: beginnen met A om te bouwen en te testen, en bij de wissel van `www` o
 
 Bij A en B kan Cloudflare vóór het beheer een extra inlogstap zetten (Cloudflare Access). Dat is
 een sterke bescherming, omdat het inlogscherm van het beheer dan niet eens bereikbaar is zonder die
-stap.
+stap. Dit werkt alleen als het beheerscherm op de Windows-server staat (zie hoofdstuk 5).
 
 De site is al voorbereid op een API op een ander adres: `assets/api-config.js` en de instelling
 voor toegestane herkomst. Inloggen gaat met een token en niet met een cookie, dus browsers
@@ -366,7 +389,217 @@ dan bij de HKH en niet meer thuis.
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
 | Subdomeinen | `new` en `test` aanmaken, wachtwoord op `test` | beheerder van de hosting |
 | Windows-server | genoeg geheugen en schijf voor PostgreSQL en twee services; wie doet Windows-updates | HKH |
+| Plek van het beheerscherm | op de hosting of op de Windows-server (hoofdstuk 5); weegt de zuivere API op tegen het missen van de extra inlogstap | ontwikkelaar en HKH |
+| Dossiers en artikelen | de serverkant niet overzetten (bijlage A7) | HKH |
 | Afbeeldingen van het archief | rechtstreeks van de hosting in plaats van via de server (hoofdstuk 5); waar komen de miniaturen van pdf-scans te staan, en hoeveel ruimte kost dat | ontwikkelaar en de beheerder van de hosting |
 | Opslag op de Windows-server | variant 1, 2 of 3 uit hoofdstuk 4; eerst uitzoeken hoe het zoeken in het archief zonder PostgreSQL werkt | ontwikkelaar |
 | Back-up buiten het gebouw | de versleutelde kopie op de hosting (hoofdstuk 4) of een andere plek | HKH |
 | E-mail | het proefmodel verstuurt geen e-mail; moet een inschrijving een bevestiging per mail krijgen, en via welke server (test mag dan nooit naar echte adressen sturen) | HKH en de beheerder van de hosting |
+
+## Bijlage A. De adressen van de server (REST)
+
+Dit is de stand van het proefmodel: wat de Kotlin-backend en de Python-redactie nu aanbieden. De
+kolom Straks zegt wat ermee gebeurt in `hkh-server`. Alles geeft JSON terug, tenzij anders vermeld.
+Bij het overzetten worden de adressen niet hernoemd, zodat de site en het beheerscherm blijven
+werken.
+
+### A1. Voor bezoekers van de site
+
+| Adres | Wat | Straks |
+|---|---|---|
+| `GET /api/version` | welke versie draait er | blijft |
+| `GET /api/collections` | de collecties van het archief | blijft |
+| `GET /api/collections/search` | zoeken in het archief | blijft |
+| `GET /api/collections/facets` | de filters bij het zoeken | blijft |
+| `GET /api/collections/{collectie}/{nummer}` | één archiefstuk | blijft |
+| `GET /api/collection-media/{code}` | afbeelding of pdf doorgeven (geen JSON) | vervalt, zie hoofdstuk 5 |
+| `GET /api/collection-thumbnail/{code}` | miniatuur van een pdf-scan (geen JSON) | vervalt, zie hoofdstuk 5 |
+| `GET /api/redactie/agenda/{activiteit}/plaatsen` | hoeveel plaatsen er nog vrij zijn | blijft |
+| `POST /api/redactie/formulieren` | de formulieren van de site: inschrijven, afmelden, aanvragen | blijft |
+| `GET /api/shared-answers/{code}` | een gedeeld antwoord van de AI lezen | blijft |
+| `GET /api/news` | korte berichten voor de onderzoeksapp | vervalt als de onderzoeksapp vervalt |
+
+### A2. Zoeken met AI
+
+| Adres | Wat | Straks |
+|---|---|---|
+| `GET /api/ai-search/options` | welke keuzes de bezoeker heeft | blijft |
+| `GET` en `POST /api/ai-search/sessions` | eigen gesprekken tonen, een nieuw gesprek beginnen | blijft |
+| `GET` en `DELETE /api/ai-search/sessions/{gesprek}` | een gesprek lezen of verwijderen | blijft |
+| `POST /api/ai-search/sessions/{gesprek}/questions` | een vervolgvraag stellen | blijft |
+| `POST /api/ai-search/sessions/{gesprek}/cancel` | een lopende vraag afbreken | blijft |
+| `POST /api/ai-search/sessions/{gesprek}/turns/{vraag}/steer` | bijsturen terwijl de AI zoekt | blijft |
+| `POST /api/ai-search/sessions/{gesprek}/turns/{vraag}/expand` | een antwoord laten uitbreiden | blijft |
+| `POST /api/ai-search/sessions/{gesprek}/turns/{vraag}/article` | van een antwoord een artikel laten maken | blijft |
+| `POST /api/ai-search/sessions/claim` | gesprekken van vóór het inloggen aan het account koppelen | blijft |
+| `GET /api/ai-search/{antwoord}/export/pdf` | een antwoord als pdf (geen JSON) | blijft |
+| `GET /api/ai-search/answers/{antwoord}/sources` | de bronnen bij een antwoord | blijft |
+| `GET`, `POST` en `DELETE /api/ai-search/answers/{antwoord}/share` | een antwoord delen of het delen stoppen | blijft |
+
+Twee adressen zijn niet voor mensen maar voor de AI zelf, terwijl hij aan een vraag werkt. Het adres
+bevat een geheime code die alleen voor die ene vraag geldt.
+
+| Adres | Wat | Straks |
+|---|---|---|
+| `GET /api/ai-search/research/{vraag}/{code}/search` | de AI zoekt in het archief (platte tekst) | blijft; dit is de enige weg waarlangs de AI bij het archief mag |
+| `POST /api/ai-search/research/{vraag}/{code}/rounds` | de AI meldt zijn voortgang en krijgt bijsturing terug | blijft |
+
+### A3. Inloggen
+
+| Adres | Wat | Straks |
+|---|---|---|
+| `GET /api/auth/config` | gegevens die het inlogscherm nodig heeft | blijft |
+| `POST /api/auth/google` | inloggen met een Google-account | blijft |
+| `GET /api/auth/me` | wie ben ik | blijft |
+| `POST /api/auth/logout` en `/logout-all` | uitloggen, hier of overal | blijft |
+| `DELETE /api/auth/account` | het eigen account verwijderen | blijft |
+| `POST /api/auth/beheerrol` | de beheerrol gebruiken | blijft |
+| `GET /api/auth/agent-login` en `POST /api/auth/agent-session` | aparte login voor hulp van AI bij onderzoek en testen (de eerste geeft een pagina) | nog te beslissen; op productie alleen na toestemming |
+
+### A4. Redactie (na inloggen, met rechten per onderdeel)
+
+Dit deel is nu Python en wordt opnieuw geschreven in Kotlin.
+
+| Adres | Wat | Straks |
+|---|---|---|
+| `GET /api/redactie/account` | wat mag deze redacteur | blijft |
+| `GET` en `POST /api/redactie/toegang` | wie mag wat: bekijken en wijzigen | blijft |
+| `GET` en `POST /api/redactie/items/{onderdeel}` | pagina's, nieuws en agenda: lezen, opslaan als concept, publiceren | blijft |
+| `GET` en `DELETE /api/redactie/items/agenda/{activiteit}` | één activiteit lezen of verwijderen | blijft |
+| `POST /api/redactie/upload/{onderdeel}` | een foto of document uploaden | blijft |
+| `GET /api/redactie/{onderdeel}/{pagina}/foto/{bestand}` | een foto bij een concept tonen (geen JSON) | blijft |
+| `GET /api/redactie/agenda/inschrijflijsten` | per activiteit de inschrijvingen en de wachtlijst | blijft |
+| `GET /api/redactie/aanvragen/{onderdeel}` | binnengekomen formulieren | blijft |
+| `PUT /api/redactie/aanvragen/inschrijvingen/{nummer}` | een inschrijving wijzigen | blijft |
+| `POST /api/redactie/aanvragen/{onderdeel}/{nummer}` | een aanvraag afhandelen | blijft |
+| `GET /api/redactie/collectiestand` | hoeveel stukken er in het archief staan | blijft |
+| `GET /api/redactie/onderzoek/toegang` | mag deze medewerker het onderzoek voor medewerkers gebruiken | blijft |
+| `GET` en `POST /api/redactie/onderzoek` | onderzoeken door het hele archief: lijst en nieuw | blijft; gebruikt dezelfde AI als hoofdstuk 10 |
+| `GET /api/redactie/onderzoek/{onderzoek}` | de stand van één onderzoek | blijft |
+| `POST /api/redactie/onderzoek/{onderzoek}/{actie}` | een onderzoek pauzeren, hervatten of stoppen | blijft |
+| `GET /api/redactie/website.zip` | de hele site als zip-bestand downloaden | vervalt; publiceren naar de hosting komt ervoor in de plaats |
+
+### A5. Technisch beheer (alleen voor de beheerder)
+
+| Adres | Wat | Straks |
+|---|---|---|
+| `GET /api/admin/me` | controle van de beheerrol | blijft |
+| `GET /api/admin/dashboard` | de stand van alles voor de startpagina | blijft |
+| `GET /api/admin/requests` | logboek van aanroepen van de server | blijft |
+| `POST /api/admin/collections/scrape`, `GET .../status`, `POST .../stop` | het archief opnieuw inlezen uit ZCBS | blijft |
+| `GET`, `PUT` en `DELETE /api/admin/ai-search/model` | welk AI-model wordt gebruikt | blijft; hangt af van de keuze in hoofdstuk 10 |
+| `PUT /api/admin/ai-search/method`, `/model-searches`, `/short-first` | hoe de AI zoekt | blijft |
+| `PUT` en `DELETE /api/admin/ai-search/write-budget` | hoe lang een antwoord mag worden | blijft |
+| `GET` en `PUT /api/admin/ai-search/mock-request` | de AI nadoen bij het testen | blijft, alleen op test |
+| `GET /api/admin/ai-search/turns` | gestelde vragen en hoe ze verliepen | blijft |
+| `GET`, `POST` en `DELETE /api/admin/ai-search/benchmark`, `POST .../run` | vaste proefvragen om de kwaliteit te meten | blijft |
+| `/api/admin/ai-search/capacity/...` (7 adressen) | proeven met veel vragen tegelijk | herzien; gemaakt voor de Agent Runtime |
+| `GET /api/admin/workflow-log/sessions`, `/sessions/{nummer}`, `/logins`, `/app-logs`, `/app-logs/overview`, `/app-logs/versions`, `/settings-changes`, `/settings-changes/{nummer}`, `/version-changes`, `/sources` | het logboek van hkh-workflow lezen | blijft |
+| `GET`, `POST` en `DELETE /api/admin/workflow-log/commands` | opdrachten op afstand voor hkh-workflow | blijft |
+| `GET`, `POST` en `DELETE /api/admin/workflow-log/file-requests`, `GET .../{nummer}`, `GET .../{nummer}/files/{bestand}` | bestanden opvragen van de werkplek en ze bekijken | blijft; krijgt de hosting als extra bron |
+| `POST /api/admin/preview/test-data/ensure` | testgegevens maken op een proefomgeving van het cluster | vervalt |
+
+### A6. Voor hkh-workflow (met een eigen sleutel)
+
+| Adres | Wat | Straks |
+|---|---|---|
+| `PUT /api/workflow-log/sessions/{nummer}` | een doorloop melden en bijwerken | blijft |
+| `POST /api/workflow-log/logins`, `/app-logs`, `/settings-changes`, `/version-changes` | inlogs, logregels en wijzigingen melden | blijft |
+| `GET /api/workflow-log/commands`, `POST .../{nummer}/result` | opdrachten ophalen en de uitkomst melden | blijft |
+| `GET /api/workflow-log/file-requests`, `PUT .../{nummer}/files`, `POST .../{nummer}/result` | verzoeken om bestanden ophalen, bestanden insturen, uitkomst melden | blijft |
+
+### A7. Dossiers en artikelen
+
+`/api/dossiers/...` en `/api/articles/...`, samen 34 adressen. De schermen hiervoor zijn uit de site
+gehaald; alleen de serverkant bestaat nog. Voorstel: niet overzetten naar `hkh-server`. De code
+blijft in de geschiedenis van de repository als het later terug moet komen.
+
+### A8. Nieuw in `hkh-server`
+
+Deze bestaan nog niet. De namen worden bij het bouwen gekozen.
+
+| Wat | Voor wie |
+|---|---|
+| de site naar de hosting sturen, en de stand en het verslag daarvan | technisch beheer |
+| productie naar test kopiëren | technisch beheer op test |
+| de hosting bekijken: maplijst en een bestand downloaden, zonder te kunnen schrijven | technisch beheer |
+| de back-up starten en de laatste back-up tonen | technisch beheer |
+
+## Bijlage B. De tabellen in de database
+
+Ook dit is de stand van het proefmodel. De Kotlin-backend heeft 44 opeenvolgende wijzigingen van de
+database; voor `hkh-server` worden die samengevoegd tot één beginstand. De kolom Onvervangbaar zegt
+of de gegevens verloren zijn als de tabel wegvalt. Dat bepaalt wat in de back-up moet (hoofdstuk 4).
+
+### B1. De site en de redactie
+
+| Tabel | Wat erin staat | Onvervangbaar | Persoonsgegevens |
+|---|---|---|---|
+| `web_page` | elke pagina, elk nieuwsbericht en elke activiteit: het concept, de gepubliceerde versie en een versienummer | ja | nee |
+| `web_permission` | welke redacteur welke onderdelen mag bewerken | ja | e-mailadres |
+| `web_submission` | wat via formulieren binnenkomt: inschrijvingen, wachtlijst, afmeldingen, aanvragen | ja | ja |
+| `web_research` | onderzoeken van medewerkers door het hele archief | ja | e-mailadres |
+| `web_research_text`, `web_research_hit`, `web_research_lead`, `web_research_pending` | de tussenstand en de vondsten van zo'n onderzoek | ja, zolang het onderzoek loopt | nee |
+
+### B2. Accounts
+
+| Tabel | Wat erin staat | Onvervangbaar | Persoonsgegevens |
+|---|---|---|---|
+| `app_user` | wie een account heeft, en met welke rol | ja | ja |
+| `user_session` | wie nu is ingelogd | nee; iedereen logt opnieuw in | ja |
+
+### B3. Het archief
+
+| Tabel | Wat erin staat | Onvervangbaar | Persoonsgegevens |
+|---|---|---|---|
+| `collection_item` | alle archiefstukken zoals ingelezen uit ZCBS, met de zoekindex | nee; opnieuw in te lezen | zoals in het openbare archief |
+| `scrape_run` | wanneer het archief is ingelezen en hoe dat ging | nee | nee |
+| `document_card`, `document_card_replaced` | per lang stuk een samenvatting, gemaakt door de AI | nee, maar opnieuw maken kost veel AI-tijd | zoals in het openbare archief |
+| `keyword`, `keyword_mention`, `keyword_mention_replaced` | trefwoorden en waar ze voorkomen | nee, maar opnieuw maken kost veel AI-tijd | zoals in het openbare archief |
+
+De samenvattingen en trefwoorden zijn in het proefmodel in twee lange AI-runs gemaakt. Ze zijn dus
+wel opnieuw te maken, maar niet gratis. Ze horen daarom toch in de back-up.
+
+### B4. Zoeken met AI
+
+| Tabel | Wat erin staat | Onvervangbaar | Persoonsgegevens |
+|---|---|---|---|
+| `ai_search_session` | gesprekken van bezoekers | ja | de vragen zelf, en bij ingelogde bezoekers het account |
+| `ai_search_turn` | elke vraag met het antwoord en het verloop | ja | zoals hierboven |
+| `ai_search_found_source` | welke stukken bij een vraag zijn gevonden | ja | nee |
+| `ai_answer_share` | gedeelde antwoorden en hun code | ja | nee |
+| `ai_benchmark_question` | de vaste proefvragen | ja | nee |
+| `ai_capacity_campaign`, `_run`, `_phase`, `_event`, `_checkpoint`, `_dataset`, `_limit` | proeven met veel vragen tegelijk | nee | nee |
+
+### B5. Het logboek van hkh-workflow
+
+| Tabel | Wat erin staat | Onvervangbaar | Persoonsgegevens |
+|---|---|---|---|
+| `workflow_session`, `workflow_session_event` | elke doorloop en de stappen daarin | ja | naam van de medewerker |
+| `workflow_login` | wie wanneer inlogde in hkh-workflow | ja | ja |
+| `workflow_app_log`, `workflow_app_log_chunk` | de logregels van de app | ja | mogelijk |
+| `workflow_settings_change`, `workflow_version_change` | gewijzigde instellingen en nieuwe versies | ja | naam van de medewerker |
+| `workflow_command` | opdrachten op afstand en hun uitkomst | ja | nee |
+| `workflow_file_request`, `workflow_file_upload` | opgevraagde bestanden en de bestanden zelf | nee | mogelijk |
+
+### B6. Algemeen
+
+| Tabel | Wat erin staat | Onvervangbaar | Persoonsgegevens |
+|---|---|---|---|
+| `app_setting` | instellingen die in het beheer te wijzigen zijn | ja | nee |
+| `application_metadata` | gegevens over de toepassing zelf | nee | nee |
+| `request_log` | logboek van aanroepen van de server | nee | mogelijk |
+
+### B7. Vervalt
+
+| Tabel | Waarom |
+|---|---|
+| `dossier`, `dossier_member`, `article`, `article_version` | horen bij dossiers en artikelen (bijlage A7) |
+| `latest_news` | korte berichten voor de onderzoeksapp; het nieuws van de site staat in `web_page` |
+| `preview_seed_history` | hoorde bij de proefomgevingen op het cluster |
+
+### Wat nieuw is
+
+Voor het publiceren naar de hosting en voor de back-up komt er een tabel bij met per keer: wanneer,
+door wie, hoeveel bestanden en of het lukte. Bij het kopiëren van productie naar test gaan de
+tabellen met persoonsgegevens niet mee of worden ze onherkenbaar gemaakt (hoofdstuk 7).
