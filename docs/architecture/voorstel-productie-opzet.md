@@ -240,93 +240,11 @@ Wat de opzet van de machine vraagt:
 - ten hoogste 16 kernen, omdat de licentie van Windows Server per kern gaat;
 - bekabeld netwerk.
 
-#### Twee uitvoeringen
-
-| Onderdeel | Minimaal | Aangeraden |
-|---|---|---|
-| Processor | 6 kernen (Ryzen 5 of Core i5) | hetzelfde |
-| Geheugen | 16 GB, met twee vrije plekken | 32 GB |
-| Opslag | één SSD van 1 TB | twee SSD's van 1 TB in spiegeling |
-| Voeding en kast | eenvoudig, van een goed merk | hetzelfde, met een stillere koeler |
-| Noodstroom | geen | een kleine noodvoeding (UPS) |
-
-Het verschil zit in drie dingen:
-
-- **Geheugen.** Er draaien zeven containers, waaronder twee keer het programma, twee keer de
-  database en de AI. 16 GB is naar schatting genoeg om te beginnen; 32 GB geeft ruimte. Dit is een
-  schatting, geen meting. Geheugen is nu duur, en uitbreiden kan later.
-- **Twee SSD's in spiegeling.** Gaat er één stuk, dan draait de server door en gaat er niets
-  verloren. Met één SSD is de back-up naar een andere plek het enige vangnet, en ligt de server
-  stil tot er een nieuwe in zit.
-- **Noodstroom.** Vangt korte stroomstoringen op en sluit de server netjes af bij een lange.
-
-#### Welke Windows
-
-Beide kunnen wat hier nodig is: Podman draaien, en elke nacht vanzelf bijwerken op een vast
-tijdstip. Er draait geen Active Directory op en er logt niemand op in.
-
-| | Windows 11 Pro | Windows Server Standard |
-|---|---|---|
-| Elke nacht vanzelf bijwerken | ja | ja |
-| Grote vernieuwing | elk jaar of twee verplicht; duurt lang en kan instellingen terugzetten | niet; ongeveer tien jaar dezelfde versie |
-| Bedoeld voor | een werkplek | een machine die zonder toezicht draait |
-| Prijs via TechSoup, met btw | ongeveer 65 euro | ongeveer 620 euro |
-| Prijs zonder TechSoup | ongeveer 150 euro | ongeveer 1.100 euro |
-
-**Advies: Windows Server.** De reden is de grote vernieuwing. Bij Windows 11 Pro komt die om de
-zoveel tijd vanzelf, ook als er niemand oplet. Een server die tien jaar dezelfde blijft en alleen
-elke maand een kleine update krijgt, past beter bij een vereniging waar niemand hem dagelijks in de
-gaten houdt. Windows 11 Pro is het goedkopere alternatief en werkt technisch ook.
-
-TechSoup Nederland levert software met korting aan organisaties zonder winstoogmerk. Windows
-Server Standard voor 16 kernen staat daar voor 513 euro zonder btw. De HKH moet zich daar eerst
-aanmelden en wordt dan beoordeeld. Of de HKH in aanmerking komt, is nog niet nagevraagd.
-
-Toegangslicenties (per gebruiker of apparaat) zijn naar verwachting niet nodig, omdat niemand op de
-server zelf inlogt. Dat is een inschatting; de regels van Microsoft hierover zijn niet eenvoudig.
-
-#### Geschatte kosten
-
-Bedragen in euro's, met btw. Het zijn schattingen van december 2026, geen offerte. Geheugen en
-SSD's zijn in 2026 ongeveer twee keer zo duur geworden; die prijzen kunnen snel veranderen.
-
-| Onderdeel | Minimaal | Aangeraden |
-|---|---|---|
-| Processor, 6 kernen | 190 | 200 |
-| Moederbord | 120 | 140 |
-| Geheugen | 220 (16 GB) | 430 (32 GB) |
-| SSD | 175 (één) | 350 (twee) |
-| Kast, voeding en koeler | 130 | 185 |
-| Noodvoeding | geen | 120 |
-| Bouwen en Windows installeren | 100 | 120 |
-| **De computer** | **ongeveer 935** | **ongeveer 1.545** |
-
-Met de licentie erbij, via TechSoup:
-
-| | Minimaal | Aangeraden |
-|---|---|---|
-| Met Windows 11 Pro | ongeveer 1.000 | ongeveer 1.610 |
-| Met Windows Server Standard | ongeveer 1.555 | ongeveer 2.165 |
-
-Zonder TechSoup komt er bij Windows Server ongeveer 480 euro bij, en bij Windows 11 Pro ongeveer
-85 euro.
-
-Wat hieruit volgt:
-
-- **Windows Server past niet binnen 1.500 euro.** De minimale uitvoering komt er net boven.
-- **Een tussenweg** is de minimale uitvoering met een tweede SSD: ongeveer 1.730 euro met Windows
-  Server. De spiegeling is het onderdeel dat het meeste oplevert; geheugen kan later bij.
-- **Kan de HKH de btw terugvragen,** dan wordt alles ongeveer een zesde goedkoper.
-
-#### Wat de winkel moet weten
-
-- Er komt Windows Server op (of Windows 11 Pro). De winkel moet nagaan dat alle onderdelen daarmee
-  werken. Bij gewone moederborden weigert het stuurprogramma van de netwerkkaart soms te
-  installeren op Windows Server.
-- Windows Server met bureaublad installeren ("Desktop Experience"), niet de kale variant.
-- De HKH levert de licentie zelf aan, als die via TechSoup komt.
-- Virtualisatie aan, en vanzelf opstarten na een stroomstoring.
-- Twee vrije plekken voor geheugen, en ruimte voor een tweede SSD.
+**De keuze in het kort.** Er zijn twee uitvoeringen uitgewerkt, een minimale en een aangeraden, en
+twee soorten Windows. Het advies is Windows Server Standard, met de licentie via TechSoup, op de
+minimale uitvoering met een tweede SSD in spiegeling: naar schatting ongeveer 1.730 euro met btw.
+Windows 11 Pro is het goedkopere alternatief. De uitvoeringen, de vergelijking, de geschatte kosten
+en het lijstje voor de winkel staan in bijlage C.
 
 #### Bijwerken van Windows
 
@@ -337,7 +255,9 @@ minuten weg. De containers komen daarna vanzelf terug.
 Niet om 00:00, want dan werkt hkh-workflow zichzelf bij, en de back-up van de database moet niet
 midden in een herstart vallen.
 
-**Eerst proberen.** Vóór de aankoop wordt de opzet op een willekeurige Windows-computer
+#### Eerst proberen
+
+Vóór de aankoop wordt de opzet op een willekeurige Windows-computer
 geprobeerd: Podman installeren, een container met het AI-programma starten met de inlog van het
 abonnement, en nagaan dat alles vanzelf terugkomt na een herstart. Lukt dat niet, dan wordt dan
 bekeken hoe verder.
@@ -771,28 +691,8 @@ De site en het beheer gebruiken alleen `api.historischekringheemskerk.nl`. Het n
 kapstok waar de tunnel aan hangt; bezoekers krijgen het niet te zien. De website, de mail en alle
 bestaande regels van de domeinnaam blijven zoals ze zijn.
 
-Waar rekening mee te houden is:
-
-- **Cloudflare is een Amerikaans bedrijf.** Alle aanroepen van de API lopen erdoorheen. De site zelf
-  (de bestanden op de hosting) niet.
-- **Het nieuwe domein moet elk jaar verlengd worden.** Verloopt het, dan werkt `api` niet meer. Het
-  staat daarom op naam van de HKH, niet van de ontwikkelaar.
-- **Nog niet geprobeerd.** Volgens de documentatie van Cloudflare zit het aannemen van een adres van
-  een ander domein in het gratis pakket, tot honderd adressen, en kan er een tunnel achter hangen.
-  Of het samen zo werkt, moet een proef uitwijzen.
-
-Waarom Cloudflare: de tunnel is daar een product dat al jaren door veel sites wordt gebruikt, het
-is gratis en het vraagt geen onderhoud. Europese diensten die hetzelfde doen, zijn er nauwelijks.
-
-### Een Europese optie: NetBird
-
-NetBird is een Duits bedrijf met een dienst die hetzelfde doet. Er is geen extra domein voor nodig:
-alleen de verwijzing voor `api`.
-
-De functie is nog in beta. Hij bestaat sinds februari 2026, en er zijn nog weinig ervaringen van
-anderen te vinden. Daarom is het nu niet de keuze. Het blijft een optie om later te proberen:
-overstappen is de regel `api` aanpassen en een andere tunnel starten, zonder dat de site of
-`hkh-server` verandert.
+Waarom Cloudflare, waar rekening mee te houden is, en welke andere mogelijkheden zijn bekeken
+(waaronder het Duitse NetBird), staat in bijlage D.
 
 ### Wat dit voor de site betekent
 
@@ -803,17 +703,6 @@ de adressen die hem mogen aanroepen. Inloggen gaat met een code die bij elke aan
 
 Omdat beide adressen onder hetzelfde domein vallen, stuurt de browser ook cookies mee. Het herkennen
 van een bezoeker die niet is ingelogd, blijft daardoor werken.
-
-### Afgevallen
-
-| Mogelijkheid | Waarom niet |
-|---|---|
-| De hele domeinnaam bij Cloudflare onderbrengen | de HKH houdt het beheer van de domeinnaam liever waar het is |
-| De API op een heel ander domein | bezoekers zouden een vreemd adres zien, en cookies gaan dan niet mee |
-| Een domein van de ontwikkelaar onder de tunnel | de HKH moet niet van de ontwikkelaar afhangen |
-| Een huurserver als doorgeefluik | een tweede server om te onderhouden en te beveiligen |
-| Een poort openzetten bij de HKH | het netwerk van de HKH komt dan aan internet te hangen |
-| Alles onder `www`, met `/api` naar de server | al het verkeer van de site zou dan via Cloudflare moeten |
 
 ## 10. Zoeken met AI
 
@@ -925,7 +814,7 @@ dan bij de HKH en niet meer thuis.
 | Onderzoeksapp | mee naar de hosting of vervallen | HKH |
 | Namen op de hosting | botst `/archief/` met een map van ZCBS | maplijst van de hosting |
 | Subdomeinen en ftp-accounts | zes subdomeinen aanmaken (`new`, `test`, `dev` en hun beheer), wachtwoord op `test`, en drie ftp-accounts die elk alleen in hun eigen map kunnen; nagaan of een subdomein naar een zelfgekozen map kan wijzen | beheerder van de hosting |
-| De nieuwe server | Windows Server of Windows 11 Pro; de minimale of de aangeraden uitvoering; aanmelden bij TechSoup; offerte bij een computerwinkel (hoofdstuk 4) | HKH |
+| De nieuwe server | Windows Server of Windows 11 Pro; de minimale of de aangeraden uitvoering; aanmelden bij TechSoup; offerte bij een computerwinkel (bijlage C) | HKH |
 | Beheer op afstand van de server | hoe wordt er ingelogd als de bijwerker niet werkt | HKH |
 | Windows-updates | wie doet ze, en wanneer mag de server herstarten | HKH |
 | Niet-gepubliceerde stukken en de AI | mag de AI stukken gebruiken die nog niet openbaar zijn, zoals recente nummers van Heemskring; keuze 1 tot en met 4 in hoofdstuk 5. Andere niet-gepubliceerde stukken gebruikt de AI nooit | HKH |
@@ -1147,3 +1036,145 @@ wel opnieuw te maken, maar niet gratis. Ze horen daarom toch in de back-up.
 Voor het publiceren naar de hosting en voor de back-up komt er een tabel bij met per keer: wanneer,
 door wie, hoeveel bestanden en of het lukte. Bij het kopiëren van productie naar test gaan de
 tabellen met persoonsgegevens niet mee of worden ze onherkenbaar gemaakt (hoofdstuk 7).
+
+## Bijlage C. De keuze voor de machine
+
+Hoofdstuk 4 beschrijft wat de opzet van de machine vraagt. Deze bijlage werkt de keuze uit: twee
+uitvoeringen, twee soorten Windows, de geschatte kosten en wat de winkel moet weten.
+
+### C1. Twee uitvoeringen
+
+| Onderdeel | Minimaal | Aangeraden |
+|---|---|---|
+| Processor | 6 kernen (Ryzen 5 of Core i5) | hetzelfde |
+| Geheugen | 16 GB, met twee vrije plekken | 32 GB |
+| Opslag | één SSD van 1 TB | twee SSD's van 1 TB in spiegeling |
+| Voeding en kast | eenvoudig, van een goed merk | hetzelfde, met een stillere koeler |
+| Noodstroom | geen | een kleine noodvoeding (UPS) |
+
+Het verschil zit in drie dingen:
+
+- **Geheugen.** Er draaien zeven containers, waaronder twee keer het programma, twee keer de
+  database en de AI. 16 GB is naar schatting genoeg om te beginnen; 32 GB geeft ruimte. Dit is een
+  schatting, geen meting. Geheugen is nu duur, en uitbreiden kan later.
+- **Twee SSD's in spiegeling.** Gaat er één stuk, dan draait de server door en gaat er niets
+  verloren. Met één SSD is de back-up naar een andere plek het enige vangnet, en ligt de server
+  stil tot er een nieuwe in zit.
+- **Noodstroom.** Vangt korte stroomstoringen op en sluit de server netjes af bij een lange.
+
+### C2. Welke Windows
+
+Beide kunnen wat hier nodig is: Podman draaien, en elke nacht vanzelf bijwerken op een vast
+tijdstip. Er draait geen Active Directory op en er logt niemand op in.
+
+| | Windows 11 Pro | Windows Server Standard |
+|---|---|---|
+| Elke nacht vanzelf bijwerken | ja | ja |
+| Grote vernieuwing | elk jaar of twee verplicht; duurt lang en kan instellingen terugzetten | niet; ongeveer tien jaar dezelfde versie |
+| Bedoeld voor | een werkplek | een machine die zonder toezicht draait |
+| Prijs via TechSoup, met btw | ongeveer 65 euro | ongeveer 620 euro |
+| Prijs zonder TechSoup | ongeveer 150 euro | ongeveer 1.100 euro |
+
+**Advies: Windows Server.** De reden is de grote vernieuwing. Bij Windows 11 Pro komt die om de
+zoveel tijd vanzelf, ook als er niemand oplet. Een server die tien jaar dezelfde blijft en alleen
+elke maand een kleine update krijgt, past beter bij een vereniging waar niemand hem dagelijks in de
+gaten houdt. Windows 11 Pro is het goedkopere alternatief en werkt technisch ook.
+
+TechSoup Nederland levert software met korting aan organisaties zonder winstoogmerk. Windows
+Server Standard voor 16 kernen staat daar voor 513 euro zonder btw. De HKH moet zich daar eerst
+aanmelden en wordt dan beoordeeld. Of de HKH in aanmerking komt, is nog niet nagevraagd.
+
+Toegangslicenties (per gebruiker of apparaat) zijn naar verwachting niet nodig, omdat niemand op de
+server zelf inlogt. Dat is een inschatting; de regels van Microsoft hierover zijn niet eenvoudig.
+
+### C3. Geschatte kosten
+
+Bedragen in euro's, met btw. Het zijn schattingen van december 2026, geen offerte. Geheugen en
+SSD's zijn in 2026 ongeveer twee keer zo duur geworden; die prijzen kunnen snel veranderen.
+
+| Onderdeel | Minimaal | Aangeraden |
+|---|---|---|
+| Processor, 6 kernen | 190 | 200 |
+| Moederbord | 120 | 140 |
+| Geheugen | 220 (16 GB) | 430 (32 GB) |
+| SSD | 175 (één) | 350 (twee) |
+| Kast, voeding en koeler | 130 | 185 |
+| Noodvoeding | geen | 120 |
+| Bouwen en Windows installeren | 100 | 120 |
+| **De computer** | **ongeveer 935** | **ongeveer 1.545** |
+
+Met de licentie erbij, via TechSoup:
+
+| | Minimaal | Aangeraden |
+|---|---|---|
+| Met Windows 11 Pro | ongeveer 1.000 | ongeveer 1.610 |
+| Met Windows Server Standard | ongeveer 1.555 | ongeveer 2.165 |
+
+Zonder TechSoup komt er bij Windows Server ongeveer 480 euro bij, en bij Windows 11 Pro ongeveer
+85 euro.
+
+Wat hieruit volgt:
+
+- **Windows Server past niet binnen 1.500 euro.** De minimale uitvoering komt er net boven.
+- **Een tussenweg** is de minimale uitvoering met een tweede SSD: ongeveer 1.730 euro met Windows
+  Server. De spiegeling is het onderdeel dat het meeste oplevert; geheugen kan later bij.
+- **Kan de HKH de btw terugvragen,** dan wordt alles ongeveer een zesde goedkoper.
+
+### C4. Wat de winkel moet weten
+
+- Er komt Windows Server op (of Windows 11 Pro). De winkel moet nagaan dat alle onderdelen daarmee
+  werken. Bij gewone moederborden weigert het stuurprogramma van de netwerkkaart soms te
+  installeren op Windows Server.
+- Windows Server met bureaublad installeren ("Desktop Experience"), niet de kale variant.
+- De HKH levert de licentie zelf aan, als die via TechSoup komt.
+- Virtualisatie aan, en vanzelf opstarten na een stroomstoring.
+- Twee vrije plekken voor geheugen, en ruimte voor een tweede SSD.
+
+## Bijlage D. De keuze voor de verbinding naar buiten
+
+Hoofdstuk 9 beschrijft de gekozen opzet: een tunnel van Cloudflare, met een eigen domein voor de
+tunnel. Deze bijlage geeft de afweging.
+
+### D1. Cloudflare: waarom, en waar op te letten
+
+Waar rekening mee te houden is:
+
+- **Cloudflare is een Amerikaans bedrijf.** Alle aanroepen van de API lopen erdoorheen. De site zelf
+  (de bestanden op de hosting) niet.
+- **Het nieuwe domein moet elk jaar verlengd worden.** Verloopt het, dan werkt `api` niet meer. Het
+  staat daarom op naam van de HKH, niet van de ontwikkelaar.
+- **Nog niet geprobeerd.** Volgens de documentatie van Cloudflare zit het aannemen van een adres van
+  een ander domein in het gratis pakket, tot honderd adressen, en kan er een tunnel achter hangen.
+  Of het samen zo werkt, moet een proef uitwijzen.
+
+Waarom Cloudflare: de tunnel is daar een product dat al jaren door veel sites wordt gebruikt, het
+is gratis en het vraagt geen onderhoud. Europese diensten die hetzelfde doen, zijn er nauwelijks.
+
+### D2. Een Europese optie: NetBird
+
+NetBird is een Duits bedrijf met een dienst die hetzelfde doet. Er is geen extra domein voor nodig:
+alleen de verwijzing voor `api`.
+
+De functie is nog in beta. Hij bestaat sinds februari 2026, en er zijn nog weinig ervaringen van
+anderen te vinden. Daarom is het nu niet de keuze. Het blijft een optie om later te proberen:
+overstappen is de regel `api` aanpassen en een andere tunnel starten, zonder dat de site of
+`hkh-server` verandert.
+
+### D3. Andere Europese diensten
+
+Er is gezocht naar andere Europese diensten die hetzelfde doen. Een volwassen dienst is niet
+gevonden. Wat er is, is gemaakt voor ontwikkelaars die tijdelijk iets willen laten zien, niet voor
+een site die dag en nacht bereikbaar moet zijn. De reden: weinig organisaties hebben een tunnel
+nodig, en Cloudflare geeft hem gratis weg. Wie het zonder Amerikaans bedrijf wil, huurt meestal zelf
+een kleine server in Europa als doorgeefluik; dat is hier afgevallen vanwege het onderhoud.
+
+### D4. Afgevallen
+
+| Mogelijkheid | Waarom niet |
+|---|---|
+| De hele domeinnaam bij Cloudflare onderbrengen | de HKH houdt het beheer van de domeinnaam liever waar het is |
+| De API op een heel ander domein | bezoekers zouden een vreemd adres zien, en cookies gaan dan niet mee |
+| Een domein van de ontwikkelaar onder de tunnel | de HKH moet niet van de ontwikkelaar afhangen |
+| Een huurserver als doorgeefluik | een tweede server om te onderhouden en te beveiligen |
+| Een poort openzetten bij de HKH | het netwerk van de HKH komt dan aan internet te hangen |
+| Alles onder `www`, met `/api` naar de server | al het verkeer van de site zou dan via Cloudflare moeten |
