@@ -25,39 +25,7 @@ beschrijft hoe dat technisch kan, met de middelen die de HKH heeft.
 
 ## 2. Overzicht
 
-```mermaid
-flowchart LR
-    bezoeker([Bezoeker])
-    redactie([Redactie, thuis of bij HKH])
-
-    subgraph hosting [Webhosting: alleen bestanden]
-        www[www: nu WordPress, straks de nieuwe site]
-        new[new: de nieuwe site]
-        test[test: de testsite]
-        zcbs[ZCBS: cgi-bin en statische pagina's]
-    end
-
-    subgraph server [Windows-server binnen HKH]
-        prod[hkh-server productie]
-        acc[hkh-server test]
-        db[(PostgreSQL: twee databases)]
-        wf[hkh-workflow]
-        tunnel[tunnel naar buiten]
-    end
-
-    bezoeker --> www
-    bezoeker --> zcbs
-    bezoeker -. inschrijven, inloggen, archief .-> tunnel
-    redactie -. beheer .-> tunnel
-    tunnel --> prod
-    tunnel --> acc
-    prod --> db
-    acc --> db
-    prod -- ftp: site publiceren --> new
-    acc -- ftp: site publiceren --> test
-    wf -- ftp: afbeeldingen, tekst, pdf --> zcbs
-    wf -- logboek --> prod
-```
+![Overzicht: bezoeker en redactie, de webhosting met www, new, test en ZCBS, en de Windows-server met de verbinding naar buiten, hkh-server productie en test, en hkh-workflow](voorstel-productie-opzet-overzicht.svg)
 
 ## 3. De hosting
 
