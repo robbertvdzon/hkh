@@ -125,13 +125,17 @@ de huidige `backend` en de Python-redactie vervangt.
 
 ### Wat erin zit
 
+In de kolom Herkomst staan bestanden die eindigen op `.py`. Dat zijn de Python-programma's van het
+proefmodel. Ze dienen alleen als voorbeeld van wat het nieuwe deel moet doen en worden niet meer
+gebruikt: alles wordt Kotlin.
+
 | Module | Doet | Herkomst |
 |---|---|---|
-| `content` | pagina's, nieuws, agenda: concept, publiceren, versies, wie wat mag | nieuw in Kotlin, naar `website/cms.py` |
-| `render` | de site opbouwen uit sjablonen en inhoud, in een nieuwe editie | nieuw in Kotlin, naar `website/render.py` |
+| `content` | pagina's, nieuws, agenda: concept, publiceren, versies, wie wat mag | nieuw in Kotlin; vervangt `website/cms.py` uit het proefmodel |
+| `render` | de site opbouwen uit sjablonen en inhoud, in een nieuwe editie | nieuw in Kotlin; vervangt `website/render.py` uit het proefmodel |
 | `publish` | de editie naar de hosting sturen (hoofdstuk 6) | nieuw |
-| `media` | foto's en documenten uploaden en verkleinen | nieuw in Kotlin, naar `website/cms.py` |
-| `forms` | inschrijven, wachtlijst, afmelden, vrije plaatsen | nieuw in Kotlin, naar `website/cms.py` |
+| `media` | foto's en documenten uploaden en verkleinen | nieuw in Kotlin; vervangt `website/cms.py` uit het proefmodel |
+| `forms` | inschrijven, wachtlijst, afmelden, vrije plaatsen | nieuw in Kotlin; vervangt `website/cms.py` uit het proefmodel |
 | `auth` | inloggen met Google, sessies, rollen | bestaat |
 | `collection` | het archief: inlezen uit ZCBS, zoeken | bestaat |
 | `aisearch` | zoeken met AI | bestaat; de koppeling met de Agent Runtime wordt een lokale aanroep, zie hoofdstuk 10 |
@@ -142,7 +146,7 @@ De sjablonen zijn nu Jinja. Voor Kotlin bestaat Pebble, met bijna dezelfde schri
 sjablonen in `website/templates` kunnen dan grotendeels blijven. Het JavaScript en de CSS van de
 site (`website/assets`) en het beheerscherm (`website/admin`) blijven zoals ze zijn.
 
-De tests van de redactie (`website/test_editorial.py`: rollen, versieconflicten, publiceren,
+De tests van de redactie uit het proefmodel (`website/test_editorial.py`: rollen, versieconflicten, publiceren,
 wachtlijsten, afmelden) worden eerst als tests in Kotlin overgezet. Zij leggen vast wat het nieuwe
 deel moet doen.
 
