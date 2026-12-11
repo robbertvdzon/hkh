@@ -9,7 +9,7 @@ beschrijft hoe dat technisch kan, met de middelen die de HKH heeft.
 ## 1. Uitgangspunten
 
 - **Twee plekken, meer niet.** De webhosting van de HKH en een Windows-server binnen de HKH (daar
-  kan alles op draaien, maar hij is van buiten niet bereikbaar). Het cluster thuis is na de overgang
+  kan alles op draaien; van buiten is hij alleen via de verbinding uit hoofdstuk 9 te bereiken). Het cluster thuis is na de overgang
   nergens meer voor nodig.
 - **Op de hosting staan van ons alleen bestanden.** HTML, stijl, JavaScript en afbeeldingen, er
   met ftp neergezet. De hosting kan ook PHP, Perl en MySQL draaien; dat gebruiken WordPress en ZCBS,
@@ -99,7 +99,7 @@ database en de AI zitten in containers.
 | database | PostgreSQL, één container met twee databases (`hkh_prod`, `hkh_test`) | een vaste map op de schijf van de server |
 | tunnel | de verbinding naar buiten (hoofdstuk 9); een kant-en-klare image van Cloudflare | geen |
 | AI | het AI-programma dat vragen uitvoert (hoofdstuk 10) | alleen de inlog van het abonnement |
-| bijwerker | zet de juiste versies van de andere containers neer (zie hieronder) | geen |
+| bijwerker | start en vervangt de andere containers, in opdracht van het beheer (zie hieronder) | geen |
 
 Waarom containers:
 
@@ -156,56 +156,59 @@ bekeken hoe verder.
 
 ### Bijwerken op afstand
 
-De server is van buiten niet bereikbaar. Bijwerken gaat daarom andersom: de server kijkt zelf wat
-er moet draaien.
+Bijwerken gebeurt vanuit het technische deel van het beheer. Dat is via de verbinding naar buiten
+(hoofdstuk 9) vanaf elke plek te bereiken.
 
-**Eén bestand in git zegt wat er draait.** In de repository staat een kort bestand met per
-container de versie van de image:
+**Wat het scherm toont.** Per container:
 
-| Container | Versie |
-|---|---|
-| `hkh-server` productie | bijvoorbeeld `2027.03.1` |
-| `hkh-server` test | bijvoorbeeld `2027.03.2` |
-| AI | … |
-| tunnel | … |
-| database | … |
+| Container | Draait nu | Sinds | Beschikbaar | Laatste keer bijwerken |
+|---|---|---|---|---|
+| `hkh-server` productie | `2027.03.1` | 4 maart | `2027.03.2` | gelukt |
+| `hkh-server` test | `2027.03.2` | 9 maart | | gelukt |
+| AI | … | | | |
+| tunnel | … | | | |
+| database | … | | | |
+| bijwerker | … | | | |
 
-Uitrollen is dat bestand wijzigen en naar GitHub sturen. Dat kan vanaf elke plek. De geschiedenis
-van het bestand in git is meteen het logboek van wat er wanneer draaide, en terug naar een vorige
-versie is de vorige regel terugzetten.
+Bij elke container staat een knop om een andere versie te kiezen uit de versies die klaarstaan, en
+een knop om terug te gaan naar de vorige.
 
-**De bijwerker voert het uit.** Dat is een kleine container op de server. Hij:
+**Wie het uitvoert.** `hkh-server` mag Podman niet zelf bedienen. Het is het enige programma dat
+via internet te bereiken is; als daar een lek in zit, zou een aanvaller anders alle containers in
+handen hebben. Daarom is er een aparte kleine container, de bijwerker. Die is de enige die Podman
+mag bedienen, en hij is alleen binnen de server te bereiken, niet van buiten.
 
-1. haalt elke paar minuten het bestand op van GitHub (alleen lezen, zonder wachtwoord, want de
-   repository is openbaar);
-2. vergelijkt het met wat er draait;
-3. haalt bij een verschil de nieuwe image op en start die;
-4. controleert of de nieuwe versie gezond is, en zet anders de vorige terug;
-5. meldt de uitkomst aan `hkh-server`.
+Zo loopt een opdracht:
 
-**Zien wat er draait.** Het technische deel van het beheer toont per container: welke versie
-gevraagd is, welke versie draait, sinds wanneer, en hoe de laatste keer bijwerken verliep. Daarnaast
-geeft `/api/version` de versie van `hkh-server` zelf.
+1. de beheerder kiest in het scherm een versie;
+2. `hkh-server` geeft de opdracht door aan de bijwerker;
+3. de bijwerker haalt de image op en start die;
+4. hij controleert of de nieuwe versie gezond is, en zet anders de vorige terug;
+5. de uitkomst komt in het scherm en in het logboek.
 
-Er is dus geen gewoon programma op Windows nodig voor het bijwerken. Op Windows staan alleen Podman
-en de geplande taak die Podman start.
+**`hkh-server` zelf bijwerken** kan ook vanuit dit scherm, al valt het scherm tijdens het wisselen
+even weg. De bijwerker maakt het af en zet de vorige versie terug als de nieuwe niet gezond wordt.
+Mocht productie toch niet meer opkomen, dan kan het beheer van de testomgeving dezelfde opdracht
+geven: beide schermen kunnen bij de bijwerker.
 
 Wat hierbij hoort:
 
 - **De images** staan in de opslag voor images van GitHub. Die is voor een openbare repository
   gratis, en de server kan ze zonder wachtwoord ophalen. In een image staan geen geheimen.
-- **Instellingen en geheimen** (wachtwoorden, de inlog van het abonnement) staan niet in dat
-  bestand en niet in de images. Die staan op de server en worden één keer met de hand neergezet.
-- **De bijwerker is de enige container die Podman mag bedienen.** Dat is veel macht. Daarom is hij
-  klein, heeft hij geen ingang van buiten, leest hij alleen dat ene bestand, en accepteert hij
-  alleen images uit de eigen opslag en de vaste images van de tunnel en de database.
+- **Alleen eigen images.** De bijwerker accepteert alleen versies uit de eigen opslag, en voor de
+  tunnel en de database de vaste images van hun makers. Wie het beheer zou binnendringen, kan dus
+  geen willekeurig programma laten starten.
+- **Alleen de technisch beheerder** mag bijwerken, en elke opdracht komt in het logboek met wie hem
+  gaf.
+- **Instellingen en geheimen** (wachtwoorden, de inlog van het abonnement) staan niet in de images.
+  Die staan op de server en worden één keer met de hand neergezet.
 - **De database** wordt niet zomaar naar een nieuwe hoofdversie gebracht; dat vraagt een overzetting
   van de gegevens en gebeurt met de hand, na een back-up.
-- **De noodweg:** als de bijwerker zelf niet meer werkt, wordt er op de server ingelogd zoals de HKH
+- **De noodweg:** als ook de bijwerker niet meer werkt, wordt er op de server ingelogd zoals de HKH
   dat voor beheer op afstand regelt.
 
-Uit te zoeken: Podman heeft zelf een functie om images automatisch bij te werken. Als die volstaat,
-is de bijwerker nog kleiner of niet nodig.
+Op Windows is hiervoor geen gewoon programma nodig. Daar staan alleen Podman en de geplande taak
+die Podman start.
 
 **hkh-workflow** draait nu als Windows-service en werkt met mappen op de werkplek. Voorstel: dat
 blijft voorlopig zo, buiten de containers. Het is een bestaand, werkend programma met een eigen
@@ -504,19 +507,18 @@ Op `dev` wordt gecontroleerd wat alleen de echte hosting kan laten zien:
 
 ### Uitrollen met de hand, zonder pijplijn
 
-Nu rolt een pijplijn op GitHub elke wijziging uit naar het cluster. Dat vervalt met het cluster: er
-is niets meer waar GitHub naartoe kan uitrollen, want de Windows-server is van buiten niet
-bereikbaar. Uitrollen wordt een handeling van de ontwikkelaar.
+Nu rolt een pijplijn op GitHub elke wijziging uit naar het cluster. Dat vervalt met het cluster.
+Uitrollen wordt een handeling van de ontwikkelaar, vanuit het beheer.
 
-Twee opdrachten, als script in de repository:
+Twee stappen:
 
 1. **Versie maken.** Draait alle tests, bouwt de image en zet hem klaar met het nummer van de
    wijziging in git. Het script weigert als er wijzigingen zijn die nog niet in git staan, zodat
    altijd na te gaan is welke code er draait.
-2. **Versie uitrollen.** Zet de nieuwe versie in het bestand met versies (hoofdstuk 4) en stuurt
-   dat naar GitHub: eerst voor test, na goedkeuring voor productie. De bijwerker op de server pakt
-   het binnen een paar minuten op, controleert of de nieuwe versie gezond is en gaat anders terug
-   naar de vorige.
+2. **Versie uitrollen.** Gebeurt niet met een script maar in het technische deel van het beheer
+   (hoofdstuk 4): de nieuwe versie kiezen, eerst voor test, na goedkeuring voor productie. De
+   bijwerker op de server start hem, controleert of hij gezond is en gaat anders terug naar de
+   vorige.
 
 De image staat in de opslag voor images van GitHub. Die is voor een openbare repository gratis en
 vraagt geen pijplijn.
@@ -809,7 +811,7 @@ Deze bestaan nog niet. De namen worden bij het bouwen gekozen.
 | productie naar test kopiëren | technisch beheer op test |
 | de hosting bekijken: maplijst en een bestand downloaden, zonder te kunnen schrijven | technisch beheer |
 | de back-up starten en de laatste back-up tonen | technisch beheer |
-| per container tonen welke versie gevraagd is en welke draait; de uitkomst van het bijwerken ontvangen van de bijwerker | technisch beheer, en de bijwerker |
+| per container tonen welke versie draait en welke klaarstaan; een container naar een andere versie brengen of terugzetten | technisch beheer |
 
 ## Bijlage B. De tabellen in de database
 
