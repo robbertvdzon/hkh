@@ -1,8 +1,12 @@
-# Bijlage B. De tabellen in de database
+# Bijlage B. Welke gegevens er zijn: de tabellen van het proefmodel
 
-Ook dit is de stand van het proefmodel. De Kotlin-backend heeft 44 opeenvolgende wijzigingen van de
-database; voor `hkh-server` worden die samengevoegd tot één beginstand. De kolom Onvervangbaar zegt
-of de gegevens verloren zijn als de tabel wegvalt. Dat bepaalt wat in de back-up moet ([hoofdstuk 4](04-windows-server.md)).
+Ook dit is een inventaris van het proefmodel, geen ontwerp. Het laat zien welke gegevens de nieuwe
+database moet kunnen bevatten. De tabellen zelf worden opnieuw ontworpen: het proefmodel heeft 44
+opeenvolgende wijzigingen van de database, de nieuwe begint met één schema dat in één keer klopt.
+De namen en de indeling hieronder hoeven dus niet terug te komen.
+
+De kolom Onvervangbaar zegt of de gegevens verloren zijn als de tabel wegvalt. Dat bepaalt wat in
+de back-up moet ([hoofdstuk 4](04-windows-server.md)).
 
 ## B1. De site en de redactie
 

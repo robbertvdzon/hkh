@@ -23,8 +23,9 @@ Het voorstel is verdeeld over losse bestanden. Dit bestand bevat de uitgangspunt
 | [9. Verbinding naar buiten](09-verbinding-naar-buiten.md) | de tunnel van Cloudflare en het adres `api.` |
 | [10. Zoeken met AI](10-zoeken-met-ai.md) | Claude op het abonnement, in een eigen container |
 | [11 tot en met 13. Beveiliging, stappen en open punten](11-13-beveiliging-stappen-open-punten.md) | beveiliging en beheer, de volgorde van het werk, wat nog te beslissen is |
-| [Bijlage A. De adressen van de server](bijlage-a-adressen.md) | alle REST-adressen, per groep |
-| [Bijlage B. De tabellen in de database](bijlage-b-tabellen.md) | alle tabellen, per onderdeel |
+| [14. Ontwerp van het beheer](14-ontwerp-van-het-beheer.md) | de schermen van het functionele en het technische beheer, met een klikbaar voorbeeld |
+| [Bijlage A. Wat de server moet kunnen](bijlage-a-adressen.md) | inventaris van de REST-adressen van het proefmodel, per groep; geen ontwerp |
+| [Bijlage B. Welke gegevens er zijn](bijlage-b-tabellen.md) | inventaris van de tabellen van het proefmodel; geen ontwerp |
 | [Bijlage C. De keuze voor de machine](bijlage-c-machine.md) | twee uitvoeringen, welke Windows, geschatte kosten, het lijstje voor de winkel |
 | [Bijlage D. De keuze voor de verbinding naar buiten](bijlage-d-verbinding.md) | waarom Cloudflare, NetBird als optie, wat is afgevallen |
 

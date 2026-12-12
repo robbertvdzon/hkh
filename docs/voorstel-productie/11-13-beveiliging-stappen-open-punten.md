@@ -28,20 +28,22 @@
 2. **Verbinding naar buiten:** het domein `historischekringheemskerk-api.nl` aanvragen en bij
    Cloudflare zetten, de tunnel inrichten, en `api.historischekringheemskerk.nl` ernaar laten
    verwijzen.
-3. **De eerste modules** in `hkh-server`: inloggen, archief en logboek, overgenomen na nalopen of
+3. **Het ontwerp van de API en van de database,** nieuw, met bijlage A en B als lijst van wat erin
+   moet.
+4. **De eerste modules** in `hkh-server`: inloggen, archief en logboek, overgenomen na nalopen of
    nieuw geschreven, met de tests van het proefmodel als lijst. De uitkomsten van de AI over het
    archief overzetten. hkh-workflow meldt zich daarna bij de nieuwe plek.
-4. **Redactie in Kotlin:** inhoud, opbouwen, uploads, formulieren, met de overgezette tests.
-5. **Publiceren naar de hosting**, eerst alleen naar `test`.
-6. **Inhoud overzetten** van de proefomgeving op het cluster naar de database van productie, en publiceren naar
+5. **Redactie in Kotlin:** inhoud, opbouwen, uploads, formulieren, met de overgezette tests.
+6. **Publiceren naar de hosting**, eerst alleen naar `test`.
+7. **Inhoud overzetten** van de proefomgeving op het cluster naar de database van productie, en publiceren naar
    `new`.
-7. **Productie naar test kopiëren.**
-8. **Proefperiode:** de redactie werkt in het nieuwe beheer, `new` is de site, `www` is nog
+8. **Productie naar test kopiëren.**
+9. **Proefperiode:** de redactie werkt in het nieuwe beheer, `new` is de site, `www` is nog
    WordPress.
-9. **De wissel van `www`**, met de doorverwijzingen.
-10. **Het proefmodel uit:** het cluster uit. De repository `hkh` blijft staan als naslag.
+10. **De wissel van `www`**, met de doorverwijzingen.
+11. **Het proefmodel uit:** het cluster uit. De repository `hkh` blijft staan als naslag.
 
-Stap 1 tot en met 3 leveren al iets bruikbaars op: het logboek en het opvragen op afstand draaien
+Stap 1 tot en met 4 leveren al iets bruikbaars op: het logboek en het opvragen op afstand draaien
 dan bij de HKH en niet meer thuis.
 
 ## 13. Nog te beslissen of uit te zoeken

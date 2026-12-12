@@ -88,12 +88,15 @@ Zo gaat het in zijn werk:
 - **Per module bewust beslissen:** nieuw schrijven, of overnemen uit het proefmodel na nalopen.
   Niets komt er ongezien in. De kolom Herkomst in de tabel hierboven zegt per module wat het
   uitgangspunt is.
+- **De adressen en de tabellen worden opnieuw ontworpen.** Bijlage A en B zijn een inventaris van
+  het proefmodel, om niets te vergeten; de namen en de indeling daar hoeven niet terug te komen. Het
+  ontwerp van de nieuwe API en van het nieuwe schema is een aparte stap, vóór het bouwen.
 - **De tests van het proefmodel zijn de lijst van wat het moet kunnen.** In die tests liggen de
   uitzonderingen vast die onderweg zijn opgelost. Ze worden per module overgezet of vervangen, zodat
   er geen ongemerkt verdwijnt.
 - **Eén overzetting van gegevens:** de uitkomsten van de AI over de ruim 5.000 lange stukken van het
   archief. Die hebben veel tijd en rekenwerk gekost en worden overgenomen in de nieuwe database,
-  niet opnieuw gemaakt. De inhoud van de site wordt in stap 6 overgezet ([hoofdstuk 12](11-13-beveiliging-stappen-open-punten.md)).
+  niet opnieuw gemaakt. De inhoud van de site wordt in stap 7 overgezet ([hoofdstuk 12](11-13-beveiliging-stappen-open-punten.md)).
 
 Wat niet meekomt naar de nieuwe repository: de Python-redactie, de Flutter-beheerapp
 (`frontend-admin`), alles onder `deploy/` (OpenShift, ArgoCD, sealed secrets), de previews per pull
@@ -214,9 +217,8 @@ Voorstel:
 Het resultaat: de server geeft bij zoeken alleen nog JSON terug, en een bezoeker die door
 zoekresultaten bladert, belast de Windows-server nauwelijks.
 
-Een bijkomend punt: in de code staat het adres van het proefmodel op het cluster vast, ook in
-eerder opgeslagen antwoorden van de AI. Dat moet een instelling worden, en de opgeslagen antwoorden
-moeten bij het overzetten worden omgezet.
+Een bijkomend punt: in het proefmodel staat het adres van het cluster vast in de code. In de nieuwe
+opzet is dat een instelling.
 
 ---
 
