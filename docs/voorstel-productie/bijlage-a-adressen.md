@@ -7,9 +7,8 @@ vergeten wordt.
 De nieuwe site wordt opnieuw opgezet ([hoofdstuk 5](05-hkh-server.md)). De adressen worden daarbij
 opnieuw ontworpen: de namen en de indeling hieronder zijn die van het proefmodel en hoeven niet
 terug te komen. De kolom "In de nieuwe opzet" zegt alleen of de functie nodig blijft. Het ontwerp
-van de nieuwe API is een aparte stap, vóór het bouwen.
+van de nieuwe API staat in [hoofdstuk 15](15-ontwerp-van-de-api.md).
 
-![De groepen van adressen van hkh-server en wie ze aanroept: de site in de browser, het beheer in de browser, hkh-workflow en de container van de AI](afbeeldingen/api.svg)
 
 ## A1. Voor bezoekers van de site
 

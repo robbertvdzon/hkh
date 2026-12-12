@@ -90,7 +90,8 @@ Zo gaat het in zijn werk:
   uitgangspunt is.
 - **De adressen en de tabellen worden opnieuw ontworpen.** Bijlage A en B zijn een inventaris van
   het proefmodel, om niets te vergeten; de namen en de indeling daar hoeven niet terug te komen. Het
-  ontwerp van de nieuwe API en van het nieuwe schema is een aparte stap, vóór het bouwen.
+  ontwerp van de nieuwe API staat in [hoofdstuk 15](15-ontwerp-van-de-api.md); het nieuwe schema
+  van de database volgt daaruit.
 - **De tests van het proefmodel zijn de lijst van wat het moet kunnen.** In die tests liggen de
   uitzonderingen vast die onderweg zijn opgelost. Ze worden per module overgezet of vervangen, zodat
   er geen ongemerkt verdwijnt.

@@ -28,8 +28,9 @@
 2. **Verbinding naar buiten:** het domein `historischekringheemskerk-api.nl` aanvragen en bij
    Cloudflare zetten, de tunnel inrichten, en `api.historischekringheemskerk.nl` ernaar laten
    verwijzen.
-3. **Het ontwerp van de API en van de database,** nieuw, met bijlage A en B als lijst van wat erin
-   moet.
+3. **Het ontwerp van de API en van de database.** Het ontwerp van de API staat in
+   [hoofdstuk 15](15-ontwerp-van-de-api.md); het schema van de database volgt daaruit, met bijlage B
+   als lijst van wat erin moet.
 4. **De eerste modules** in `hkh-server`: inloggen, archief en logboek, overgenomen na nalopen of
    nieuw geschreven, met de tests van het proefmodel als lijst. De uitkomsten van de AI over het
    archief overzetten. hkh-workflow meldt zich daarna bij de nieuwe plek.
