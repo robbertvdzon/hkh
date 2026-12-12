@@ -20,7 +20,8 @@ meer open.**
 | B24 | Een inlog verloopt na drie maanden niet gebruiken. Wie de site tussendoor gebruikt, blijft ingelogd. |
 | B27 | Tegen spam: een onzichtbaar veld en een grens per uur. Cloudflare Turnstile komt erbij als er spam komt. |
 | C4 | De back-up gaat elke nacht naar een netwerkschijf van de andere server (waar ook hkh-workflow draait) en blijft daar een maand. Eén keer per week gaat hij ook versleuteld naar de hosting; daar blijven de laatste drie staan. |
-| R1 | **Drie rechten:** Nieuws en nieuwsbrieven, Agenda en exposities, en Berichten. Een recht is het hele onderdeel: wie Agenda en exposities heeft, mag ook publiceren en de deelnemerslijsten en wachtlijsten zien. De losse rechten Publiceren, Inschrijvingen, Pagina's en Redacteuren zijn vervallen. |
+| R1 | **Vier rechten:** Nieuws en nieuwsbrieven, Agenda en exposities, Berichten, en Meekijken. Een recht is het hele onderdeel: wie Agenda en exposities heeft, mag ook publiceren en de deelnemerslijsten en wachtlijsten zien. De losse rechten Publiceren, Inschrijvingen, Pagina's en Redacteuren zijn vervallen. |
+| R5 | **Twee niveaus in het technische beheer.** De beheerder mag alles. Wie het recht Meekijken heeft, ziet de status, de statistieken, de logboeken en de back-ups, maar kan niets wijzigen of in gang zetten. |
 | R2 | **Alleen de beheerder** (de rol `technical`) voegt redacteuren en medewerkers toe en kent rechten toe. |
 | R3 | **In het beheer staan alleen nieuws, nieuwsbrieven, agenda en exposities.** Al het andere (homepage, vaste pagina's, menu, openingstijden, adres) staat in de sjablonen in de code. Het onderdeel Pagina's is uit de API gehaald. |
 | R4 | Nieuwsbrieven en exposities krijgen op de site een eigen pagina in het menu en een plek op de homepage. Een nieuwsbrief is een bericht van de soort `newsletter`; een expositie is een activiteit van de soort `exhibition`. |
@@ -48,7 +49,7 @@ Deze punten zijn in het ontwerp verwerkt.
 | B30 | Een back-up terugzetten op productie hoeft niet eerst op test. Het beheer vraagt één keer om bevestiging. |
 | B32 | Geen grens aan het aantal samenvattingen per nacht. Het verbruik is te volgen in het technische beheer. |
 | B33 | Test vullen neemt alles mee, ook inschrijvingen, berichten, accounts en gesprekken. Alleen de inlogs en de nog te versturen e-mails niet (zie deel 3). |
-| C1 | De server verstuurt zelf e-mail. Via welke mailserver staat in het instellingenbestand. |
+| C1 | De server verstuurt zelf e-mail, via een gewone SMTP-server met een account. De gegevens daarvan komen in het instellingenbestand; ze worden nog opgezocht. |
 | C2 | Het ontwerp gaat ervan uit dat het abonnement alle vragen toestaat. |
 | C3 | Een stuk is van Heemskring als bij de bronvelden in ZCBS staat: Medium: Heemskring Magazine. |
 

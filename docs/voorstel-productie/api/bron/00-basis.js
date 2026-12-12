@@ -152,7 +152,7 @@ const T = {
   user: {
     id: 'het nummer van het account', name: 'de naam, zoals Google die geeft; voor redacteuren zoals ingevuld in Redacteuren', email: 'het Google-adres waarmee wordt ingelogd',
     role: '`visitor` (bezoeker), `staff` (medewerker van de HKH), `editor` (redacteur) of `technical` (technisch beheerder)',
-    permissions: 'de rechten in het beheer: `news`, `activities`, `messages`. Leeg bij een bezoeker; een technisch beheerder heeft ze altijd alle zeven',
+    permissions: 'de rechten in het beheer: `news`, `activities`, `messages`, `monitor`. Leeg bij een bezoeker; een technisch beheerder heeft ze altijd alle zeven',
     notifyByEmail: 'of deze persoon een e-mail krijgt bij een nieuw bericht of een nieuwe aanmelding als lid; werkt alleen met het recht `messages`',
     lastLoginAt: 'de laatste keer inloggen; `null` als de persoon nog nooit heeft ingelogd'
   },

@@ -14,7 +14,9 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
   doesnt: 'De vaste teksten van de site wijzigen: die staan in de sjablonen in de code. Iets technisch: geen containers, hosting, logboek of back-up. Het archief wijzigen: dat komt uit ZCBS.',
   rights: [['news', 'Nieuws en nieuwsbrieven', 'nieuwsberichten en nieuwsbrieven maken, wijzigen, verwijderen en publiceren'],
            ['activities', 'Agenda en exposities', 'activiteiten en exposities maken, wijzigen, afgelasten, verwijderen en publiceren; instellen hoe inschrijven werkt; en de deelnemerslijsten en wachtlijsten zien en bewerken'],
-           ['messages', 'Berichten', 'contactberichten en aanmeldingen als lid lezen en afhandelen']],
+           ['messages', 'Berichten', 'contactberichten en aanmeldingen als lid lezen en afhandelen'],
+           ['monitor', 'Meekijken', 'het technische beheer bekijken zonder iets te kunnen wijzigen: de status, de statistieken, de logboeken en de back-ups. Dit recht werkt in de Techniek-API, niet hier'],
+           ['(de rol `technical`)', 'Beheerder', 'alles: de vier rechten hierboven, het hele technische beheer bedienen, en redacteuren en medewerkers toevoegen en rechten toekennen. Dit is geen recht maar een rol']],
   how: [
     { h: 'Wat in het beheer staat en wat in de sjablonen', p: [
       'In het beheer staat alleen wat de redactie zelf bijhoudt: nieuws, nieuwsbrieven, agenda en exposities. Elk van de vier heeft op de site een eigen pagina in het menu, en de nieuwste staan op de homepage.',
@@ -22,9 +24,10 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       'Een nieuwsbrief is een bericht van de soort `newsletter`, met een pdf erbij. Een expositie is een activiteit van de soort `exhibition`, meestal met een begin- en einddatum en zonder inschrijven.'
     ] },
     { h: 'Wie wat mag', p: [
-      'Er zijn drie rechten: Nieuws en nieuwsbrieven, Agenda en exposities, en Berichten. Een redacteur krijgt er een of meer.',
+      'Er zijn twee niveaus. De beheerder mag alles. Ieder ander krijgt een of meer van vier rechten: Nieuws en nieuwsbrieven, Agenda en exposities, Berichten, en Meekijken.',
       'Een recht is het hele onderdeel. Wie Agenda en exposities heeft, mag activiteiten maken en wijzigen, ze zelf publiceren, en de deelnemerslijsten en wachtlijsten zien. Er is geen apart recht om te publiceren of om inschrijvingen te zien.',
-      'De beheerder (de rol `technical`) mag alles. Alleen de beheerder voegt redacteuren en medewerkers toe en kent rechten toe.'
+      'Meekijken is voor iemand die het technische beheer mag zien, maar er niets in mag veranderen: de status van de server, de statistieken van bezoek en van de AI, de logboeken en de back-ups. Alle knoppen die iets doen, zijn voor hem uitgeschakeld.',
+      'De beheerder (de rol `technical`) mag alles. Alleen de beheerder voegt redacteuren en medewerkers toe en kent rechten toe. Er kunnen meer beheerders zijn.'
     ] },
     { h: 'Opslaan is niet publiceren', pFirst: true, p: [
       'Van elk bericht en elke activiteit bestaan twee versies. De werkversie is wat de redactie in het beheer ziet en bewerkt. De gepubliceerde versie is wat op de site staat. Opslaan verandert alleen de werkversie; een bezoeker merkt er niets van.',
@@ -298,7 +301,7 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       tech: ['Bestaat er al een account met dit adres (een bezoeker), dan wordt dat account redacteur en houdt het zijn gesprekken. Anders komt er een rij in `users` zonder het nummer van Google; dat wordt bij de eerste keer inloggen gezet.',
              'Het adres wordt in kleine letters bewaard en vergeleken.', logRule],
       body: { name: 'R. Smit', email: 'r.smit@example.nl', role: 'editor', permissions: ['activities'], notifyByEmail: false }, opt: ['notifyByEmail'],
-      bodyF: { role: '`editor` of `technical`', permissions: 'de rechten; bij `technical` wordt dit genegeerd, want die heeft ze alle drie' },
+      bodyF: { role: '`editor` of `technical`', permissions: 'de rechten; bij `technical` wordt dit genegeerd, want die heeft ze alle vier' },
       status: 201, res: Object.assign({}, editor, { id: 'usr_19', name: 'R. Smit', email: 'r.smit@example.nl', permissions: ['activities'], notifyByEmail: false, lastLoginAt: null }),
       codes: [C.created, [409, 'dit adres is al redacteur (code `already_editor`)'], C.invalid, C.unauth, [403, 'geen beheerder']] },
     { m: 'PUT', p: '/editors/{id}', t: 'De naam, rol of rechten van iemand wijzigen', right: 'beheerder', pp: { id: 'editor' }, types: ['user'],

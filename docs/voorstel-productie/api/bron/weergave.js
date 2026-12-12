@@ -16,7 +16,7 @@ function auth(e) {
     if (e.right === 'elk') return { c: 'login', short: 'redacteur', long: 'Inlog als redacteur; elk recht is genoeg.' };
     return { c: 'login', short: 'redacteur · inhoud', long: 'Inlog als redacteur, met het recht Nieuws en nieuwsbrieven of Agenda en exposities. Het adres werkt alleen op de onderdelen waar de redacteur recht op heeft.' };
   }
-  if (g.id === 'technical') return { c: 'login', short: 'technisch beheerder', long: 'Inlog met de rol technisch beheerder (`technical`).' };
+  if (g.id === 'technical') return e.m === 'GET' ? { c: 'login', short: 'beheerder of meekijken', long: 'Inlog als beheerder (de rol `technical`), of met het recht Meekijken (`monitor`).' } : { c: 'login', short: 'beheerder', long: 'Inlog als beheerder (de rol `technical`). Het recht Meekijken is hier niet genoeg: dit adres verandert iets of zet iets in gang.' };
   if (g.id === 'workflow') return { c: 'key', short: 'sleutel hkh-workflow', long: 'De eigen sleutel van het programma hkh-workflow. Geen inlog van een persoon.' };
   return { c: 'key', short: 'alleen binnen de server', long: 'De sleutel van de container van de AI of van de bijwerker. Van buiten niet bereikbaar.' };
 }

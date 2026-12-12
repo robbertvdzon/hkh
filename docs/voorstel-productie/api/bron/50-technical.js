@@ -5,8 +5,8 @@ const logRule = 'Schrijft een regel in `action_log`: wie, wat en wanneer.';
 const period = [{ name: 'from', desc: 'vanaf dit tijdstip' }, { name: 'to', desc: 'tot dit tijdstip' }];
 
 APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a',
-  who: 'Het technische beheer, voor de technisch beheerder.',
-  access: 'Inlog met de rol `technical`. Een redacteur krijgt op alles 403. Elke aanroep die iets verandert, komt in het logboek met wie hem deed.',
+  who: 'Het technische beheer, voor de beheerder en voor wie mag meekijken.',
+  access: 'Twee niveaus. De beheerder (de rol `technical`) mag alles. Wie het recht Meekijken (`monitor`) heeft, mag alle adressen die alleen iets opvragen (GET) en geen enkel adres dat iets verandert of in gang zet: dat geeft 403. Ieder ander krijgt op alles 403. Elke aanroep die iets verandert, komt in het logboek met wie hem deed.',
   does: 'De server en alles eromheen volgen en bedienen: containers, hosting, archief, AI, hkh-workflow, e-mail, logboek, back-up.',
   doesnt: 'De inhoud van de site wijzigen. Persoonsgegevens van bezoekers tonen: geen namen bij vragen aan de AI, geen inschrijvingen, e-mailadressen alleen afgekort.',
   how: [
