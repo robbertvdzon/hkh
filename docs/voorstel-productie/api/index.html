@@ -205,8 +205,8 @@ const runSteps = [{ name: 'pdf\'s verwerken', status: 'succeeded', startedAt: '2
 const backup = { id: 'bck_20270312', status: 'done', trigger: 'schedule', startedAt: '2027-03-12T02:00:00+01:00', finishedAt: '2027-03-12T02:01:10+01:00', bytes: 50331648,
   contains: ['database-production', 'database-test', 'uploads'], onDisk: true, onHosting: true, error: null };
 const restore = { id: 'rst_4', backupId: 'bck_20270312', target: 'test', status: 'done', by: 'M. Jansen', startedAt: '2027-03-12T20:00:00+01:00', finishedAt: '2027-03-12T20:03:00+01:00', error: null };
-const refresh = { id: 'rfr_3', status: 'done', by: 'M. Jansen', startedAt: '2027-03-12T20:50:00+01:00', finishedAt: '2027-03-12T20:53:00+01:00', copied: { content: true, archive: true, registrations: 'anonymised' }, error: null };
-const assistantSettings = { model: 'large', concurrent: 2, maxSeconds: 180, perVisitorPerDay: 10, perDayTotal: 150, shortAnswerFirst: true, unpublishedHeemskring: 'find_only', enabledForVisitors: true };
+const refresh = { id: 'rfr_3', status: 'done', by: 'M. Jansen', startedAt: '2027-03-12T20:50:00+01:00', finishedAt: '2027-03-12T20:53:00+01:00', error: null };
+const assistantSettings = { model: 'large', concurrent: 2, maxSeconds: 180, perAddressPerQuarter: 10, shortAnswerFirst: true, unpublishedHeemskring: 'find_only', enabledForVisitors: true };
 
 // ---------- antwoordcodes die vaak terugkomen
 const C = {
@@ -237,6 +237,8 @@ const PP = {
   message: ['het nummer van het bericht', 'msg_204', 'Uit `GET /v1/editorial/messages`.'],
   publication: ['het nummer van de publicatie', 'pub_120', 'Uit het antwoord op `POST /v1/editorial/publications`, of uit de lijst.'],
   editor: ['het nummer van de persoon', 'usr_14', 'Uit `GET /v1/editorial/editors`.'],
+  staff: ['het nummer van de medewerker', 'usr_21', 'Uit `GET /v1/editorial/staff`.'],
+  questionTech: ['het nummer van de vraag', 'qst_2', 'Uit `GET /v1/technical/assistant/questions`.'],
   container: ['de naam van de container', 'hkh-server-production', 'Uit `GET /v1/technical/containers`. Er zijn er zeven, met vaste namen.'],
   update: ['het nummer van de update', 'upd_55', 'Uit het antwoord op het starten van de update, of uit `GET /v1/technical/updates`.'],
   upload: ['het nummer van de keer sturen', 'upl_310', 'Uit het antwoord op `POST /v1/technical/hosting/uploads`, of uit de lijst.'],
@@ -275,7 +277,7 @@ const G = {
 const T = {
   user: {
     id: 'het nummer van het account', name: 'de naam, zoals Google die geeft; voor redacteuren zoals ingevuld in Redacteuren', email: 'het Google-adres waarmee wordt ingelogd',
-    role: '`visitor` (bezoeker), `editor` (redacteur) of `technical` (technisch beheerder)',
+    role: '`visitor` (bezoeker), `staff` (medewerker van de HKH), `editor` (redacteur) of `technical` (technisch beheerder)',
     permissions: 'de rechten in het beheer: `pages`, `news`, `activities`, `registrations`, `messages`, `publish`, `editors`. Leeg bij een bezoeker; een technisch beheerder heeft ze altijd alle zeven',
     notifyByEmail: 'of deze persoon een e-mail krijgt bij een nieuw bericht of een nieuwe aanmelding als lid; werkt alleen met het recht `messages`',
     lastLoginAt: 'de laatste keer inloggen; `null` als de persoon nog nooit heeft ingelogd'
@@ -300,7 +302,7 @@ const T = {
     'answer.id': 'het nummer van het antwoord; nodig om de bronnen op te vragen of het antwoord te delen', 'answer.text': 'het antwoord, als Markdown',
     'answer.sources': 'de stukken waarop het antwoord steunt, voor zover ze openbaar zijn of genoemd mogen worden',
     'sources[].collection': 'de collectie van het stuk', 'sources[].number': 'het nummer van het stuk', 'sources[].title': 'de titel van het stuk', 'sources[].date': 'de datering van het stuk',
-    'sources[].public': '`true` als de bezoeker het stuk kan openen; `false` bij een nummer van Heemskring dat nog niet vrij is: dan wordt het alleen genoemd',
+    'sources[].public': '`true` als iedereen het stuk kan openen; `false` bij een nummer van Heemskring dat nog niet vrij is: openen kan dan alleen een medewerker',
     'answer.notPublicSources': 'het aantal gebruikte bronnen dat niet getoond wordt'
   },
   conversation: { id: 'het nummer van het gesprek; lang en niet te raden, want wie het kent kan het gesprek lezen', createdAt: 'wanneer het gesprek begon', questions: 'de vragen van het gesprek, oudste eerst' },
@@ -352,7 +354,7 @@ const T = {
     id: 'het nummer van de inschrijving', activityId: 'de activiteit waar de inschrijving bij hoort', status: '`registered` (heeft een plaats), `waitlisted` (staat op de wachtlijst) of `cancelled` (afgemeld)',
     name: 'de naam van de inschrijver', email: 'het e-mailadres; hier gaat de bevestiging heen', phone: 'het telefoonnummer, of `null`', persons: 'het aantal personen, de inschrijver meegeteld',
     remark: 'de opmerking van de inschrijver of van de redactie, of `null`', source: '`site` (zelf ingeschreven) of `manual` (door de redactie toegevoegd)', createdAt: 'wanneer de inschrijving is gedaan; bepaalt de volgorde op de wachtlijst',
-    waitlistPosition: 'de plaats op de wachtlijst, vanaf 1; `null` als de inschrijving daar niet op staat', cancelledAt: 'wanneer er is afgemeld, of `null`', cancelledBy: '`visitor` (zelf, via de link), de naam van de redacteur, of `null`'
+    waitlistPosition: 'de plaats op de wachtlijst, vanaf 1; `null` als de inschrijving daar niet op staat', cancelledAt: 'wanneer er is afgemeld, of `null`', cancelledBy: '`visitor` (zelf, via de link), `replaced` (vervallen omdat dezelfde persoon met een nieuwe inschrijving een plaats kreeg), de naam van de redacteur, of `null`'
   },
   message: {
     id: 'het nummer van het bericht', kind: '`contact` (het contactformulier) of `membership` (een aanmelding als lid)', status: '`new` (nog niet opgepakt), `in_progress` (iemand is ermee bezig) of `done` (afgehandeld)',
@@ -422,14 +424,14 @@ const T = {
     status: '`running`, `done` of `failed`', by: 'de naam van wie het startte'
   },
   refresh: {
-    id: 'het nummer van deze keer vullen', status: '`running`, `done` of `failed`', by: 'de naam van wie het startte', copied: 'wat er is gekopieerd',
-    'copied.content': 'pagina\'s, nieuws, agenda en de geüploade bestanden', 'copied.archive': 'het archief en de zoekindex', 'copied.registrations': '`anonymised` of `none`'
+    id: 'het nummer van deze keer vullen', status: '`running`, `done` of `failed`', by: 'de naam van wie het startte',
+    
   },
   assistantSettings: {
     model: '`large` (het beste model) of `small` (sneller en zuiniger)', concurrent: 'hoeveel vragen er tegelijk mogen lopen; de rest wacht', maxSeconds: 'na hoeveel seconden een vraag wordt afgebroken',
-    perVisitorPerDay: 'hoeveel vragen één bezoeker per dag mag stellen', perDayTotal: 'hoeveel vragen alle bezoekers samen per dag mogen stellen; beschermt de limiet van het abonnement',
+    perAddressPerQuarter: 'hoeveel vragen er per kwartier van één internetadres mogen komen; bedoeld tegen robots, niet als grens voor gewone bezoekers',
     shortAnswerFirst: 'of de AI eerst een kort antwoord geeft en daarna de toelichting',
-    unpublishedHeemskring: 'wat de AI mag met nummers van Heemskring die nog niet vrij zijn: `off` (niet gebruiken), `find_only` (gebruiken om iets te vinden en kort te noemen, niet citeren) of `free` (vrij gebruiken)',
+    unpublishedHeemskring: 'wat de AI voor een gewone bezoeker mag met nummers van Heemskring die nog niet vrij zijn (voor een medewerker mag de AI ze altijd vrij gebruiken): `off` (niet gebruiken), `find_only` (gebruiken om iets te vinden en kort te noemen, niet citeren) of `free` (vrij gebruiken)',
     enabledForVisitors: '`false` zet de vraagbaak uit voor bezoekers'
   }
 };
@@ -444,18 +446,19 @@ APIS.push({ id: 'auth', name: 'Inloggen', base: '/v1/auth', color: 'w',
   how: [
     { h: 'Wie kan inloggen', p: [
       'Iedereen met een Google-account kan inloggen. De server kent zelf geen wachtwoorden: Google stelt vast wie iemand is, de server bepaalt daarna wat die persoon mag.',
-      'Er zijn drie rollen. Een `visitor` is een bezoeker die inlogt om gesprekken met de AI te bewaren. Een `editor` is een redacteur, met een of meer rechten in het beheer. Een `technical` is de technisch beheerder, die alles mag.',
-      'Wie redacteur is, bepaalt een andere redacteur met het recht Redacteuren, door het Google-adres toe te voegen. Wie inlogt met een adres dat daar niet staat, is bezoeker.'
+      'Er zijn vier rollen. Een `visitor` is een bezoeker die inlogt om gesprekken met de AI te bewaren. Een `staff` is een medewerker van de HKH: die krijgt van de AI ook antwoorden uit nummers van Heemskring die nog niet vrij zijn, en kan die nummers openen. Een `editor` is een redacteur, met een of meer rechten in het beheer. Een `technical` is de technisch beheerder, die alles mag. Een redacteur en een technisch beheerder zijn ook medewerker.',
+      'Wie medewerker of redacteur is, bepaalt een redacteur met het recht Redacteuren, door het Google-adres toe te voegen aan de lijst. Wie inlogt met een adres dat op geen van beide lijsten staat, is bezoeker.'
     ] },
     { h: 'De gang van zaken', steps: [
       'De pagina vraagt `GET /config` op en toont de knop “Inloggen met Google”.',
       'De bezoeker logt in bij Google, in een venster van Google. De browser krijgt van Google een bewijs terug.',
       'De pagina stuurt dat bewijs naar `POST /sessions` en krijgt een inlog (`token`) terug, met wie het is en wat die mag.',
       'De pagina bewaart de inlog in de browser en stuurt hem bij elke volgende aanroep mee.',
-      'Na zeven dagen is de inlog verlopen. Elke aanroep geeft dan 401 en de pagina toont de knop opnieuw.'
+      'Een inlog blijft werken zolang hij wordt gebruikt. Pas na dertig dagen niet gebruiken is hij verlopen; een aanroep geeft dan 401 en de pagina toont de knop opnieuw.'
     ] },
     { h: 'Wat een inlog is', p: [
       'Een inlog is een lange willekeurige code die de server bij het inloggen maakt. De server bewaart er alleen een vingerafdruk van (een hash); wie de database leest, kan er dus niet mee inloggen.',
+      'Een inlog die nooit verloopt, is er bewust niet: raakt een telefoon of laptop zoek, dan houdt de toegang vanzelf op, en uitloggen maakt er meteen een eind aan.',
       'De rol en de rechten zitten niet in de code zelf. De server zoekt ze bij elke aanroep op. Haalt iemand een redacteur weg, dan werkt dat bij diens eerstvolgende aanroep.',
       'Test en productie hebben elk hun eigen accounts en inlogs. Een inlog van test werkt niet op productie.'
     ] }
@@ -468,7 +471,7 @@ APIS.push({ id: 'auth', name: 'Inloggen', base: '/v1/auth', color: 'w',
       resF: { googleClientId: 'het nummer waarmee deze site bij Google bekend is; de knop van Google heeft het nodig' }, codes: [C.ok, C.many] },
     { m: 'POST', p: '/sessions', t: 'Inloggen met het bewijs van Google', auth: 'geen', types: ['user'],
       f: ['Wisselt het bewijs van Google om voor een inlog van de HKH.',
-          'Staat het Google-adres bij de redacteuren, dan krijgt de persoon de rol en de rechten die daar zijn ingesteld. Anders is het een bezoeker. Bij de eerste keer inloggen maakt de server voor een bezoeker vanzelf een account aan; er is geen apart aanmelden.',
+          'Staat het Google-adres bij de redacteuren of de medewerkers, dan krijgt de persoon de rol en de rechten die daar zijn ingesteld. Anders is het een bezoeker. Bij de eerste keer inloggen maakt de server voor een bezoeker vanzelf een account aan; er is geen apart aanmelden.',
           'Eerdere inlogs van dezelfde persoon blijven geldig. Iemand kan dus op de telefoon en op de computer tegelijk ingelogd zijn.'],
       tech: ['Controleert het bewijs zelf, zonder Google aan te roepen: de handtekening (met de openbare sleutels van Google, die de server een dag onthoudt), of het voor deze site is uitgegeven, of het niet is verlopen, en of Google het e-mailadres heeft bevestigd.',
              'Zoekt het account in `users` op het vaste nummer dat Google aan de persoon geeft. Staat dat er niet, dan op het e-mailadres: zo wordt een redacteur gevonden die is toegevoegd maar nog nooit inlogde, en het nummer van Google wordt dan bij het account gezet.',
@@ -477,13 +480,13 @@ APIS.push({ id: 'auth', name: 'Inloggen', base: '/v1/auth', color: 'w',
              'Een mislukte poging komt in `log_events`, zonder het bewijs. Na tien pogingen per minuut vanaf één adres volgt 429.'],
       body: { googleIdToken: 'eyJhbGciOi…' }, bodyF: { googleIdToken: 'het bewijs dat Google aan de browser gaf (een “ID token”); een paar minuten geldig' },
       status: 201, res: { token: 'hkh_s_4f9a2c…', expiresAt: '2027-03-19T11:00:00+01:00', user },
-      resF: { token: 'de inlog; meesturen bij elke volgende aanroep als `Authorization: Bearer hkh_s_4f9a2c…`. Wordt alleen hier getoond', expiresAt: 'tot wanneer de inlog werkt: zeven dagen na het inloggen', user: 'wie er is ingelogd' },
+      resF: { token: 'de inlog; meesturen bij elke volgende aanroep als `Authorization: Bearer hkh_s_4f9a2c…`. Wordt alleen hier getoond', expiresAt: 'tot wanneer de inlog werkt als hij niet meer wordt gebruikt: dertig dagen na het laatste gebruik', user: 'wie er is ingelogd' },
       codes: [C.created, [401, 'het bewijs van Google klopt niet, is verlopen of is niet voor deze site'], [422, 'er is geen bewijs meegestuurd'], C.many] },
     { m: 'GET', p: '/session', t: 'Wie ben ik, en wat mag ik', auth: 'elke inlog', types: ['user'],
       f: ['Het beheer roept dit aan bij het openen, om te bepalen welke onderdelen in het menu komen. De site roept het aan om te tonen dat iemand is ingelogd.',
           'Het antwoord geeft de rechten zoals ze nu zijn, niet zoals ze bij het inloggen waren.'],
-      tech: ['Zoekt de SHA-256 van de meegestuurde code op in `sessions` en controleert de verloopdatum.', 'Leest de rol en de rechten uit `users`. Deze opzoeking gebeurt op dezelfde manier bij elke aanroep van elke API met een inlog.'],
-      res: { expiresAt: '2027-03-19T11:00:00+01:00', user }, resF: { expiresAt: 'tot wanneer de inlog werkt', user: 'wie er is ingelogd' }, codes: [C.ok, C.unauth] },
+      tech: ['Zoekt de SHA-256 van de meegestuurde code op in `sessions` en controleert de verloopdatum.', 'Schuift de verloopdatum op naar dertig dagen vanaf nu. Dat gebeurt bij elke aanroep met een inlog, maar wordt ten hoogste één keer per dag weggeschreven.', 'Leest de rol en de rechten uit `users`. Deze opzoeking gebeurt op dezelfde manier bij elke aanroep van elke API met een inlog.'],
+      res: { expiresAt: '2027-03-19T11:00:00+01:00', user }, resF: { expiresAt: 'tot wanneer de inlog werkt als hij niet meer wordt gebruikt', user: 'wie er is ingelogd' }, codes: [C.ok, C.unauth] },
     { m: 'DELETE', p: '/session', t: 'Uitloggen', auth: 'elke inlog', status: 204,
       f: ['De inlog waarmee de aanroep is gedaan, werkt daarna niet meer. Inlogs op andere apparaten blijven werken.'],
       tech: ['Verwijdert de rij uit `sessions`.', 'Verlopen inlogs die nooit zijn uitgelogd, ruimt de nachtelijke opruiming op.'],
@@ -502,7 +505,7 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
     ] },
     { h: 'Het archief', p: [
       'Het archief is een kopie van wat in ZCBS staat. De server leest die elke nacht in (zie de Techniek-API). Zoeken gebeurt in die kopie; ZCBS zelf wordt bij een zoekvraag niet aangeroepen.',
-      'Een stuk dat in ZCBS niet op gepubliceerd staat, komt nooit in zoekresultaten. Vraagt iemand het rechtstreeks op, dan is het antwoord 404, alsof het niet bestaat. Eén uitzondering: een nummer van Heemskring dat nog niet vrij is, geeft 403 met de mededeling dat het nog niet openbaar is. Dat is nodig omdat de AI zo\'n nummer als bron kan noemen.',
+      'Een stuk dat in ZCBS niet op gepubliceerd staat, komt nooit in zoekresultaten. Vraagt iemand het rechtstreeks op, dan is het antwoord 404, alsof het niet bestaat. Eén uitzondering: een nummer van Heemskring dat nog niet vrij is, geeft 403 met de mededeling dat het alleen voor medewerkers beschikbaar is. Dat is nodig omdat een antwoord van de AI zo\'n nummer als bron kan noemen, en dat antwoord kan zijn doorgestuurd. Een medewerker opent het nummer via de Account-API.',
       'Afbeeldingen en pdf\'s gaan niet door de server. Het antwoord bevat het adres op de hosting en de browser haalt het bestand daar zelf op.'
     ] },
     { h: 'Inschrijven, van begin tot eind', steps: [
@@ -510,7 +513,9 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
       'De bezoeker vult het formulier in. `POST /activities/{id}/registrations` schrijft in. Is er plaats, dan heeft de inschrijving een plaats. Is het vol en is er een wachtlijst, dan komt de hele inschrijving op de wachtlijst.',
       'De bezoeker krijgt een e-mail met de bevestiging en een link om af te melden. In die link zit een geheime code.',
       'Achter de link toont de site met `GET /registrations/{code}` waar het om gaat, en vraagt om een bevestiging. Pas daarna meldt `DELETE /registrations/{code}` af.',
-      'Komt er een plaats vrij, dan loopt de server de wachtlijst af in volgorde van inschrijven. Elke inschrijving die in de vrije plaatsen past, krijgt een plaats en een e-mail. Een inschrijving die niet past (bijvoorbeeld vier personen bij twee vrije plaatsen) blijft staan en houdt haar plek.'
+      'Komt er een plaats vrij, dan schuift er niemand vanzelf door. Iedereen op de wachtlijst krijgt een e-mail dat er plaats is, met een link naar de activiteit. Wie het eerst opnieuw inschrijft, heeft de plaats.',
+      'Krijgt iemand zo een plaats, en stond hetzelfde e-mailadres op de wachtlijst met hetzelfde aantal personen, dan vervalt die inschrijving op de wachtlijst. Bij een ander aantal blijft ze staan; de persoon kan haar zelf afmelden.',
+      'Dezelfde persoon kan zich vaker inschrijven voor één activiteit, bijvoorbeeld eerst met twee personen en later nog één erbij. In de bevestiging staat dan wat er al stond en wat erbij is gekomen. Elke inschrijving heeft haar eigen link om af te melden.'
     ] },
     { h: 'Een vraag aan de AI', steps: [
       'De site vraagt `GET /assistant` op: is de vraagbaak beschikbaar, en hoeveel vragen heeft deze bezoeker nog.',
@@ -518,13 +523,15 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
       'De site vraagt om de twee seconden `GET /assistant/conversations/{id}` op en toont de voortgang, tot de vraag de status `answered`, `failed` of `cancelled` heeft.',
       'Een vervolgvraag gaat met `POST …/questions`. De AI kent dan de eerdere vragen en antwoorden.'
     ], p: [
-      'Een gesprek heeft geen eigenaar. Wie het nummer kent, kan het lezen; het nummer is daarom lang en niet te raden, en de browser bewaart het. Wie is ingelogd, kan een gesprek aan zijn account hangen via de Account-API.',
+      'Een gesprek dat hier begint, heeft geen eigenaar. Wie het nummer kent, kan het lezen; het nummer is daarom lang en niet te raden, en de browser bewaart het. Wie is ingelogd, stelt zijn vragen via de Account-API: het gesprek is dan meteen van hem, en voor een medewerker geldt daar de ruimere regel voor Heemskring.',
+      'Elk antwoord is als pdf te downloaden. De server maakt die pdf zelf, zodat hij er altijd hetzelfde uitziet.',
       'Een gesprek dat aan geen account hangt, wordt dertig dagen na de laatste vraag verwijderd.'
     ] },
     { h: 'Formulieren en misbruik', p: [
       'Elk formulier stuurt een eenmalige sleutel mee (`Idempotency-Key`). Twee keer klikken, of opnieuw versturen na een haperende verbinding, geeft daardoor één inschrijving of één bericht.',
       'Elk formulier heeft een onzichtbaar veld `website`. Een mens laat het leeg; een spamrobot vult het in en wordt daaraan herkend. Er is geen puzzel (captcha).',
-      'Per bezoeker gelden grenzen: 120 aanroepen per minuut in het algemeen, 5 ingestuurde formulieren per uur, en het aantal vragen aan de AI dat de technisch beheerder instelt. Een bezoeker is hier een internetadres; de server bewaart dat adres niet, alleen een dagelijks wisselende vingerafdruk ervan.'
+      'De grenzen zijn er tegen robots en aanvallen, niet om gewone bezoekers te beperken. Een aanroep is elke keer dat de pagina iets aan de server vraagt: een zoekopdracht, de vrije plaatsen, de stand van een vraag. Iemand die gewoon de site gebruikt, komt aan een paar per minuut.',
+      'Per internetadres: 120 aanroepen per minuut, 5 ingestuurde formulieren per uur, en een aantal vragen aan de AI per kwartier dat de technisch beheerder instelt (nu 10). Er is geen grens per dag. De server bewaart het internetadres niet, alleen een dagelijks wisselende vingerafdruk ervan.'
     ] }
   ],
   sections: [
@@ -559,10 +566,10 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
       codes: [C.ok, C.bad, C.many] },
     { m: 'GET', p: '/archive/items/{collection}/{number}', t: 'Eén archiefstuk', pp: { collection: 'collection', number: 'number' }, types: ['archiveItem'],
       f: ['Alle gegevens van één stuk, voor de pagina van dat stuk. De afbeeldingen en de pdf staan op de hosting; hier staan alleen de adressen.',
-          'Een stuk dat niet gepubliceerd is, geeft 404. Een nummer van Heemskring dat nog niet vrij is, geeft 403 met de code `not_public_yet`, zodat de site kan zeggen dat het nog niet openbaar is.'],
+          'Een stuk dat niet gepubliceerd is, geeft 404. Een nummer van Heemskring dat nog niet vrij is, geeft 403 met de code `not_public_yet`. De site toont dan dat het stuk alleen voor medewerkers beschikbaar is. Zo komt iemand uit die een doorgestuurd antwoord leest en op een bron klikt.'],
       tech: ['Leest één rij uit `archive_items`.', 'De adressen van afbeeldingen en pdf worden bij het inlezen bepaald en opgeslagen; hier worden ze alleen teruggegeven. Oude verwijzingen naar een viewer zijn daarbij al omgezet naar de pdf zelf.',
              'Het onderscheid tussen 404 en 403 hangt af van het kenmerk Heemskring dat bij het inlezen is gezet. Bij twijfel geldt 404.'],
-      res: itemFull, codes: [C.ok, [403, 'een nummer van Heemskring dat nog niet openbaar is (code `not_public_yet`)'], [404, 'het stuk bestaat niet, of is niet gepubliceerd'], C.many] }
+      res: itemFull, codes: [C.ok, [403, 'een nummer van Heemskring dat nog niet vrij is; alleen voor medewerkers (code `not_public_yet`)'], [404, 'het stuk bestaat niet, of is niet gepubliceerd'], C.many] }
   ] },
   { title: 'Activiteiten en inschrijven', eps: [
     { m: 'GET', p: '/activities/{id}/availability', t: 'Hoeveel plaatsen er vrij zijn', pp: { id: 'activityPub' },
@@ -582,12 +589,15 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
           ['Is er geen maximum, of passen alle personen nog, dan heeft de inschrijving een plaats (`registered`).',
            'Passen ze niet en is er een wachtlijst, dan komt de hele inschrijving op de wachtlijst (`waitlisted`). Een inschrijving wordt nooit gesplitst.',
            'Passen ze niet en is er geen wachtlijst, dan wordt er niets opgeslagen (409).',
-           'Hetzelfde e-mailadres kan voor één activiteit maar één inschrijving hebben; een afgemelde telt niet mee. Wie meer personen wil opgeven, meldt zich af en schrijft opnieuw in, of belt de HKH.'],
-          'De bezoeker krijgt een e-mail met de bevestiging, de plaats op de wachtlijst als dat zo is, en een link om af te melden. Het e-mailadres wordt niet eerst gecontroleerd.'],
+           'Hetzelfde e-mailadres mag zich vaker inschrijven, bijvoorbeeld om later iemand extra op te geven. Elke inschrijving staat op zichzelf en heeft een eigen link om af te melden.',
+           'Krijgt de inschrijving een plaats, en stond hetzelfde e-mailadres op de wachtlijst met precies hetzelfde aantal personen, dan vervalt die inschrijving op de wachtlijst.'],
+          'De bezoeker krijgt een e-mail met de bevestiging, de plaats op de wachtlijst als dat zo is, en een link om af te melden. Had hetzelfde adres al een inschrijving voor deze activiteit, dan staat dat erin: “U had al 2 personen ingeschreven. Daar is nu 1 persoon bij gekomen; samen 3.” Het e-mailadres wordt niet eerst gecontroleerd.',
+          'In het antwoord aan de pagina staat niet of het adres al was ingeschreven. Anders zou iedereen kunnen nagaan of een ander zich heeft opgegeven.'],
       tech: ['Alles gebeurt in één transactie, met een slot op de rij van de activiteit. Twee mensen die tegelijk de laatste plaats willen, komen daardoor na elkaar aan de beurt; er wordt nooit een plaats te veel uitgegeven.',
              'Kijkt eerst in `idempotency_keys` of de sleutel al is gezien. Zo ja, dan komt het antwoord van de eerste keer terug en gebeurt er verder niets. Sleutels worden een dag bewaard.',
              'Is het veld `website` ingevuld, dan antwoordt de server alsof het is gelukt, maar slaat niets op.',
              'Schrijft een rij in `registrations`. Maakt de geheime code voor afmelden en bewaart er alleen de SHA-256 van.',
+             'Zoekt de andere inschrijvingen van hetzelfde e-mailadres voor deze activiteit. Die komen in de bevestiging te staan. Is er een op de wachtlijst met hetzelfde aantal personen en kreeg deze een plaats, dan krijgt die de status `cancelled` met `cancelledBy` = `replaced`.',
              'Zet de bevestiging klaar in `outbox_mails`, in dezelfde transactie. Het versturen gebeurt daarna, los van deze aanroep; lukt het niet, dan wordt het een dag lang opnieuw geprobeerd. De inschrijving staat dus ook als de mailserver even weg is.',
              'Op test gaat e-mail nooit naar het ingevulde adres, maar naar één vast testadres.'],
       headers: [['Idempotency-Key', 'een eenmalige sleutel die de site per geopend formulier maakt (een UUID); verplicht']],
@@ -596,7 +606,7 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
                remark: 'een opmerking; ten hoogste 500 tekens', website: 'het onzichtbare veld tegen spam; moet leeg zijn' },
       status: 201, res: { status: 'registered', waitlistPosition: null, persons: 2, confirmationSentTo: 'a.voorbeeld@example.nl' },
       resF: { status: '`registered` (heeft een plaats) of `waitlisted` (staat op de wachtlijst)', waitlistPosition: 'bij `waitlisted` de plaats op de wachtlijst, vanaf 1; anders `null`', persons: 'het aantal personen van de inschrijving', confirmationSentTo: 'het adres waar de bevestiging heen gaat, om aan de bezoeker te tonen' },
-      codes: [C.created, [409, 'vol en geen wachtlijst (code `activity_full`), inschrijven is gesloten (code `registration_closed`), of dit e-mailadres is al ingeschreven (code `already_registered`)'], C.invalid, [404, 'de activiteit bestaat niet, of staat niet op de site'], C.many] },
+      codes: [C.created, [409, 'vol en geen wachtlijst (code `activity_full`), of inschrijven is gesloten (code `registration_closed`)'], C.invalid, [404, 'de activiteit bestaat niet, of staat niet op de site'], C.many] },
     { m: 'GET', p: '/registrations/{code}', t: 'Een inschrijving bekijken, met de code uit de bevestiging', pp: { code: 'regCode' },
       f: ['Voor de pagina achter de link “afmelden” in de bevestigingsmail. De site toont waar de inschrijving voor is en vraagt “Weet u het zeker?”.',
           'Dit adres bestaat ook om een technische reden: programma\'s die e-mail controleren, openen links alvast. Zou de link zelf afmelden, dan meldt zo\'n programma mensen ongemerkt af. Openen leest daarom alleen.',
@@ -608,10 +618,10 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
       codes: [C.ok, [404, 'de code is onbekend'], C.many] },
     { m: 'DELETE', p: '/registrations/{code}', t: 'Afmelden, met de code uit de bevestiging', pp: { code: 'regCode' }, status: 204,
       f: ['Meldt de hele inschrijving af. Afmelden kan tot het begin van de activiteit. De bezoeker krijgt een e-mail dat het is gelukt.',
-          'Komt er door het afmelden plaats vrij, dan schuift de wachtlijst door, zoals beschreven onder “Inschrijven, van begin tot eind”. Wie een plaats krijgt, krijgt daar een e-mail van.',
+          'Komt er door het afmelden plaats vrij, dan krijgt iedereen op de wachtlijst een e-mail dat er plaats is. Er schuift niemand vanzelf door: wie het eerst opnieuw inschrijft, heeft de plaats.',
           'Minder personen opgeven kan niet via dit adres; dat doet de redactie.'],
       tech: ['Eén transactie, met een slot op de activiteit, zoals bij inschrijven.', 'Zet de status op `cancelled`, met `cancelledAt` en `cancelledBy` = `visitor`. De rij blijft bestaan, zodat de redactie ziet wie zich heeft afgemeld.',
-             'Loopt daarna de wachtlijst af op volgorde van `createdAt` en zet elke inschrijving die past op `registered`.', 'Zet de e-mails klaar in `outbox_mails`: één voor de afmelder, één voor ieder die een plaats kreeg.',
+             'Was de inschrijving `registered` en is er een wachtlijst, dan zet de server voor elke inschrijving op de wachtlijst een e-mail klaar dat er plaats is. Aan de wachtlijst zelf verandert niets.', 'Zet ook de e-mail voor de afmelder klaar in `outbox_mails`.',
              'De code blijft werken voor het bekijken; nog een keer afmelden geeft 409.'],
       codes: [C.none, [404, 'de code is onbekend'], [409, 'er is al afgemeld (code `already_cancelled`), of de activiteit is al begonnen (code `too_late`)'], C.many] }
   ] },
@@ -636,26 +646,26 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
   { title: 'Vragen aan de AI', intro: 'Een vraag duurt een halve tot enkele minuten. Daarom komt het antwoord niet in dezelfde aanroep: de site begint een gesprek en vraagt het daarna om de twee seconden op.', eps: [
     { m: 'GET', p: '/assistant', t: 'Of de vraagbaak beschikbaar is',
       f: ['De site vraagt dit op voordat het vraagveld wordt getoond. Is de vraagbaak niet beschikbaar, dan toont de site waarom en verwijst naar het gewone zoeken.'],
-      tech: ['Leest de instellingen uit `assistant_settings`.', 'Telt in `questions` de vragen van vandaag met dezelfde vingerafdruk van het internetadres, en de vragen van vandaag in totaal.',
+      tech: ['Leest de instellingen uit `assistant_settings`.',
              'Is de inlog van het abonnement verlopen, of meldt de container van de AI dat de limiet van het abonnement is bereikt, dan is `available` `false`.'],
-      res: { available: true, reason: null, maxQuestionLength: 500, questionsLeftToday: 8 },
+      res: { available: true, reason: null, maxQuestionLength: 500 },
       resF: { available: 'of er nu een vraag gesteld kan worden',
-              reason: 'bij `available` `false` waarom: `disabled` (uitgezet door de beheerder), `limit_reached` (deze bezoeker heeft zijn vragen voor vandaag gebruikt), `busy` (het totaal voor vandaag is bereikt) of `unavailable` (de AI werkt niet); anders `null`',
-              maxQuestionLength: 'het grootste aantal tekens van een vraag', questionsLeftToday: 'hoeveel vragen deze bezoeker vandaag nog mag stellen' }, codes: [C.ok, C.many] },
+              reason: 'bij `available` `false` waarom: `disabled` (uitgezet door de beheerder) of `unavailable` (de AI werkt nu niet); anders `null`',
+              maxQuestionLength: 'het grootste aantal tekens van een vraag' }, codes: [C.ok, C.many] },
     { m: 'POST', p: '/assistant/conversations', t: 'Een gesprek beginnen met een eerste vraag', types: ['conversation', 'question'],
       f: ['Maakt een gesprek en zet de eerste vraag in de wachtrij. Het antwoord komt meteen en bevat het nummer van het gesprek. De browser bewaart dat nummer: het is de enige manier om het gesprek terug te lezen.',
-          'De vraag telt mee voor het aantal vragen van deze bezoeker voor vandaag.'],
-      tech: ['Controleert de lengte van de vraag en de grenzen, zoals bij `GET /assistant`.', 'Schrijft een rij in `conversations` (zonder eigenaar) en een rij in `questions` met de status `queued` en de vingerafdruk van het internetadres.',
+          'Er is geen grens aan het aantal vragen per dag. Alleen wie in korte tijd erg veel vragen stuurt, zoals een robot, krijgt 429.'],
+      tech: ['Controleert de lengte van de vraag, en telt in `questions` de vragen van het afgelopen kwartier met dezelfde vingerafdruk van het internetadres.', 'Schrijft een rij in `conversations` (zonder eigenaar) en een rij in `questions` met de status `queued` en de vingerafdruk van het internetadres.',
              'De wachtrij is die tabel zelf. Een taak in de server pakt de oudste wachtende vraag zodra er minder vragen lopen dan het ingestelde aantal tegelijk, zet haar op `running` en geeft de opdracht aan de container van de AI.',
              'In de opdracht zitten: het nummer van de vraag, de vraag, de eerdere vragen en antwoorden van het gesprek, en de regel voor Heemskring. De AI zoekt daarna zelf in het archief via de Interne API.',
              'Duurt een vraag langer dan de ingestelde tijd, dan breekt de server haar af en krijgt ze de status `failed` met een uitleg. Herstart de server terwijl een vraag loopt, dan krijgt die vraag ook `failed`.'],
       body: { question: 'Wanneer is de veiling opgericht?' }, bodyF: { question: 'de vraag; ten hoogste `maxQuestionLength` tekens' },
       status: 202, res: { id: 'cnv_9f3k2b7d1m4x8q0z', createdAt: '2027-03-12T11:02:10+01:00', questions: [queued('qst_1', 'Wanneer is de veiling opgericht?', '2027-03-12T11:02:10+01:00')] },
-      codes: [C.accepted, C.invalid, [429, 'het aantal vragen voor vandaag is op'], [503, 'de vraagbaak is niet beschikbaar; `GET /assistant` zegt waarom']] },
+      codes: [C.accepted, C.invalid, [429, 'te veel vragen in korte tijd vanaf dit internetadres'], [503, 'de vraagbaak is niet beschikbaar; `GET /assistant` zegt waarom']] },
     { m: 'GET', p: '/assistant/conversations/{id}', t: 'Het gesprek lezen, met de stand van een lopende vraag', pp: { id: 'conversation' }, types: ['conversation', 'question'],
       f: ['Geeft het hele gesprek: alle vragen, met het antwoord of de stand. De site vraagt dit om de twee seconden op zolang er een vraag loopt, en toont wat er in `progress` staat.',
           'Ook te gebruiken om een eerder gesprek terug te lezen. Wie het nummer kent, kan het gesprek lezen; er is geen inlog.'],
-      tech: ['Leest `conversations`, `questions`, `answers` en `answer_sources`.', 'Een bron die niet openbaar is en geen Heemskring is, komt niet voor: die heeft de AI nooit gezien. Een bron van Heemskring die nog niet vrij is, staat erbij met `public` = `false`, of wordt alleen geteld in `notPublicSources`, afhankelijk van de instelling.',
+      tech: ['Leest `conversations`, `questions`, `answers` en `answer_sources`.', 'Een bron die niet openbaar is en geen Heemskring is, komt niet voor: die heeft de AI nooit gezien. Een bron van Heemskring die nog niet vrij is, staat erbij met `public` = `false`.',
              'Deze aanroep telt niet mee voor de grens van 120 per minuut, omdat hij vaak wordt herhaald.'],
       res: conversation, codes: [C.ok, C.notfound, C.many] },
     { m: 'POST', p: '/assistant/conversations/{id}/questions', t: 'Een vervolgvraag stellen', pp: { id: 'conversation' }, types: ['question'],
@@ -664,26 +674,34 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
       tech: ['Zoals het beginnen van een gesprek, maar met een rij erbij in `questions` van een bestaand gesprek.', 'Controleert in dezelfde transactie dat er in dit gesprek geen vraag wacht of loopt.'],
       body: { question: 'En wie was de eerste voorzitter?' }, bodyF: { question: 'de vraag; ten hoogste `maxQuestionLength` tekens' },
       status: 202, res: queued('qst_3', 'En wie was de eerste voorzitter?', '2027-03-12T11:05:00+01:00'),
-      codes: [C.accepted, [409, 'er loopt nog een vraag in dit gesprek (code `question_running`), of het gesprek is vol (code `conversation_full`)'], C.invalid, C.notfound, [429, 'het aantal vragen voor vandaag is op'], C.down] },
+      codes: [C.accepted, [409, 'er loopt nog een vraag in dit gesprek (code `question_running`), het gesprek is vol (code `conversation_full`), of het gesprek is van een account en gaat verder via de Account-API (code `owned`)'], C.invalid, C.notfound, [429, 'te veel vragen in korte tijd vanaf dit internetadres'], C.down] },
     { m: 'DELETE', p: '/assistant/conversations/{id}/questions/{question}', t: 'Een lopende vraag afbreken', pp: { id: 'conversation', question: 'questionPub' }, status: 204,
-      f: ['Voor de knop “Stoppen” tijdens het wachten. De vraag krijgt de status `cancelled` en blijft in het gesprek staan, zonder antwoord. De vraag telt wel mee voor het aantal van vandaag.'],
+      f: ['Voor de knop “Stoppen” tijdens het wachten. De vraag krijgt de status `cancelled` en blijft in het gesprek staan, zonder antwoord.'],
       tech: ['Zet de status in `questions` op `cancelled`.', 'Stuurt de container van de AI het bericht dat hij moet stoppen. Komt dat bericht niet aan, dan merkt de AI het bij zijn volgende melding van voortgang: die krijgt dan 409.',
              'Een antwoord dat na het afbreken toch nog binnenkomt, wordt geweigerd en niet opgeslagen.'],
       codes: [C.none, [409, 'de vraag is al klaar'], C.notfound, C.many] },
     { m: 'GET', p: '/assistant/conversations/{id}/questions/{question}/sources', t: 'De bronnen bij een antwoord, met de passages', pp: { id: 'conversation', question: 'questionPub' },
       f: ['Per bron het stuk en de passage waarop het antwoord steunt. De site toont dit als de bezoeker op “bronnen” klikt.',
           'Voor bronnen die niet getoond mogen worden, staat alleen het aantal erbij.'],
-      tech: ['Leest `answer_sources` bij het antwoord op deze vraag.', 'Van een bron met `public` = `false` wordt de passage niet teruggegeven, ook niet als de AI er een heeft opgegeven.'],
+      tech: ['Leest `answer_sources` bij het antwoord op deze vraag.', 'Bij een bron met `public` = `false` komt de passage alleen terug als de vraag door een medewerker is gesteld. Voor een gewone bezoeker heeft de AI de tekst van zo\'n stuk nooit gekregen, en is er dus geen passage.'],
       res: { items: [{ collection: 'artikelen', number: 318, title: 'Honderd jaar veiling', date: '2011', public: true, quote: '… werd in 1911 opgericht door …' }], notPublicSources: 1 },
       resF: { 'items[].collection': 'de collectie van het stuk', 'items[].number': 'het nummer van het stuk', 'items[].title': 'de titel van het stuk', 'items[].date': 'de datering van het stuk',
-              'items[].public': '`true` als de bezoeker het stuk kan openen', 'items[].quote': 'de passage uit het stuk, als gewone tekst; `null` bij een bron die niet openbaar is', notPublicSources: 'het aantal gebruikte bronnen dat niet getoond wordt' },
+              'items[].public': '`true` als iedereen het stuk kan openen; `false` als dat alleen een medewerker kan', 'items[].quote': 'de passage uit het stuk, als gewone tekst; `null` als er geen is', notPublicSources: 'het aantal gebruikte bronnen dat niet getoond wordt' },
       codes: [C.ok, [404, 'het gesprek of de vraag bestaat niet, of de vraag heeft geen antwoord'], C.many] },
+    { m: 'GET', p: '/assistant/conversations/{id}/questions/{question}/pdf', t: 'Een antwoord als pdf', pp: { id: 'conversation', question: 'questionPub' },
+      f: ['Geeft een pdf-bestand terug, geen JSON: de vraag, het antwoord met opmaak, en de bronnen met hun passages. Voor de knop “Download als pdf”.', 'De server maakt de pdf zelf. Afdrukken vanuit de browser geeft niet altijd een nette pdf; deze ziet er overal hetzelfde uit.'],
+      tech: ['Zet het antwoord om van Markdown naar HTML en maakt daar met een vast sjabloon een pdf van, op de server, zonder een browser te starten.', 'De pdf wordt bij elke aanroep opnieuw gemaakt en niet bewaard.', 'Dezelfde regel voor bronnen als bij het gesprek zelf.'],
+      resText: '(application/pdf)', codes: [C.ok, [404, 'het gesprek of de vraag bestaat niet, of de vraag heeft geen antwoord'], C.many] },
     { m: 'GET', p: '/shared-answers/{code}', t: 'Een antwoord lezen dat iemand heeft gedeeld', pp: { code: 'shareCode' }, types: ['question'],
       f: ['Voor de pagina achter een gedeelde link. Toont één vraag met het antwoord en de bronnen, niet de rest van het gesprek.', 'Delen kan alleen wie is ingelogd, via de Account-API. Stopt die persoon met delen, of verwijdert hij het gesprek, dan geeft dit adres 404.'],
       tech: ['Zoekt de code op in `answer_shares` en leest het antwoord met de vraag en de bronnen.', 'Dezelfde regel voor niet-openbare bronnen als bij het gesprek zelf.'],
       res: { question: 'Wanneer is de veiling opgericht?', answer: { text: answer.text, sources: answer.sources, notPublicSources: 1 }, sharedAt: '2027-03-12T12:00:00+01:00' },
       resF: { question: 'de vraag, zoals gesteld', sharedAt: 'wanneer het antwoord is gedeeld' },
-      codes: [C.ok, [404, 'de code is onbekend, of het delen is gestopt'], C.many] }
+      codes: [C.ok, [404, 'de code is onbekend, of het delen is gestopt'], C.many] },
+    { m: 'GET', p: '/shared-answers/{code}/pdf', t: 'Een gedeeld antwoord als pdf', pp: { code: 'shareCode' },
+      f: ['Hetzelfde als de pdf van een eigen antwoord, voor wie een gedeelde link heeft gekregen.'],
+      tech: ['Zoekt de code op in `answer_shares` en maakt de pdf op dezelfde manier.'],
+      resText: '(application/pdf)', codes: [C.ok, [404, 'de code is onbekend, of het delen is gestopt'], C.many] }
   ] },
   { title: 'Algemeen', eps: [
     { m: 'GET', p: '/status', t: 'Of de server werkt, en welke versie er draait',
@@ -696,19 +714,26 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
 APIS.push({ id: 'account', name: 'Account', base: '/v1/account', color: 'g',
   who: 'De site, voor een bezoeker die is ingelogd.',
   access: 'Inlog nodig; elke rol is goed. Elk adres werkt alleen op wat van de ingelogde persoon zelf is.',
-  does: 'De eigen gesprekken met de AI bewaren, terugvinden, verwijderen en delen, en het eigen account verwijderen.',
-  doesnt: 'Iets van een ander tonen. Het gesprek zelf voeren: dat gaat via de Publieke API. Inschrijvingen tonen: die hangen niet aan een account.',
+  does: 'Vragen stellen aan de AI als ingelogde persoon, de eigen gesprekken terugvinden, verwijderen en delen, en het eigen account verwijderen. Voor een medewerker ook: een nummer van Heemskring openen dat nog niet vrij is.',
+  doesnt: 'Iets van een ander tonen. Inschrijvingen tonen: die hangen niet aan een account.',
   how: [
     { h: 'Waarom inloggen als bezoeker', p: [
       'Zonder inlog onthoudt alleen de browser welke gesprekken iemand heeft gevoerd. Op een ander apparaat, of na het wissen van de browser, zijn ze weg; na dertig dagen verwijdert de server ze.',
       'Met een inlog hangen de gesprekken aan het account. Ze blijven bewaard tot de persoon ze verwijdert, en zijn op elk apparaat terug te vinden. Ook delen kan alleen met een inlog, zodat er iemand is die het delen weer kan stoppen.',
       'Inloggen is voor een bezoeker nooit verplicht. Inschrijven, een bericht sturen en vragen stellen kan allemaal zonder.'
     ] },
-    { h: 'Een gesprek van jou maken', steps: [
-      'De bezoeker stelt vragen via de Publieke API. De browser onthoudt de nummers van de gesprekken.',
-      'Na het inloggen stuurt de site die nummers naar `POST /conversations/claims`. Elk gesprek dat nog van niemand is, hangt daarna aan het account.',
-      'Voert iemand die al is ingelogd een nieuw gesprek, dan doet de site hetzelfde direct na de eerste vraag.',
-      'Het gesprek lezen blijft gaan via `GET /v1/public/assistant/conversations/{id}`.'
+    { h: 'Vragen stellen als je bent ingelogd', steps: [
+      'Wie is ingelogd, stelt een vraag met `POST /conversations`. Het gesprek is meteen van het account.',
+      'Een vervolgvraag gaat met `POST /conversations/{id}/questions`.',
+      'De voortgang volgen, het gesprek lezen, de bronnen en de pdf gaan via de Publieke API, met het nummer van het gesprek. Dat is voor iedereen hetzelfde.',
+      'Gesprekken van vóór het inloggen hangt de site aan het account met `POST /conversations/claims`.'
+    ] },
+    { h: 'Medewerkers en Heemskring', p: [
+      'Een medewerker is iemand die de redactie op de lijst van medewerkers heeft gezet. Redacteuren en de technisch beheerder zijn dat vanzelf ook.',
+      'Stelt een medewerker een vraag, dan mag de AI ook de nummers van Heemskring gebruiken die nog niet vrij zijn: lezen, eruit citeren en ze als bron noemen. Voor een gewone bezoeker geldt de instelling van de technisch beheerder.',
+      'Opent een medewerker zo\'n bron, dan krijgt hij het stuk te zien met de melding dat het nog niet openbaar is. Dat gaat via `GET /archive/items/{collection}/{number}` in deze API.',
+      'Een medewerker kan een antwoord delen met iemand die geen medewerker is. Die ziet het antwoord met de geciteerde passages. Klikt hij op de bron, dan krijgt hij de melding dat het stuk alleen voor medewerkers beschikbaar is.',
+      'Een gesprek dat van een account is, kan alleen via deze API worden voortgezet. Zo kan niemand zonder inlog doorvragen in een gesprek van een medewerker.'
     ] },
     { h: 'Eén regel voor alles', p: [
       'Elk adres hier zoekt eerst uit van wie het ding is. Is het van een ander, of bestaat het niet, dan is het antwoord in beide gevallen 404. Zo is niet af te leiden of een nummer bestaat.'
@@ -716,12 +741,25 @@ APIS.push({ id: 'account', name: 'Account', base: '/v1/account', color: 'g',
   ],
   sections: [{ title: 'Eigen gesprekken', eps: [
     { m: 'GET', p: '/conversations', t: 'Mijn gesprekken',
-      f: ['De gesprekken die aan dit account hangen, het nieuwste eerst, twintig per bladzijde. Voor de lijst “Mijn vragen” op de site.', 'Per gesprek staat alleen de eerste vraag erbij. Het gesprek zelf haalt de site op via de Publieke API.'],
+      f: ['De gesprekken die aan dit account hangen, het nieuwste eerst, twintig per bladzijde. Voor de lijst “Mijn vragen” op de site.', 'Per gesprek staat alleen de eerste vraag erbij. Het gesprek zelf haalt de site op via `GET /v1/public/assistant/conversations/{id}`.'],
       tech: ['Leest `conversations` waar de eigenaar het ingelogde account is, met de eerste vraag uit `questions`.'],
       q: [page2],
       res: list({ id: 'cnv_9f3k2b7d1m4x8q0z', firstQuestion: 'Wanneer is de veiling opgericht?', createdAt: '2027-03-12T11:02:10+01:00', lastQuestionAt: '2027-03-12T11:05:00+01:00', questions: 2 }),
       resF: { 'items[].id': 'het nummer van het gesprek', 'items[].firstQuestion': 'de eerste vraag van het gesprek, als titel in de lijst', 'items[].createdAt': 'wanneer het gesprek begon', 'items[].lastQuestionAt': 'wanneer de laatste vraag is gesteld', 'items[].questions': 'het aantal vragen in het gesprek' },
       codes: [C.ok, C.unauth] },
+    { m: 'POST', p: '/conversations', t: 'Een vraag stellen: begin van een gesprek', types: ['conversation', 'question'], status: 202,
+      f: ['Hetzelfde als een vraag stellen via de Publieke API, met twee verschillen: het gesprek is meteen van het ingelogde account, en voor een medewerker mag de AI ook nummers van Heemskring gebruiken die nog niet vrij zijn.',
+          'Het antwoord komt meteen terug met het nummer van het gesprek en van de vraag. De voortgang volgt de site via `GET /v1/public/assistant/conversations/{id}/questions/{question}`.'],
+      tech: ['Schrijft een rij in `conversations` met het account als eigenaar, en een rij in `questions`.', 'Legt bij de vraag vast of de vrager op dat moment medewerker was. De Interne API gebruikt dat om te bepalen wat de AI mag lezen; het wordt dus niet opnieuw bekeken als iemand later van de lijst gaat.', 'Verder zoals bij de Publieke API: de wachtrij, de grens per kwartier en de opdracht aan de container van de AI.'],
+      body: { question: 'Wat schreef Heemskring over de veiling?' }, bodyF: { question: 'de vraag, in gewone taal; ten hoogste 500 tekens' },
+      res: { id: 'cnv_9f3k2b7d1m4x8q0z', createdAt: '2027-03-12T11:02:10+01:00', questions: [queued('qst_1', 'Wat schreef Heemskring over de veiling?', '2027-03-12T11:02:10+01:00')] },
+      codes: [C.accepted, C.invalid, C.unauth, [429, 'te veel vragen in korte tijd'], [503, 'de vraagbaak is niet beschikbaar']] },
+    { m: 'POST', p: '/conversations/{id}/questions', t: 'Een vervolgvraag stellen', pp: { id: 'conversation' }, types: ['question'], status: 202,
+      f: ['Stelt een vraag in een eigen gesprek. De AI kent de eerdere vragen en antwoorden van het gesprek.', 'Een gesprek heeft ten hoogste twintig vragen.'],
+      tech: ['Controleert dat het gesprek van het ingelogde account is.', 'Schrijft een rij in `questions`, met of de vrager nu medewerker is.'],
+      body: { question: 'En in welk nummer stond dat?' }, bodyF: { question: 'de vraag; ten hoogste 500 tekens' },
+      res: queued('qst_2', 'En in welk nummer stond dat?', '2027-03-12T11:05:00+01:00'),
+      codes: [C.accepted, C.invalid, C.unauth, [404, 'bestaat niet, of is niet van mij'], [409, 'er loopt nog een vraag in dit gesprek, of het gesprek is vol'], [429, 'te veel vragen in korte tijd'], [503, 'de vraagbaak is niet beschikbaar']] },
     { m: 'POST', p: '/conversations/claims', t: 'Gesprekken aan mijn account hangen',
       f: ['Maakt gesprekken die nog van niemand zijn, van de ingelogde persoon. De browser stuurt de nummers die hij heeft onthouden.',
           'Een gesprek dat al van een ander is, of niet bestaat, wordt stil overgeslagen. Een gesprek dat al van de persoon zelf is, telt mee als gelukt. Daardoor mag de site dit zo vaak aanroepen als hij wil.'],
@@ -744,13 +782,25 @@ APIS.push({ id: 'account', name: 'Account', base: '/v1/account', color: 'g',
     { m: 'DELETE', p: '/answers/{id}/share', t: 'Het delen stoppen', pp: { id: 'answer' }, status: 204,
       f: ['De link werkt daarna niet meer. Wie hem opent, krijgt te zien dat het antwoord niet meer gedeeld wordt. Opnieuw delen geeft een nieuwe link; de oude komt niet terug.'],
       tech: ['Verwijdert de rij uit `answer_shares`.'], codes: [C.none, C.unauth, [404, 'bestaat niet, is niet van mij, of werd niet gedeeld']] }
+  ] }, { title: 'Voor medewerkers', intro: 'Alleen voor wie de rol medewerker, redacteur of technisch beheerder heeft. Een gewone bezoeker krijgt 403.', eps: [
+    { m: 'GET', p: '/archive/items/{collection}/{number}', t: 'Een nummer van Heemskring openen dat nog niet vrij is', pp: { collection: 'collection', number: 'number' }, types: ['archiveItem'],
+      f: ['Geeft een stuk terug zoals `GET /v1/public/archive/items/{collection}/{number}` dat doet, ook als het een nummer van Heemskring is dat nog niet vrij is. In het antwoord staat dan `public` = `false`; de site toont daarbij de melding dat het stuk nog niet openbaar is.',
+          'Voor de bronnen onder een antwoord van de AI. Zoeken in deze nummers kan niet: het adres werkt alleen voor wie het nummer van het stuk al heeft.',
+          'Elk ander niet-gepubliceerd stuk geeft ook hier 404.'],
+      tech: ['Controleert de rol in `users`: `staff`, `editor` of `technical`.', 'Leest één rij uit `archive_items`. De voorwaarde is: gepubliceerd, of Heemskring.',
+             'De pdf van zo\'n nummer staat niet op de hosting. Het veld `pdfUrl` wijst dan naar een adres van de server dat de pdf alleen met een geldige inlog van een medewerker doorgeeft.', 'Schrijft een regel in `action_log`: wie welk afgeschermd stuk opende.'],
+      res: Object.assign({}, itemFull, { public: false }),
+      codes: [C.ok, C.unauth, [403, 'geen medewerker (code `staff_only`)'], [404, 'bestaat niet, of is een ander niet-gepubliceerd stuk']] }
   ] }, { title: 'Het account', eps: [
     { m: 'DELETE', p: '', t: 'Mijn account verwijderen', status: 204,
       f: ['Verwijdert het account van de ingelogde bezoeker, met alle gesprekken en gedeelde links die eraan hangen. Daarna is de persoon uitgelogd op alle apparaten.',
-          'Dit is er omdat iemand zijn gegevens moet kunnen laten weghalen zonder de HKH te hoeven vragen. Opnieuw inloggen met hetzelfde Google-account maakt een nieuw, leeg account.',
-          'Een redacteur of technisch beheerder kan dit niet zelf: die wordt weggehaald via Redacteuren, zodat het beheer nooit zonder beheerder komt te zitten.'],
-      tech: ['Verwijdert de rij uit `users`; de inlogs en de gesprekken gaan mee.', 'Inschrijvingen en berichten hangen niet aan een account en blijven dus staan; die volgen hun eigen bewaartermijn.'],
-      codes: [C.none, C.unauth, [409, 'dit account is redacteur of technisch beheerder (code `is_editor`)']] }
+          'Dit is het recht om gegevens te laten wissen uit de privacywet (AVG). Wat weggaat:',
+          ['het account zelf: het nummer van Google, het e-mailadres en de naam;', 'alle inlogs;', 'alle gesprekken met de AI, met de vragen, de antwoorden en de gedeelde links;', 'de tekst van die vragen in het overzicht van het technische beheer; daar blijft alleen een telling over.'],
+          'Wat niet vanzelf weggaat: inschrijvingen en berichten. Die hangen niet aan een account maar aan een e-mailadres, en de server kan niet zeker weten dat ze van dezelfde persoon zijn. Wie die ook weg wil hebben, vraagt het de HKH; de redactie verwijdert ze dan. Zonder verzoek verdwijnen ze volgens de bewaartermijn.',
+          'Wat blijft: back-ups van vóór het verwijderen, tot ze na dertig dagen vanzelf verdwijnen. Dat is gebruikelijk en toegestaan, zolang een teruggezette back-up niet wordt gebruikt om de gegevens weer in gebruik te nemen.',
+          'Opnieuw inloggen met hetzelfde Google-account maakt een nieuw, leeg account. Een medewerker, redacteur of technisch beheerder kan dit niet zelf: die wordt eerst van de lijst gehaald.'],
+      tech: ['Verwijdert de rij uit `users`; de inlogs en de gesprekken gaan mee.', 'In `action_log` blijft staan dát er een account is verwijderd, zonder naam of adres.', 'Inschrijvingen en berichten hangen niet aan een account en blijven dus staan; die volgen hun eigen bewaartermijn.'],
+      codes: [C.none, C.unauth, [409, 'dit account is medewerker, redacteur of technisch beheerder (code `is_staff`)']] }
   ] }] });
 
 (() => {
@@ -760,7 +810,7 @@ const mdRule = 'Controleert de Markdown: alleen koppen, vet, cursief, lijsten, c
 const usageRule = 'Werkt `media_usages` bij: welke foto\'s en documenten deze versie gebruikt, in de velden en in de tekst. Daarop steunt “waar wordt het gebruikt” en het weigeren van verwijderen.';
 const logRule = 'Schrijft een regel in `action_log`: wie, wat en wanneer.';
 const regLock = 'Eén transactie, met een slot op de rij van de activiteit, zodat tellen en plaatsen niet door elkaar lopen met een inschrijving vanaf de site.';
-const promote = 'Komt er plaats vrij, dan loopt de server de wachtlijst af op volgorde van inschrijven en plaatst elke inschrijving die past. Wie een plaats krijgt, krijgt een e-mail.';
+const promote = 'Komt er plaats vrij, dan schuift er niemand vanzelf door. De server zet voor iedereen op de wachtlijst een e-mail klaar dat er plaats is; wie het eerst opnieuw inschrijft, heeft de plaats.';
 
 APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a',
   who: 'Het functionele beheer, voor een ingelogde redacteur.',
@@ -770,7 +820,7 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
   rights: [['pages', 'Homepage en pagina\'s', 'de vaste pagina\'s lezen en wijzigen'], ['news', 'Nieuws', 'nieuwsberichten en nieuwsbrieven maken, wijzigen en verwijderen'],
            ['activities', 'Agenda', 'activiteiten maken, wijzigen, afgelasten en verwijderen, en instellen hoe inschrijven werkt'],
            ['registrations', 'Inschrijvingen', 'de deelnemerslijsten zien en bewerken; dit zijn persoonsgegevens'], ['messages', 'Berichten', 'contactberichten en aanmeldingen als lid lezen en afhandelen; dit zijn persoonsgegevens'],
-           ['publish', 'Publiceren', 'klaargezette wijzigingen op de site zetten'], ['editors', 'Redacteuren', 'bepalen wie redacteur is en welke rechten iemand heeft']],
+           ['publish', 'Publiceren', 'klaargezette wijzigingen op de site zetten'], ['editors', 'Redacteuren', 'de lijst van medewerkers bijhouden, en bepalen wie redacteur is en welke rechten iemand heeft']],
   how: [
     { h: 'Opslaan is niet publiceren', pFirst: true, p: [
       'Van elke pagina, elk bericht en elke activiteit bestaan twee versies. De werkversie is wat de redactie in het beheer ziet en bewerkt. De gepubliceerde versie is wat op de site staat. Opslaan verandert alleen de werkversie; een bezoeker merkt er niets van.',
@@ -787,14 +837,15 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
     ] },
     { h: 'Foto\'s en documenten', p: [
       'Een foto wordt eerst geüpload en krijgt een nummer, bijvoorbeeld `med_92`. Daarna wordt er op twee manieren naar verwezen: in een veld (`mediaId`, de foto bovenaan), of in de tekst zelf, als `![beschrijving](media:med_92)`.',
-      'De teksten zijn Markdown. Bij het publiceren zet de server de tekst om naar HTML en vervangt elke `media:`-verwijzing door het echte adres op de hosting, in de maten die de site gebruikt. Een foto gaat pas naar de hosting als hij in iets gepubliceerds wordt gebruikt.',
+      'In het beheer werkt de redacteur in een gewone tekstverwerker: wat hij ziet, is wat het wordt, met knoppen voor vet, een kop, een lijst, een link en een foto. Markdown is alleen de vorm waarin de tekst wordt bewaard en door deze API gaat; de redacteur krijgt het niet te zien.',
+      'Bij het publiceren zet de server de tekst om naar HTML en vervangt elke `media:`-verwijzing door het echte adres op de hosting, in de maten die de site gebruikt. Een foto gaat pas naar de hosting als hij in iets gepubliceerds wordt gebruikt.',
       'De server houdt bij waar elke foto wordt gebruikt. Een foto die nog ergens staat, in een werkversie of op de site, kan niet worden verwijderd.'
     ] },
     { h: 'Twee mensen tegelijk', p: [
       'Elke pagina, elk bericht en elke activiteit heeft een `version`. Wie opslaat, stuurt de versie mee die hij ophaalde. Heeft iemand anders intussen opgeslagen, dan is die versie verouderd: het antwoord is 409 en er wordt niets overschreven. Het beheer toont dan wat de ander heeft gewijzigd.'
     ] },
     { h: 'Inschrijvingen', p: [
-      'Het aantal plaatsen telt in personen, niet in inschrijvingen: één inschrijving voor drie personen neemt drie plaatsen. De regels voor plaatsen en doorschuiven van de wachtlijst zijn dezelfde als in de Publieke API. De redactie kan er bewust van afwijken met `force`, bijvoorbeeld om een spreker toe te voegen als het vol is.',
+      'Het aantal plaatsen telt in personen, niet in inschrijvingen: één inschrijving voor drie personen neemt drie plaatsen. De regels voor plaatsen en de wachtlijst zijn dezelfde als in de Publieke API: komt er plaats vrij, dan krijgt iedereen op de wachtlijst bericht, en schuift er niemand vanzelf door. De redactie kan er bewust van afwijken met `force`, bijvoorbeeld om een spreker toe te voegen als het vol is.',
       'Persoonsgegevens blijven niet langer dan nodig. Drie maanden na de activiteit verwijdert de server de inschrijvingen; de tellingen blijven. Een afgehandeld bericht wordt na een jaar verwijderd.'
     ] },
     { h: 'Wie wat deed', p: [
@@ -882,7 +933,7 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
     { m: 'PUT', p: '/activities/{id}', t: 'Een activiteit opslaan', right: 'activities', pp: { id: 'activity' }, types: ['activity'],
       f: ['Slaat de werkversie op. Teksten, datum en plaats komen pas na publiceren op de site.',
           'De instellingen onder `registration` werken meteen, zonder publiceren: het aantal plaatsen, de wachtlijst, de sluitdatum en inschrijven open of dicht.',
-          'Het aantal plaatsen kan niet lager worden dan het aantal personen dat al een plaats heeft. Wordt het hoger, dan schuift de wachtlijst door.'],
+          'Het aantal plaatsen kan niet lager worden dan het aantal personen dat al een plaats heeft. Wordt het hoger, dan krijgt iedereen op de wachtlijst bericht dat er plaats is.'],
       tech: ['Vergelijkt `version`; bij verschil 409.', mdRule, regLock, 'De instellingen voor inschrijven staan in eigen kolommen van `activities`, buiten het verschil tussen werkversie en gepubliceerde versie. Een wijziging daarin maakt de status dus niet `changed`.',
              promote, usageRule, logRule],
       body: Object.assign({ version: 5 }, activityBody), opt: ['endsAt', 'body', 'mediaId', 'visibleFrom', 'readyToPublish'], bodyF: { version: 'de versie die is opgehaald' },
@@ -899,11 +950,11 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       res: Object.assign({}, activity, { version: 7 }), codes: [C.ok, [409, 'de activiteit is nog nooit gepubliceerd; verwijder hem dan'], C.unauth, C.forbidden, C.notfound] },
     { m: 'PUT', p: '/activities/{id}/cancellation', t: 'Een activiteit afgelasten', right: 'activities', pp: { id: 'activity' }, types: ['activity'],
       f: ['Voor als een activiteit niet doorgaat. Er gebeuren drie dingen:',
-          ['Inschrijven stopt meteen.', 'Met `notify` krijgt iedereen met een plaats of op de wachtlijst een e-mail met de mededeling.', 'De activiteit komt in het scherm Publiceren te staan. Na publiceren staat op de site “Afgelast”, met de mededeling.'],
+          ['Inschrijven stopt meteen.', 'Met `notify` krijgt iedereen met een plaats of op de wachtlijst een e-mail met de mededeling.', 'De activiteit komt in het scherm Publiceren te staan. Na publiceren blijft ze op de site staan, in de agenda en op haar eigen pagina, met een balk “Afgelast” eroverheen en de mededeling erbij. Ze verdwijnt pas als de datum voorbij is, zoals elke activiteit.'],
           'De inschrijvingen blijven staan, zodat te zien is wie bericht heeft gehad. Nog een keer aanroepen wijzigt de mededeling, maar stuurt niet opnieuw e-mail.'],
       tech: [regLock, 'Zet in `activities` wanneer, door wie en met welke mededeling is afgelast, en zet `readyToPublish` op `true`.', 'Zet per inschrijving een e-mail klaar in `outbox_mails`, alleen de eerste keer.', logRule],
       body: { message: 'De lezing gaat niet door wegens ziekte van de spreker. Er komt een nieuwe datum.', notify: true },
-      bodyF: { message: 'de mededeling voor de deelnemers en voor de site; gewone tekst, ten hoogste 500 tekens', notify: 'of de deelnemers een e-mail krijgen' },
+      bodyF: { message: 'de mededeling voor de deelnemers en voor de site; gewone tekst, ten hoogste 500 tekens', notify: 'of de deelnemers een e-mail krijgen; in het beheer staat dit standaard aan' },
       res: Object.assign({}, activity, { status: 'changed', version: 6, cancelled: { at: '2027-01-10T09:00:00+01:00', by: 'M. Jansen', message: 'De lezing gaat niet door wegens ziekte van de spreker. Er komt een nieuwe datum.' } }),
       resF: { 'cancelled.at': 'wanneer de activiteit is afgelast', 'cancelled.by': 'de naam van wie dat deed', 'cancelled.message': 'de mededeling' },
       codes: [C.ok, C.invalid, [409, 'de activiteit is al geweest'], C.unauth, C.forbidden, C.notfound] },
@@ -919,7 +970,7 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       q: [{ name: 'kind', desc: 'alleen `image` of `document`' }, { name: 'q', desc: 'zoeken in de bestandsnaam en de beschrijving' }, { name: 'unused', desc: '`true` voor alleen wat nergens wordt gebruikt' }, page2],
       res: list(media), codes: [C.ok, C.unauth, C.forbidden] },
     { m: 'POST', p: '/media', t: 'Een foto of document uploaden', right: CONTENT, types: ['media'],
-      f: ['Het bestand gaat mee als formulier, niet als JSON. Toegestaan zijn jpg en png (tot 20 MB) en pdf (tot 50 MB).',
+      f: ['Het bestand gaat mee als formulier, niet als JSON. Toegestaan zijn jpg en png (tot 50 MB) en pdf (tot 150 MB). Uploaden kan alleen een redacteur; bezoekers kunnen nergens een bestand insturen.',
           'Het antwoord bevat het nummer waarmee naar het bestand wordt verwezen. Uploaden zet nog niets op de site.', 'Een foto vervangen door een betere gaat door de nieuwe te uploaden en de verwijzing aan te passen.'],
       tech: ['Kijkt naar de inhoud van het bestand om te bepalen wat het is, niet naar de naam.', 'Haalt bij een foto de gegevens uit het bestand die er niet toe doen of niet naar buiten moeten, zoals de plek waar de foto is genomen, en zet de foto rechtop.',
              'Maakt van een foto drie verkleiningen: 480, 960 en 1600 beeldpunten breed, als jpg. Het origineel blijft op de server en gaat niet naar de hosting.',
@@ -960,16 +1011,16 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       body: { name: 'B. Proef', email: 'b.proef@example.nl', phone: null, persons: 1, remark: 'telefonisch opgegeven', force: false, sendConfirmation: true }, opt: ['email', 'phone', 'remark', 'force', 'sendConfirmation'],
       bodyF: { force: '`true` om een plaats te geven ook als het vol is of inschrijven dicht is; standaard `false`', sendConfirmation: 'of de persoon een bevestiging per e-mail krijgt; kan alleen met een e-mailadres; standaard `false`' },
       status: 201, res: Object.assign({}, registration, { id: 'reg_502', name: 'B. Proef', email: 'b.proef@example.nl', phone: null, persons: 1, remark: 'telefonisch opgegeven', source: 'manual' }),
-      codes: [C.created, [409, 'vol en geen wachtlijst (code `activity_full`), of dit e-mailadres is al ingeschreven (code `already_registered`)'], C.invalid, C.unauth, C.forbidden, C.notfound] },
+      codes: [C.created, [409, 'vol en geen wachtlijst (code `activity_full`)'], C.invalid, C.unauth, C.forbidden, C.notfound] },
     { m: 'PATCH', p: '/registrations/{id}', t: 'Een inschrijving wijzigen, of van de wachtlijst toch plaatsen', right: 'registrations', pp: { id: 'registration' }, types: ['registration'], patch: true,
       f: ['Wijzigt alleen de velden die worden meegestuurd: de naam, het adres, het telefoonnummer, het aantal personen, de opmerking of de status.',
-          ['Meer personen kan alleen als er plaats is, of met `force`.', 'Minder personen maakt plaats vrij; de wachtlijst schuift dan door.', '`status` = `registered` geeft iemand van de wachtlijst een plaats, of maakt een afmelding ongedaan.', 'Afmelden gaat niet hier, maar met `DELETE`.'],
+          ['Meer personen kan alleen als er plaats is, of met `force`.', 'Minder personen maakt plaats vrij; iedereen op de wachtlijst krijgt dan bericht.', '`status` = `registered` geeft iemand van de wachtlijst een plaats, of maakt een afmelding ongedaan.', 'Afmelden gaat niet hier, maar met `DELETE`.'],
           'De persoon krijgt alleen een e-mail als de status verandert naar een plaats.'],
       tech: [regLock, 'Werkt de rij in `registrations` bij.', promote, logRule],
       body: { persons: 3, status: 'registered', force: false }, bodyF: { status: 'alleen `registered` is hier toegestaan', force: '`true` om te plaatsen ook als er niet genoeg plaatsen zijn' },
       res: Object.assign({}, registration, { persons: 3 }), codes: [C.ok, [409, 'niet genoeg plaatsen, en `force` is niet gezet (code `activity_full`)'], C.invalid, C.unauth, C.forbidden, C.notfound] },
     { m: 'DELETE', p: '/registrations/{id}', t: 'Iemand afmelden', right: 'registrations', pp: { id: 'registration' }, status: 204,
-      f: ['De inschrijving krijgt de status `cancelled` en blijft zichtbaar onder “afgemeld”, met wie het deed. De wachtlijst schuift door.', 'Standaard krijgt de persoon een e-mail dat hij is afgemeld.'],
+      f: ['De inschrijving krijgt de status `cancelled` en blijft zichtbaar onder “afgemeld”, met wie het deed. Komt er daardoor plaats vrij, dan krijgt iedereen op de wachtlijst bericht.', 'Standaard krijgt de persoon een e-mail dat hij is afgemeld.'],
       tech: [regLock, 'Zet de status, `cancelledAt` en `cancelledBy` (de naam van de redacteur).', promote, logRule],
       q: [{ name: 'notify', desc: '`true` (standaard) om de persoon een e-mail te sturen; `false` om dat niet te doen' }],
       codes: [C.none, [409, 'er is al afgemeld'], C.unauth, C.forbidden, C.notfound] },
@@ -1035,6 +1086,24 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
     { m: 'GET', p: '/publications/{id}', t: 'Eén publicatie, met de afloop', right: 'publish', pp: { id: 'publication' }, types: ['publication'],
       f: ['Het beheer vraagt dit elke seconde op tot de status `done` of `failed` is, en toont dan de afloop.'], tech: ['Leest één rij uit `publications` met `publication_items`.'],
       res: publication, codes: [C.ok, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Medewerkers', intro: 'De lijst van medewerkers van de HKH. Een medewerker heeft geen toegang tot het beheer. Het enige verschil met een bezoeker is nu dat de AI voor hem ook nummers van Heemskring gebruikt die nog niet vrij zijn, en dat hij die nummers kan openen. De lijst is zo opgezet dat medewerkers later meer kunnen krijgen, bijvoorbeeld uitgebreider zoeken.', eps: [
+    { m: 'GET', p: '/staff', t: 'De medewerkers', right: 'editors', types: ['user'],
+      f: ['Iedereen op de lijst van medewerkers, op naam. Redacteuren en technisch beheerders staan er niet in: die zijn vanzelf medewerker en staan onder Redacteuren.'], tech: ['Leest `users` waar de rol `staff` is.'],
+      res: { items: [{ id: 'usr_21', name: 'T. Bakker', email: 't.bakker@example.nl', role: 'staff', addedAt: '2027-02-01T10:00:00+01:00', addedBy: 'M. Jansen', lastLoginAt: null }] },
+      resF: { 'items[].addedAt': 'wanneer de persoon op de lijst is gezet', 'items[].addedBy': 'de naam van wie dat deed', 'items[].lastLoginAt': 'wanneer de persoon voor het laatst inlogde; `null` als dat nog nooit is gebeurd' },
+      codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/staff', t: 'Een medewerker toevoegen', right: 'editors', types: ['user'], status: 201,
+      f: ['Zet een Google-adres op de lijst. De persoon hoeft nog nooit te hebben ingelogd en krijgt geen e-mail. Vanaf de volgende keer dat hij inlogt op de site, is hij medewerker.', 'Is de persoon al ingelogd, dan geldt het vanaf zijn volgende vraag.'],
+      tech: ['Bestaat er al een account met dit adres, dan krijgt dat de rol `staff` en houdt het zijn gesprekken. Anders komt er een rij in `users` zonder het nummer van Google; dat wordt bij de eerste keer inloggen gezet.', 'Het adres wordt in kleine letters bewaard en vergeleken.', logRule],
+      body: { name: 'T. Bakker', email: 't.bakker@example.nl' }, bodyF: { name: 'de naam, voor de lijst', email: 'het Google-adres waarmee de persoon inlogt' },
+      res: { id: 'usr_21', name: 'T. Bakker', email: 't.bakker@example.nl', role: 'staff', addedAt: '2027-02-01T10:00:00+01:00', addedBy: 'M. Jansen', lastLoginAt: null },
+      resF: { addedAt: 'wanneer de persoon op de lijst is gezet', addedBy: 'de naam van wie dat deed', lastLoginAt: 'wanneer de persoon voor het laatst inlogde; `null` als dat nog nooit is gebeurd' },
+      codes: [C.created, [409, 'dit adres is al medewerker of redacteur (code `already_staff`)'], C.invalid, C.unauth, C.forbidden] },
+    { m: 'DELETE', p: '/staff/{id}', t: 'Een medewerker van de lijst halen', right: 'editors', pp: { id: 'staff' }, status: 204,
+      f: ['De persoon is daarna een gewone bezoeker. Het account en de gesprekken blijven bestaan. Antwoorden die hij als medewerker kreeg, blijven te lezen, met de passages; de bronnen uit Heemskring kan hij niet meer openen.'],
+      tech: ['Zet in `users` de rol op `visitor`. Heeft de persoon nog nooit ingelogd, dan gaat de rij weg.', 'De inlogs blijven geldig: de rol wordt bij elke aanroep opnieuw gelezen.', logRule],
+      codes: [C.none, C.unauth, C.forbidden, C.notfound] }
   ] },
   { title: 'Redacteuren', intro: 'Wie in het beheer mag en met welke rechten. Een redacteur wordt toegevoegd met het Google-adres waarmee die persoon inlogt.', eps: [
     { m: 'GET', p: '/editors', t: 'Wie in het beheer mag', right: 'editors', types: ['user'],
@@ -1124,14 +1193,14 @@ APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a'
     { m: 'POST', p: '/containers/{name}/updates', t: 'Naar een versie brengen, of terug naar de vorige', pp: { name: 'container' }, types: ['update'],
       f: ['Start het bijwerken en geeft meteen antwoord. De container is ongeveer twintig seconden weg.',
           'Wordt de nieuwe versie niet gezond, dan zet de bijwerker vanzelf de vorige terug. De update krijgt dan de status `rolled_back`.',
-          'Productie kan alleen naar een versie die eerst op test heeft gedraaid.'],
+          'Eerst op test proberen is verstandig, maar wordt niet afgedwongen. Het beheer laat bij een versie wel zien of ze op test draait.'],
       tech: ['Geeft de opdracht aan de bijwerker, die er een rij voor schrijft in `container_updates`.', 'De bijwerker: maakt bij een versie die de database aanpast eerst een back-up; haalt de image op; stopt de oude container; start de nieuwe; vraagt een minuut lang `GET /v1/public/status` op.',
              'Komt daar geen `ok` uit, dan stopt hij de nieuwe en start de oude weer.', 'De bijwerker accepteert alleen images uit de eigen opslag, en voor de tunnel en de database alleen de toegelaten versies. Wie het beheer zou binnendringen, kan dus geen vreemd programma starten.',
              'Bij een update van `hkh-server` zelf valt de server weg die de update bijhoudt. De bijwerker bewaart de afloop; de server haalt die op zodra hij weer draait en werkt de rij bij.', logRule],
       body: { version: '2027.03.2', rollback: false }, opt: ['version', 'rollback'],
       bodyF: { version: 'de gewenste versie, uit de lijst met versies; weglaten bij `rollback`', rollback: '`true` om terug te gaan naar de versie die hiervoor draaide; standaard `false`' },
       status: 202, res: Object.assign({}, update, { status: 'running', finishedAt: null, downtimeSeconds: null, log: ['image ophalen'] }),
-      codes: [C.accepted, [409, 'er loopt al een update (code `update_running`), of de versie heeft nog niet op test gedraaid (code `not_tested`)'], [422, 'deze versie bestaat niet in de eigen opslag'], C.unauth, C.forbidden, C.notfound, [503, 'de bijwerker geeft geen antwoord']] },
+      codes: [C.accepted, [409, 'er loopt al een update (code `update_running`)'], [422, 'deze versie bestaat niet in de eigen opslag'], C.unauth, C.forbidden, C.notfound, [503, 'de bijwerker geeft geen antwoord']] },
     { m: 'GET', p: '/updates', t: 'Wat er is bijgewerkt', types: ['update'],
       f: ['Alle updates van alle containers, de nieuwste eerst, twintig per bladzijde.'], tech: ['Leest `container_updates`.'],
       q: [{ name: 'container', desc: 'alleen deze container' }, page2], res: list(update), codes: std },
@@ -1183,10 +1252,10 @@ APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a'
               'items[].ours': 'of de server dit bestand zelf heeft neergezet; `false` voor alles wat van een ander is' },
       codes: [C.ok, C.bad, C.unauth, C.forbidden, [404, 'de map bestaat niet'], [503, 'de hosting geeft geen antwoord']] },
     { m: 'GET', p: '/hosting/files/content', t: 'Meekijken op de hosting: één bestand ophalen',
-      f: ['Geeft het bestand zelf terug, geen JSON. Alleen lezen, tot 20 MB. Om een pagina of een gegevensbestand van ZCBS te bekijken zoals het er werkelijk staat.'],
+      f: ['Geeft het bestand zelf terug, geen JSON. Alleen lezen, tot 150 MB. Om een pagina of een gegevensbestand van ZCBS te bekijken zoals het er werkelijk staat.'],
       tech: ['Haalt het bestand op via ftp en geeft het door.', 'Dat een bestand van ZCBS is opgehaald, komt in `action_log`: daar kunnen gegevens in staan die niet openbaar zijn.'],
       q: [{ name: 'root', desc: '`site` of `zcbs`, zoals bij de maplijst' }, { name: 'path', desc: 'het bestand, met de map; verplicht' }],
-      resText: '(het bestand zelf)', codes: [C.ok, C.bad, C.unauth, C.forbidden, C.notfound, [413, 'het bestand is groter dan 20 MB'], [503, 'de hosting geeft geen antwoord']] }
+      resText: '(het bestand zelf)', codes: [C.ok, C.bad, C.unauth, C.forbidden, C.notfound, [413, 'het bestand is groter dan 150 MB'], [503, 'de hosting geeft geen antwoord']] }
   ] },
   { title: 'Archief', intro: 'Het archief wordt ingelezen uit de gegevensbestanden van ZCBS, die op de hosting staan. Er wordt alleen gelezen; in ZCBS verandert niets. Op test wordt niet ingelezen: test krijgt het archief via “Test vullen”.', eps: [
     { m: 'GET', p: '/archive', t: 'Per collectie: aantallen en de laatste keer inlezen',
@@ -1200,10 +1269,10 @@ APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a'
       f: ['Start het inlezen en geeft meteen antwoord. Gewoonlijk gaat dit vanzelf, elke nacht om 01:00; dit adres is voor tussendoor, bijvoorbeeld nadat de HKH nieuwe stukken in ZCBS heeft gezet.',
           'Bij `changes` worden alleen de bestanden gelezen die sinds de vorige keer zijn veranderd; dat duurt een paar minuten. Bij `full` wordt alles opnieuw gelezen; dat duurt ongeveer een halfuur. Zoeken blijft intussen werken.'],
       tech: ['Schrijft een rij in `archive_imports`.', 'Haalt de gegevensbestanden van ZCBS op via ftp, alleen-lezen. Bij `changes` alleen de bestanden waarvan de grootte of de datum anders is dan in `archive_files`.',
-             'Zet per stuk de gegevens in `archive_items`: titel, datering, beschrijving, de overige velden, de tekst, de adressen van afbeeldingen en pdf, en de twee kenmerken gepubliceerd en Heemskring.',
+             'Zet per stuk de gegevens in `archive_items`: titel, datering, beschrijving, de overige velden, de tekst, de adressen van afbeeldingen en pdf, en de twee kenmerken gepubliceerd en Heemskring.', 'Een stuk is van Heemskring als bij de bronvelden in ZCBS staat: Medium: Heemskring Magazine.',
              'Werkt de zoekindex bij en knipt lange teksten in delen (`archive_text_parts`) voor de AI.', 'Een stuk dat in ZCBS niet meer bestaat, wordt verwijderd. Een stuk dat van niet-gepubliceerd naar gepubliceerd gaat, is vanaf dat moment te vinden.',
              'Maakt van een nieuwe pdf-scan een miniatuur van de eerste bladzijde en zet die klaar voor de hosting. Voor een niet-gepubliceerd stuk gaat er geen miniatuur naar de hosting.',
-             'Merkt nieuwe lange stukken voor een samenvatting door de AI. Die maakt een eigen taak, twintig per nacht, zodat het abonnement niet in één keer opgaat.',
+             'Merkt nieuwe lange stukken voor een samenvatting door de AI. Die maakt een eigen taak, zonder grens aan het aantal. Hoeveel er wachten en hoeveel het abonnement heeft verbruikt, staat in het overzicht; loopt het verbruik hoog op, dan geeft Status een waarschuwing.',
              'Elk stuk wordt in een eigen transactie verwerkt. Stopt het halverwege, dan blijft wat klaar is staan en gaat de volgende keer verder.', logRule],
       body: { mode: 'changes', collection: null }, opt: ['collection'], bodyF: { collection: 'één collectie, of `null` voor alle' },
       status: 202, res: Object.assign({}, archiveImport, { id: 'imp_89', trigger: 'admin', startedAt: '2027-03-12T14:00:00+01:00', progress: null }),
@@ -1242,11 +1311,11 @@ APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a'
       tech: ['Werkt de rij in `assistant_settings` bij.', 'Controleert de grenzen: ten hoogste 4 vragen tegelijk, 30 tot 600 seconden per vraag.', 'De regel voor Heemskring gaat als opdracht mee naar de AI, en wordt daarnaast door de server afgedwongen bij wat de AI te lezen krijgt (zie de Interne API).', logRule],
       body: assistantSettings, res: assistantSettings, codes: [C.ok, C.invalid, C.unauth, C.forbidden] },
     { m: 'GET', p: '/assistant/questions', t: 'Gestelde vragen, met duur en afloop',
-      f: ['Om te zien of de vraagbaak goed werkt: wat wordt er gevraagd, hoe lang duurt het, wat mislukt er. De nieuwste eerst, dertig per bladzijde.', 'Zonder wie de vraag stelde, en zonder het antwoord. De vragen blijven negentig dagen in deze lijst.'],
-      tech: ['Leest `questions`. De vingerafdruk van het internetadres en de eigenaar van het gesprek worden niet teruggegeven.', 'Na negentig dagen blijft van een vraag alleen de telling over, tenzij het gesprek aan een account hangt: dan blijft de vraag voor die persoon bestaan, maar verdwijnt ze uit deze lijst.'],
+      f: ['Om te zien of de vraagbaak goed werkt: wat wordt er gevraagd, hoe lang duurt het, wat mislukt er. De nieuwste eerst, dertig per bladzijde.', 'Zonder wie de vraag stelde, en zonder het antwoord. Wel staat erbij of de vraag van een medewerker kwam. De vragen blijven bewaard, zonder einddatum.'],
+      tech: ['Leest `questions`. De vingerafdruk van het internetadres en de eigenaar van het gesprek worden niet teruggegeven.', 'Een vraag zonder naam of adres is geen persoonsgegeven, en mag dus blijven. Er is één uitzondering: verwijdert iemand zijn gesprek of zijn account, dan gaat de tekst van zijn vragen ook hier weg en blijft alleen de telling over. Dat volgt uit het recht om gegevens te laten wissen.', 'Wordt een gesprek zonder account na dertig dagen opgeruimd, dan blijft de tekst van de vragen hier staan; alleen de koppeling met het gesprek en de antwoorden verdwijnt.'],
       q: [{ name: 'status', desc: 'alleen `answered`, `cancelled` of `failed`' }, ...period, page2],
-      res: list({ id: 'qst_2', askedAt: '2027-03-12T11:02:10+01:00', text: 'Wanneer is de veiling opgericht?', status: 'answered', seconds: 31, waitSeconds: 0, sources: 4, notPublicSources: 0, error: null }),
-      resF: { 'items[].id': 'het nummer van de vraag', 'items[].askedAt': 'wanneer de vraag is gesteld', 'items[].text': 'de vraag', 'items[].status': '`answered`, `cancelled` of `failed`', 'items[].seconds': 'hoe lang de AI ermee bezig was',
+      res: list({ id: 'qst_2', askedAt: '2027-03-12T11:02:10+01:00', text: 'Wanneer is de veiling opgericht?', status: 'answered', seconds: 31, waitSeconds: 0, sources: 4, notPublicSources: 0, staff: false, error: null }),
+      resF: { 'items[].staff': '`true` als de vraag van een medewerker kwam; de AI mocht dan ook Heemskring gebruiken die nog niet vrij is',  'items[].id': 'het nummer van de vraag', 'items[].askedAt': 'wanneer de vraag is gesteld', 'items[].text': 'de vraag', 'items[].status': '`answered`, `cancelled` of `failed`', 'items[].seconds': 'hoe lang de AI ermee bezig was',
               'items[].waitSeconds': 'hoe lang de vraag in de wachtrij stond', 'items[].sources': 'het aantal bronnen bij het antwoord', 'items[].notPublicSources': 'hoeveel daarvan niet openbaar zijn' }, codes: std },
     { m: 'GET', p: '/assistant/benchmarks', t: 'De vaste proefvragen en de laatste uitkomst',
       f: ['Een vaste reeks vragen waarvan het goede antwoord bekend is. Na een nieuwe versie of een andere instelling laat de reeks zien of de antwoorden nog goed zijn.', 'De proefvragen zelf staan in de code en zijn hier niet te wijzigen.'],
@@ -1315,7 +1384,7 @@ APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a'
       f: ['Geeft het bestand zelf terug, geen JSON. Een maplijst komt als tekstbestand `listing.txt`.'], tech: ['Leest het bestand uit de map met ingestuurde bestanden.', logRule],
       resText: '(het bestand zelf)', codes: [C.ok, C.unauth, C.forbidden, [404, 'bestaat niet, of is na zeven dagen verwijderd']] }
   ] },
-  { title: 'E-mail', intro: 'De server verstuurt e-mail bij inschrijven, afmelden, doorschuiven van de wachtlijst, afgelasten en een nieuw bericht. Versturen gaat via de mailserver van de hosting.', eps: [
+  { title: 'E-mail', intro: 'De server verstuurt e-mail bij inschrijven, afmelden, een vrijgekomen plaats, afgelasten en een nieuw bericht. Versturen gaat via een mailserver die in het instellingenbestand staat.', eps: [
     { m: 'GET', p: '/mail', t: 'De wachtrij van de e-mail, en wat niet lukte',
       f: ['Laat zien of e-mail aankomt: hoeveel er wacht, hoeveel er vandaag is verstuurd, en welke niet lukten. Zonder de inhoud; het adres van de ontvanger is afgekort.',
           'Een e-mail die niet lukt, probeert de server een dag lang opnieuw, steeds met langere tussenpozen. Daarna staat hij hier als mislukt.'],
@@ -1373,13 +1442,13 @@ APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a'
     { m: 'POST', p: '/backups/{id}/restores', t: 'Een back-up terugzetten', pp: { id: 'backup' }, types: ['restore'], status: 202,
       f: ['Zet de gegevens van productie uit deze back-up terug: de database en de map met uploads. De omgeving waar het heen gaat, wordt daarbij overschreven.',
           ['Naar `test`: om te proberen of de back-up werkt. Test bevat daarna de gegevens van productie van dat moment, ook de accounts en de inschrijvingen. E-mail gaat op test nooit naar echte adressen. Met “Test vullen” komt test daarna weer in zijn gewone staat.',
-           'Naar `production`: voor als er iets is misgegaan. Kan alleen als dezelfde back-up eerst met goed gevolg op test is teruggezet, en met het nummer van de back-up overgetypt als bevestiging.'],
+           'Naar `production`: voor als er iets is misgegaan. Het beheer vraagt één keer om bevestiging. Eerst op test proberen mag, maar hoeft niet.'],
           'Terugzetten op productie duurt een paar minuten; de server is dan niet bereikbaar en de site meldt dat zoeken en inschrijven tijdelijk niet werken. Wat na de back-up is ingevoerd, is daarna weg.'],
       tech: ['Geeft de opdracht aan de bijwerker, die er een rij voor schrijft in `restores`. De server kan zijn eigen database niet vervangen terwijl hij draait.', 'De bijwerker: maakt bij `production` eerst een verse back-up van de huidige stand; stopt de `hkh-server` van die omgeving; zet de database en de uploads terug; start de server weer.',
              'Na het starten bouwt de server de site opnieuw op en stuurt hem naar de hosting, zodat de site past bij de teruggezette gegevens.', 'De afloop bewaart de bijwerker; de server haalt die op zodra hij weer draait.', logRule],
-      body: { target: 'test', confirm: null }, opt: ['confirm'], bodyF: { confirm: 'bij `production` verplicht: het nummer van de back-up, overgetypt; bij `test` weglaten' },
+      body: { target: 'production' }, bodyF: { target: '`test` of `production`: de omgeving die wordt overschreven' },
       res: Object.assign({}, restore, { id: 'rst_5', status: 'running', startedAt: '2027-03-12T20:10:00+01:00', finishedAt: null }),
-      codes: [C.accepted, [409, 'er loopt al een keer terugzetten, of voor productie: deze back-up is nog niet op test geprobeerd (code `not_tested`)'], C.invalid, C.unauth, C.forbidden, C.notfound] },
+      codes: [C.accepted, [409, 'er loopt al een keer terugzetten'], C.invalid, C.unauth, C.forbidden, C.notfound] },
     { m: 'GET', p: '/restores/{id}', t: 'Eén keer terugzetten, met de afloop', pp: { id: 'restore' }, types: ['restore'],
       f: ['Het beheer vraagt dit op tot het terugzetten klaar is. Tijdens het terugzetten op de eigen omgeving geeft dit adres even geen antwoord; het beheer wacht dan en probeert het opnieuw, of de beheerder kijkt in het beheer van de andere omgeving.'],
       tech: ['Vraagt de bijwerker naar de rij in `restores`. Die tabel staat in de eigen opslag van de bijwerker en niet in de database die wordt teruggezet; anders zou de afloop zelf overschreven worden.'], res: restore, codes: std404 }
@@ -1387,14 +1456,16 @@ APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a'
   { title: 'Test vullen', intro: 'Bestaat alleen in de testomgeving. Op productie geven deze adressen 404. De richting ligt vast: test leest productie, nooit andersom.', eps: [
     { m: 'POST', p: '/environment/refreshes', t: 'Test vullen met een kopie van productie', types: ['refresh'], status: 202,
       f: ['Overschrijft de gegevens van test met die van productie, zodat er getest kan worden met echte inhoud. Productie verandert niet. Duurt een paar minuten.',
-          ['Altijd mee: pagina\'s, nieuws, agenda en de geüploade foto\'s en documenten.', 'Naar keuze: het archief met de zoekindex.', 'Naar keuze: de inschrijvingen, met verzonnen namen, adressen en telefoonnummers.',
-           'Nooit mee: accounts en inlogs (test houdt zijn eigen redacteuren), berichten, en gesprekken met de AI.'],
+          'Alles gaat mee: de inhoud, de foto\'s en documenten, het archief, de inschrijvingen, de berichten, de accounts met hun rechten en de gesprekken met de AI. Test is daarna gelijk aan productie.',
+          'Twee dingen gaan niet mee, om een reden:',
+          ['De inlogs. Anders zou iedereen die op productie is ingelogd, zonder het te weten ook op test zijn ingelogd. Na het vullen logt iedereen op test opnieuw in; de accounts en rechten zijn er dan al.', 'De e-mails die nog verstuurd moeten worden. Anders zou test ze nog een keer versturen.'],
+          'Test bevat hierna echte persoonsgegevens. E-mail van test gaat daarom altijd naar één vast testadres en nooit naar de echte mensen, en test is alleen voor ingelogde beheerders te bereiken.',
           'Wat op test was ingevoerd, is daarna weg. Er is daarom geen automatische verversing.'],
       tech: ['Schrijft een rij in `environment_refreshes`.', 'De server van test heeft een account op de database van productie dat alleen mag lezen, en leest de map met uploads van productie alleen-lezen. Productie heeft geen enkele toegang tot test.',
-             'Kopieert de tabellen met inhoud in één transactie. Namen en adressen in inschrijvingen worden bij het kopiëren vervangen; de echte gegevens komen niet op test.', 'Bouwt daarna de site van test opnieuw op en stuurt hem naar de map van test op de hosting.', logRule],
-      body: { archive: true, registrations: 'anonymised' }, bodyF: { archive: 'of het archief en de zoekindex meegaan', registrations: '`anonymised` (met verzonnen namen en adressen) of `none`' },
+             'Kopieert alle tabellen in één transactie, behalve `sessions`, `outbox_mails` en `idempotency_keys`, en kopieert de map met uploads.', 'Bouwt daarna de site van test opnieuw op en stuurt hem naar de map van test op de hosting.', logRule],
+      
       res: Object.assign({}, refresh, { id: 'rfr_4', status: 'running', startedAt: '2027-03-12T21:00:00+01:00', finishedAt: null }),
-      codes: [C.accepted, [404, 'dit is productie'], [409, 'er loopt al een keer'], C.invalid, C.unauth, C.forbidden] },
+      codes: [C.accepted, [404, 'dit is productie'], [409, 'er loopt al een keer'], C.unauth, C.forbidden] },
     { m: 'GET', p: '/environment/refreshes', t: 'De keren dat test is gevuld', types: ['refresh'],
       f: ['De nieuwste eerst. Hieraan is te zien hoe oud de gegevens op test zijn.'], tech: ['Leest `environment_refreshes`.'], q: [page2], res: list(refresh), codes: [C.ok, [404, 'dit is productie'], C.unauth, C.forbidden] },
     { m: 'GET', p: '/environment/refreshes/{id}', t: 'Eén keer vullen, met de afloop', pp: { id: 'refresh' }, types: ['refresh'],
@@ -1500,8 +1571,9 @@ APIS.push({ id: 'internal', name: 'Intern', base: '/v1/internal', color: 'n',
     ] },
     { h: 'Wat de AI van een niet-gepubliceerd stuk ziet', p: [
       'Een niet-gepubliceerd stuk dat geen Heemskring is, bestaat hier niet: zoeken vindt het niet en opvragen geeft 404.',
-      'Voor een nummer van Heemskring dat nog niet vrij is, bepaalt de instelling van de technisch beheerder wat de AI krijgt. Bij `off`: niets, zoals elk ander niet-gepubliceerd stuk. Bij `find_only`: de AI vindt het stuk en krijgt de titel, de datering en een korte samenvatting, maar niet de tekst. Bij `free`: ook de tekst.',
-      'Bij `find_only` kan de AI de tekst dus niet citeren, ook niet als een bezoeker daar gericht om vraagt: hij heeft hem nooit gekregen.'
+      'Voor een nummer van Heemskring dat nog niet vrij is, hangt het af van wie de vraag stelde. Kwam de vraag van een medewerker, dan krijgt de AI het hele stuk, met de tekst, en mag hij eruit citeren. Kwam de vraag van een gewone bezoeker, dan bepaalt de instelling van de technisch beheerder wat de AI krijgt. Bij `off`: niets, zoals elk ander niet-gepubliceerd stuk. Bij `find_only`: de AI vindt het stuk en krijgt de titel, de datering en een korte samenvatting, maar niet de tekst. Bij `free`: ook de tekst.',
+      'Bij `find_only` kan de AI de tekst dus niet citeren, ook niet als een bezoeker daar gericht om vraagt: hij heeft hem nooit gekregen.',
+      'De AI stuurt bij elke aanroep het nummer mee van de vraag waar hij aan werkt. De server kijkt daarmee zelf na of de vraag van een medewerker kwam; de AI kan dat niet opgeven of veranderen.'
     ] },
     { h: 'Sleutels', p: [
       'De AI en de bijwerker hebben elk een eigen sleutel. Met de sleutel van de AI zijn alleen de adressen voor het archief, de vragen en de logregels te gebruiken; met die van de bijwerker alleen de logregels.',
@@ -1511,26 +1583,27 @@ APIS.push({ id: 'internal', name: 'Intern', base: '/v1/internal', color: 'n',
   sections: [{ title: 'Het archief, voor de AI', eps: [
     { m: 'GET', p: '/archive/items', t: 'Zoeken in het archief', types: ['archiveItem'],
       f: ['Dezelfde zoekmachine als voor bezoekers, met de ruimere regel: nummers van Heemskring die nog niet vrij zijn, doen mee als de instelling dat toelaat. Ze krijgen `public` = `false` mee.', 'Anders dan bij bezoekers hoeven niet alle woorden voor te komen; de best passende stukken staan bovenaan.'],
-      tech: ['Zoekt in `archive_items` met de zoekindex van PostgreSQL.', 'De voorwaarde is hier: gepubliceerd, of Heemskring terwijl de instelling niet `off` is. Die voorwaarde staat in de code van deze API en is niet met een parameter te veranderen.', 'Het fragment bij een Heemskring-stuk komt bij `find_only` uit de samenvatting, niet uit de tekst.'],
-      q: [{ name: 'q', desc: 'de zoekwoorden; verplicht' }, { name: 'collection', desc: 'beperken tot één collectie' }, { name: 'from', desc: 'vanaf dit jaar' }, { name: 'to', desc: 'tot en met dit jaar' }, { name: 'limit', desc: 'het aantal uitkomsten; standaard 20, ten hoogste 50' }],
+      tech: ['Zoekt in `archive_items` met de zoekindex van PostgreSQL.', 'De voorwaarde is hier: gepubliceerd, of Heemskring terwijl de vraag van een medewerker kwam of de instelling niet `off` is. Of de vraag van een medewerker kwam, leest de server uit `questions` bij het meegestuurde nummer. Die voorwaarde staat in de code van deze API en is niet met een parameter te veranderen.', 'Het fragment bij een Heemskring-stuk komt bij `find_only` uit de samenvatting, niet uit de tekst.'],
+      q: [{ name: 'question', desc: 'het nummer van de vraag of de taak waar de AI aan werkt; verplicht' }, { name: 'q', desc: 'de zoekwoorden; verplicht' }, { name: 'collection', desc: 'beperken tot één collectie' }, { name: 'from', desc: 'vanaf dit jaar' }, { name: 'to', desc: 'tot en met dit jaar' }, { name: 'limit', desc: 'het aantal uitkomsten; standaard 20, ten hoogste 50' }],
       res: { items: [{ collection: 'artikelen', number: 318, title: 'Honderd jaar veiling', date: '2011', snippet: '… werd in 1911 opgericht …', public: true, parts: 4 }] }, codes: [C.ok, C.unauth, C.bad] },
     { m: 'GET', p: '/archive/items/{collection}/{number}', t: 'Eén stuk, zonder de tekst', pp: { collection: 'collection', number: 'number' }, types: ['archiveItem'],
       f: ['De gegevens van het stuk, met de samenvatting en de trefwoorden als die er zijn. De tekst komt apart, in delen, zodat de AI alleen leest wat nodig is.'],
       tech: ['Leest één rij uit `archive_items`.', 'Dezelfde voorwaarde als bij zoeken; wat de AI niet mag zien, geeft 404.'],
+      q: [{ name: 'question', desc: 'het nummer van de vraag of de taak waar de AI aan werkt; verplicht' }],
       res: Object.assign({}, itemFull, { summary: null, keywords: [], public: true, parts: 1 }),
       resF: { summary: 'de samenvatting die de AI eerder van dit stuk maakte; `null` bij korte stukken en als hij er nog niet is', keywords: 'de trefwoorden die de AI eerder bij dit stuk maakte' },
       codes: [C.ok, C.unauth, [404, 'bestaat niet, of bestaat voor de AI niet']] },
     { m: 'GET', p: '/archive/items/{collection}/{number}/text', t: 'De tekst van een stuk, in delen', pp: { collection: 'collection', number: 'number' },
-      f: ['Lange stukken zijn in delen van ongeveer drie bladzijden geknipt. De AI vraagt de delen op die hij nodig heeft.', 'Voor een nummer van Heemskring dat nog niet vrij is, geeft dit adres bij de instelling `find_only` geen tekst.'],
+      f: ['Lange stukken zijn in delen van ongeveer drie bladzijden geknipt. De AI vraagt de delen op die hij nodig heeft.', 'Voor een nummer van Heemskring dat nog niet vrij is, geeft dit adres een gewone bezoeker bij de instelling `find_only` geen tekst. Bij een vraag van een medewerker, en bij het maken van een samenvatting, wel.'],
       tech: ['Leest één rij uit `archive_text_parts`.', 'De delen worden bij het inlezen van het archief gemaakt, op de grens van een alinea.'],
-      q: [{ name: 'part', desc: 'het deel, vanaf 1; standaard 1' }],
+      q: [{ name: 'question', desc: 'het nummer van de vraag of de taak waar de AI aan werkt; verplicht' }, { name: 'part', desc: 'het deel, vanaf 1; standaard 1' }],
       res: { collection: 'artikelen', number: 318, part: 1, parts: 4, text: 'De veiling van Heemskerk werd in 1911 opgericht door …' },
       resF: { collection: 'de collectie', number: 'het nummer van het stuk', part: 'het deel dat dit is', parts: 'hoeveel delen er zijn', text: 'de tekst van dit deel, zonder opmaak' },
-      codes: [C.ok, C.unauth, [403, 'een nummer van Heemskring dat nog niet vrij is, bij de instelling `find_only` (code `not_public_yet`)'], [404, 'het stuk of het deel bestaat niet, of bestaat voor de AI niet']] },
+      codes: [C.ok, C.unauth, [403, 'een nummer van Heemskring dat nog niet vrij is, bij een vraag van een gewone bezoeker en de instelling `find_only` (code `not_public_yet`)'], [404, 'het stuk of het deel bestaat niet, of bestaat voor de AI niet']] },
     { m: 'PUT', p: '/archive/items/{collection}/{number}/summary', t: 'De samenvatting en trefwoorden van een lang stuk inleveren', pp: { collection: 'collection', number: 'number' }, status: 204,
       f: ['Los van vragen van bezoekers maakt de AI \'s nachts van nieuwe lange stukken een samenvatting en trefwoorden. Daarmee worden die stukken beter gevonden. Hier levert hij het resultaat in.',
           'De uitkomsten over de ruim vijfduizend lange stukken uit het proefmodel worden bij de overgang één keer overgenomen; dit adres is voor wat er daarna bij komt.'],
-      tech: ['De server geeft de opdracht zelf, \'s nachts, voor ten hoogste twintig stukken, zodat het abonnement niet in één keer opgaat.', 'Zet de samenvatting en de trefwoorden in `archive_items` en werkt de zoekindex bij.',
+      tech: ['De server geeft de opdracht zelf, \'s nachts, voor alle stukken die wachten. Er is geen grens aan het aantal; het verbruik is te volgen in het technische beheer.', 'Zet de samenvatting en de trefwoorden in `archive_items` en werkt de zoekindex bij.',
              'Voor een niet-gepubliceerd stuk dat geen Heemskring is, wordt geen opdracht gegeven; inleveren geeft dan 404.'],
       body: { summary: 'Het artikel beschrijft de oprichting van de veiling in 1911 en de eerste jaren …', keywords: ['veiling', 'tuinbouw', 'aardbeien'] },
       bodyF: { summary: 'de samenvatting; ten hoogste 2.000 tekens', keywords: 'ten hoogste twintig trefwoorden' }, codes: [C.none, C.unauth, C.invalid, C.notfound] }
@@ -1617,7 +1690,7 @@ const TABLES = [
     ['publications, publication_items', 'elke publicatie, en wat erin zat'], ['previews', 'de tijdelijke voorbeelden, met hun verloopdatum']] },
   { title: 'Formulieren', rows: [['registrations', 'de inschrijvingen, met de vingerafdruk van de code om af te melden'], ['messages', 'contactberichten en aanmeldingen als lid'], ['idempotency_keys', 'de eenmalige sleutels van de afgelopen dag, met het antwoord dat erbij hoorde'],
     ['outbox_mails', 'de e-mails die verstuurd moeten worden of zijn']] },
-  { title: 'Archief', rows: [['archive_items', 'elk stuk uit ZCBS: de gegevens, de tekst, de zoekindex, en de kenmerken gepubliceerd en Heemskring'], ['archive_text_parts', 'de tekst van lange stukken, in delen voor de AI'], ['archive_files', 'van elk gegevensbestand van ZCBS de grootte en de datum, om te zien wat is gewijzigd'],
+  { title: 'Archief', rows: [['archive_items', 'elk stuk uit ZCBS: de gegevens, de tekst, de zoekindex, en de kenmerken gepubliceerd en Heemskring (in ZCBS: Medium: Heemskring Magazine)'], ['archive_text_parts', 'de tekst van lange stukken, in delen voor de AI'], ['archive_files', 'van elk gegevensbestand van ZCBS de grootte en de datum, om te zien wat is gewijzigd'],
     ['archive_imports', 'elke keer inlezen, met de voortgang en de uitkomst']] },
   { title: 'Zoeken met AI', rows: [['conversations', 'de gesprekken, met de eigenaar als die er is'], ['questions', 'de vragen, met de status en de voortgang; dit is ook de wachtrij'], ['answers, answer_sources', 'de antwoorden en hun bronnen'], ['answer_shares', 'de gedeelde antwoorden, met hun code'],
     ['assistant_settings', 'de instellingen van de vraagbaak'], ['benchmark_runs', 'de reeksen proefvragen, met de uitkomst per vraag']] },
@@ -1634,25 +1707,25 @@ const JOBS = [
   ['elk kwartier', 'verlopen voorbeelden van de hosting halen; opdrachten voor hkh-workflow die een uur niet zijn opgehaald op mislukt zetten'],
   ['op het ingeplande tijdstip', 'een ingeplande keer sturen naar de hosting uitvoeren'],
   ['01:00', 'het archief inlezen uit de bestanden van ZCBS (alleen wat is gewijzigd); alleen op productie'],
-  ['01:30', 'van ten hoogste twintig nieuwe lange stukken een samenvatting laten maken door de AI'],
+  ['01:30', 'van alle nieuwe lange stukken een samenvatting laten maken door de AI'],
   ['02:00', 'de back-up maken, naar de schijf van de HKH en versleuteld naar de hosting'],
   ['02:30', 'de agenda opnieuw opbouwen en publiceren: voorbije activiteiten eraf, activiteiten met een ingangsdatum erop'],
   ['02:45', 'opruimen volgens de bewaartermijnen hieronder'],
   ['03:00', 'niets van de server: dit is het tijdstip waarop Windows zichzelf bijwerkt en soms herstart']
 ];
 const RETENTION = [
-  ['Inlogs', 'zeven dagen na het inloggen'], ['Eenmalige sleutels van formulieren', 'één dag'], ['Voorbeelden van de site', 'één uur'],
+  ['Inlogs', 'dertig dagen na het laatste gebruik'], ['Eenmalige sleutels van formulieren', 'één dag'], ['Voorbeelden van de site', 'één uur'],
   ['Inschrijvingen', 'drie maanden na de activiteit; de tellingen blijven'], ['Berichten', 'één jaar nadat ze op afgehandeld zijn gezet'],
   ['Gesprekken met de AI zonder account', 'dertig dagen na de laatste vraag'], ['Gesprekken met de AI met een account', 'tot de persoon ze verwijdert'],
-  ['Vragen aan de AI in het technische overzicht', 'negentig dagen; daarna alleen de telling'], ['Verstuurde e-mail', 'dertig dagen, zonder de inhoud'],
+  ['Vragen aan de AI in het technische overzicht', 'zonder einddatum, zonder wie ze stelde; de tekst gaat weg als de vrager zijn gesprek of account verwijdert'], ['Verstuurde e-mail', 'dertig dagen, zonder de inhoud'],
   ['Ingestuurde bestanden van hkh-workflow', 'zeven dagen'], ['Logregels en inlogpogingen van hkh-workflow', 'negentig dagen'], ['Doorlopen van hkh-workflow', 'één jaar'],
   ['Gebeurtenissen op de server', 'negentig dagen'], ['Aanroepen van de API', 'dertig dagen'], ['Handelingen in het beheer', 'twee jaar'],
   ['Back-ups', 'dertig dagen op de schijf van de HKH, zeven dagen op de hosting']
 ];
 const MAILS = [
-  ['Bevestiging van een inschrijving', 'na inschrijven, via de site of door de redactie', 'de inschrijver', 'de activiteit, het aantal personen, een plaats of de wachtlijst, en de link om af te melden'],
+  ['Bevestiging van een inschrijving', 'na inschrijven, via de site of door de redactie', 'de inschrijver', 'de activiteit, het aantal personen, een plaats of de wachtlijst, de link om af te melden, en wat hetzelfde adres al eerder had ingeschreven'],
   ['Bevestiging van afmelden', 'na afmelden, zelf of door de redactie', 'de inschrijver', 'dat de inschrijving is vervallen'],
-  ['Een plaats gekregen', 'als de wachtlijst doorschuift', 'wie een plaats krijgt', 'dat er een plaats is, en de link om af te melden'],
+  ['Er is plaats vrijgekomen', 'als er door afmelden of meer plaatsen ruimte komt', 'iedereen op de wachtlijst', 'dat er plaats is, hoeveel, en een link om opnieuw in te schrijven; wie het eerst is, heeft de plaats'],
   ['Activiteit afgelast', 'bij afgelasten met bericht', 'iedereen met een plaats of op de wachtlijst', 'de mededeling van de redactie'],
   ['Nieuw bericht', 'bij een contactbericht of een aanmelding als lid', 'redacteuren die dat hebben aangezet', 'het onderwerp en een link naar het beheer; niet de tekst'],
   ['Proefbericht', 'op verzoek in het technische beheer', 'de technisch beheerder zelf', 'een vaste tekst']
@@ -1848,7 +1921,7 @@ function dataPage() {
   TABLES.forEach(t => { h += '<h4 class="tt">' + t.title + '</h4>' + (t.note ? '<p class="sec-intro">' + md(t.note) + '</p>' : '') + tbl(null, t.rows, 'tables'); });
   h += '<h3>Wat vanzelf gaat</h3><p class="sec-intro">Taken binnen <code>hkh-server</code>. Elke omgeving draait ze zelf, tenzij het erbij staat.</p>' + tbl(['Wanneer', 'Wat'], JOBS);
   h += '<h3>Hoe lang iets bewaard blijft</h3><p class="sec-intro">De nachtelijke opruiming verwijdert wat over de termijn is.</p>' + tbl(['Wat', 'Hoe lang'], RETENTION);
-  h += '<h3>E-mail die de server verstuurt</h3><p class="sec-intro">Versturen gaat via de mailserver van de hosting, vanaf een adres van de HKH. Op test gaat alle e-mail naar één vast testadres.</p>' + tbl(['E-mail', 'Wanneer', 'Aan wie', 'Wat erin staat'], MAILS);
+  h += '<h3>E-mail die de server verstuurt</h3><p class="sec-intro">Versturen gaat via een mailserver die bij het inrichten wordt ingesteld, vanaf een adres van de HKH. Op test gaat alle e-mail naar één vast testadres.</p>' + tbl(['E-mail', 'Wanneer', 'Aan wie', 'Wat erin staat'], MAILS);
   return h;
 }
 function allPage() {

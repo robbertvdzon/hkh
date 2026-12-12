@@ -5,7 +5,7 @@ const mdRule = 'Controleert de Markdown: alleen koppen, vet, cursief, lijsten, c
 const usageRule = 'Werkt `media_usages` bij: welke foto\'s en documenten deze versie gebruikt, in de velden en in de tekst. Daarop steunt “waar wordt het gebruikt” en het weigeren van verwijderen.';
 const logRule = 'Schrijft een regel in `action_log`: wie, wat en wanneer.';
 const regLock = 'Eén transactie, met een slot op de rij van de activiteit, zodat tellen en plaatsen niet door elkaar lopen met een inschrijving vanaf de site.';
-const promote = 'Komt er plaats vrij, dan loopt de server de wachtlijst af op volgorde van inschrijven en plaatst elke inschrijving die past. Wie een plaats krijgt, krijgt een e-mail.';
+const promote = 'Komt er plaats vrij, dan schuift er niemand vanzelf door. De server zet voor iedereen op de wachtlijst een e-mail klaar dat er plaats is; wie het eerst opnieuw inschrijft, heeft de plaats.';
 
 APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a',
   who: 'Het functionele beheer, voor een ingelogde redacteur.',
@@ -15,7 +15,7 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
   rights: [['pages', 'Homepage en pagina\'s', 'de vaste pagina\'s lezen en wijzigen'], ['news', 'Nieuws', 'nieuwsberichten en nieuwsbrieven maken, wijzigen en verwijderen'],
            ['activities', 'Agenda', 'activiteiten maken, wijzigen, afgelasten en verwijderen, en instellen hoe inschrijven werkt'],
            ['registrations', 'Inschrijvingen', 'de deelnemerslijsten zien en bewerken; dit zijn persoonsgegevens'], ['messages', 'Berichten', 'contactberichten en aanmeldingen als lid lezen en afhandelen; dit zijn persoonsgegevens'],
-           ['publish', 'Publiceren', 'klaargezette wijzigingen op de site zetten'], ['editors', 'Redacteuren', 'bepalen wie redacteur is en welke rechten iemand heeft']],
+           ['publish', 'Publiceren', 'klaargezette wijzigingen op de site zetten'], ['editors', 'Redacteuren', 'de lijst van medewerkers bijhouden, en bepalen wie redacteur is en welke rechten iemand heeft']],
   how: [
     { h: 'Opslaan is niet publiceren', pFirst: true, p: [
       'Van elke pagina, elk bericht en elke activiteit bestaan twee versies. De werkversie is wat de redactie in het beheer ziet en bewerkt. De gepubliceerde versie is wat op de site staat. Opslaan verandert alleen de werkversie; een bezoeker merkt er niets van.',
@@ -32,14 +32,15 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
     ] },
     { h: 'Foto\'s en documenten', p: [
       'Een foto wordt eerst geüpload en krijgt een nummer, bijvoorbeeld `med_92`. Daarna wordt er op twee manieren naar verwezen: in een veld (`mediaId`, de foto bovenaan), of in de tekst zelf, als `![beschrijving](media:med_92)`.',
-      'De teksten zijn Markdown. Bij het publiceren zet de server de tekst om naar HTML en vervangt elke `media:`-verwijzing door het echte adres op de hosting, in de maten die de site gebruikt. Een foto gaat pas naar de hosting als hij in iets gepubliceerds wordt gebruikt.',
+      'In het beheer werkt de redacteur in een gewone tekstverwerker: wat hij ziet, is wat het wordt, met knoppen voor vet, een kop, een lijst, een link en een foto. Markdown is alleen de vorm waarin de tekst wordt bewaard en door deze API gaat; de redacteur krijgt het niet te zien.',
+      'Bij het publiceren zet de server de tekst om naar HTML en vervangt elke `media:`-verwijzing door het echte adres op de hosting, in de maten die de site gebruikt. Een foto gaat pas naar de hosting als hij in iets gepubliceerds wordt gebruikt.',
       'De server houdt bij waar elke foto wordt gebruikt. Een foto die nog ergens staat, in een werkversie of op de site, kan niet worden verwijderd.'
     ] },
     { h: 'Twee mensen tegelijk', p: [
       'Elke pagina, elk bericht en elke activiteit heeft een `version`. Wie opslaat, stuurt de versie mee die hij ophaalde. Heeft iemand anders intussen opgeslagen, dan is die versie verouderd: het antwoord is 409 en er wordt niets overschreven. Het beheer toont dan wat de ander heeft gewijzigd.'
     ] },
     { h: 'Inschrijvingen', p: [
-      'Het aantal plaatsen telt in personen, niet in inschrijvingen: één inschrijving voor drie personen neemt drie plaatsen. De regels voor plaatsen en doorschuiven van de wachtlijst zijn dezelfde als in de Publieke API. De redactie kan er bewust van afwijken met `force`, bijvoorbeeld om een spreker toe te voegen als het vol is.',
+      'Het aantal plaatsen telt in personen, niet in inschrijvingen: één inschrijving voor drie personen neemt drie plaatsen. De regels voor plaatsen en de wachtlijst zijn dezelfde als in de Publieke API: komt er plaats vrij, dan krijgt iedereen op de wachtlijst bericht, en schuift er niemand vanzelf door. De redactie kan er bewust van afwijken met `force`, bijvoorbeeld om een spreker toe te voegen als het vol is.',
       'Persoonsgegevens blijven niet langer dan nodig. Drie maanden na de activiteit verwijdert de server de inschrijvingen; de tellingen blijven. Een afgehandeld bericht wordt na een jaar verwijderd.'
     ] },
     { h: 'Wie wat deed', p: [
@@ -127,7 +128,7 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
     { m: 'PUT', p: '/activities/{id}', t: 'Een activiteit opslaan', right: 'activities', pp: { id: 'activity' }, types: ['activity'],
       f: ['Slaat de werkversie op. Teksten, datum en plaats komen pas na publiceren op de site.',
           'De instellingen onder `registration` werken meteen, zonder publiceren: het aantal plaatsen, de wachtlijst, de sluitdatum en inschrijven open of dicht.',
-          'Het aantal plaatsen kan niet lager worden dan het aantal personen dat al een plaats heeft. Wordt het hoger, dan schuift de wachtlijst door.'],
+          'Het aantal plaatsen kan niet lager worden dan het aantal personen dat al een plaats heeft. Wordt het hoger, dan krijgt iedereen op de wachtlijst bericht dat er plaats is.'],
       tech: ['Vergelijkt `version`; bij verschil 409.', mdRule, regLock, 'De instellingen voor inschrijven staan in eigen kolommen van `activities`, buiten het verschil tussen werkversie en gepubliceerde versie. Een wijziging daarin maakt de status dus niet `changed`.',
              promote, usageRule, logRule],
       body: Object.assign({ version: 5 }, activityBody), opt: ['endsAt', 'body', 'mediaId', 'visibleFrom', 'readyToPublish'], bodyF: { version: 'de versie die is opgehaald' },
@@ -144,11 +145,11 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       res: Object.assign({}, activity, { version: 7 }), codes: [C.ok, [409, 'de activiteit is nog nooit gepubliceerd; verwijder hem dan'], C.unauth, C.forbidden, C.notfound] },
     { m: 'PUT', p: '/activities/{id}/cancellation', t: 'Een activiteit afgelasten', right: 'activities', pp: { id: 'activity' }, types: ['activity'],
       f: ['Voor als een activiteit niet doorgaat. Er gebeuren drie dingen:',
-          ['Inschrijven stopt meteen.', 'Met `notify` krijgt iedereen met een plaats of op de wachtlijst een e-mail met de mededeling.', 'De activiteit komt in het scherm Publiceren te staan. Na publiceren staat op de site “Afgelast”, met de mededeling.'],
+          ['Inschrijven stopt meteen.', 'Met `notify` krijgt iedereen met een plaats of op de wachtlijst een e-mail met de mededeling.', 'De activiteit komt in het scherm Publiceren te staan. Na publiceren blijft ze op de site staan, in de agenda en op haar eigen pagina, met een balk “Afgelast” eroverheen en de mededeling erbij. Ze verdwijnt pas als de datum voorbij is, zoals elke activiteit.'],
           'De inschrijvingen blijven staan, zodat te zien is wie bericht heeft gehad. Nog een keer aanroepen wijzigt de mededeling, maar stuurt niet opnieuw e-mail.'],
       tech: [regLock, 'Zet in `activities` wanneer, door wie en met welke mededeling is afgelast, en zet `readyToPublish` op `true`.', 'Zet per inschrijving een e-mail klaar in `outbox_mails`, alleen de eerste keer.', logRule],
       body: { message: 'De lezing gaat niet door wegens ziekte van de spreker. Er komt een nieuwe datum.', notify: true },
-      bodyF: { message: 'de mededeling voor de deelnemers en voor de site; gewone tekst, ten hoogste 500 tekens', notify: 'of de deelnemers een e-mail krijgen' },
+      bodyF: { message: 'de mededeling voor de deelnemers en voor de site; gewone tekst, ten hoogste 500 tekens', notify: 'of de deelnemers een e-mail krijgen; in het beheer staat dit standaard aan' },
       res: Object.assign({}, activity, { status: 'changed', version: 6, cancelled: { at: '2027-01-10T09:00:00+01:00', by: 'M. Jansen', message: 'De lezing gaat niet door wegens ziekte van de spreker. Er komt een nieuwe datum.' } }),
       resF: { 'cancelled.at': 'wanneer de activiteit is afgelast', 'cancelled.by': 'de naam van wie dat deed', 'cancelled.message': 'de mededeling' },
       codes: [C.ok, C.invalid, [409, 'de activiteit is al geweest'], C.unauth, C.forbidden, C.notfound] },
@@ -164,7 +165,7 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       q: [{ name: 'kind', desc: 'alleen `image` of `document`' }, { name: 'q', desc: 'zoeken in de bestandsnaam en de beschrijving' }, { name: 'unused', desc: '`true` voor alleen wat nergens wordt gebruikt' }, page2],
       res: list(media), codes: [C.ok, C.unauth, C.forbidden] },
     { m: 'POST', p: '/media', t: 'Een foto of document uploaden', right: CONTENT, types: ['media'],
-      f: ['Het bestand gaat mee als formulier, niet als JSON. Toegestaan zijn jpg en png (tot 20 MB) en pdf (tot 50 MB).',
+      f: ['Het bestand gaat mee als formulier, niet als JSON. Toegestaan zijn jpg en png (tot 50 MB) en pdf (tot 150 MB). Uploaden kan alleen een redacteur; bezoekers kunnen nergens een bestand insturen.',
           'Het antwoord bevat het nummer waarmee naar het bestand wordt verwezen. Uploaden zet nog niets op de site.', 'Een foto vervangen door een betere gaat door de nieuwe te uploaden en de verwijzing aan te passen.'],
       tech: ['Kijkt naar de inhoud van het bestand om te bepalen wat het is, niet naar de naam.', 'Haalt bij een foto de gegevens uit het bestand die er niet toe doen of niet naar buiten moeten, zoals de plek waar de foto is genomen, en zet de foto rechtop.',
              'Maakt van een foto drie verkleiningen: 480, 960 en 1600 beeldpunten breed, als jpg. Het origineel blijft op de server en gaat niet naar de hosting.',
@@ -205,16 +206,16 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       body: { name: 'B. Proef', email: 'b.proef@example.nl', phone: null, persons: 1, remark: 'telefonisch opgegeven', force: false, sendConfirmation: true }, opt: ['email', 'phone', 'remark', 'force', 'sendConfirmation'],
       bodyF: { force: '`true` om een plaats te geven ook als het vol is of inschrijven dicht is; standaard `false`', sendConfirmation: 'of de persoon een bevestiging per e-mail krijgt; kan alleen met een e-mailadres; standaard `false`' },
       status: 201, res: Object.assign({}, registration, { id: 'reg_502', name: 'B. Proef', email: 'b.proef@example.nl', phone: null, persons: 1, remark: 'telefonisch opgegeven', source: 'manual' }),
-      codes: [C.created, [409, 'vol en geen wachtlijst (code `activity_full`), of dit e-mailadres is al ingeschreven (code `already_registered`)'], C.invalid, C.unauth, C.forbidden, C.notfound] },
+      codes: [C.created, [409, 'vol en geen wachtlijst (code `activity_full`)'], C.invalid, C.unauth, C.forbidden, C.notfound] },
     { m: 'PATCH', p: '/registrations/{id}', t: 'Een inschrijving wijzigen, of van de wachtlijst toch plaatsen', right: 'registrations', pp: { id: 'registration' }, types: ['registration'], patch: true,
       f: ['Wijzigt alleen de velden die worden meegestuurd: de naam, het adres, het telefoonnummer, het aantal personen, de opmerking of de status.',
-          ['Meer personen kan alleen als er plaats is, of met `force`.', 'Minder personen maakt plaats vrij; de wachtlijst schuift dan door.', '`status` = `registered` geeft iemand van de wachtlijst een plaats, of maakt een afmelding ongedaan.', 'Afmelden gaat niet hier, maar met `DELETE`.'],
+          ['Meer personen kan alleen als er plaats is, of met `force`.', 'Minder personen maakt plaats vrij; iedereen op de wachtlijst krijgt dan bericht.', '`status` = `registered` geeft iemand van de wachtlijst een plaats, of maakt een afmelding ongedaan.', 'Afmelden gaat niet hier, maar met `DELETE`.'],
           'De persoon krijgt alleen een e-mail als de status verandert naar een plaats.'],
       tech: [regLock, 'Werkt de rij in `registrations` bij.', promote, logRule],
       body: { persons: 3, status: 'registered', force: false }, bodyF: { status: 'alleen `registered` is hier toegestaan', force: '`true` om te plaatsen ook als er niet genoeg plaatsen zijn' },
       res: Object.assign({}, registration, { persons: 3 }), codes: [C.ok, [409, 'niet genoeg plaatsen, en `force` is niet gezet (code `activity_full`)'], C.invalid, C.unauth, C.forbidden, C.notfound] },
     { m: 'DELETE', p: '/registrations/{id}', t: 'Iemand afmelden', right: 'registrations', pp: { id: 'registration' }, status: 204,
-      f: ['De inschrijving krijgt de status `cancelled` en blijft zichtbaar onder “afgemeld”, met wie het deed. De wachtlijst schuift door.', 'Standaard krijgt de persoon een e-mail dat hij is afgemeld.'],
+      f: ['De inschrijving krijgt de status `cancelled` en blijft zichtbaar onder “afgemeld”, met wie het deed. Komt er daardoor plaats vrij, dan krijgt iedereen op de wachtlijst bericht.', 'Standaard krijgt de persoon een e-mail dat hij is afgemeld.'],
       tech: [regLock, 'Zet de status, `cancelledAt` en `cancelledBy` (de naam van de redacteur).', promote, logRule],
       q: [{ name: 'notify', desc: '`true` (standaard) om de persoon een e-mail te sturen; `false` om dat niet te doen' }],
       codes: [C.none, [409, 'er is al afgemeld'], C.unauth, C.forbidden, C.notfound] },
@@ -280,6 +281,24 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
     { m: 'GET', p: '/publications/{id}', t: 'Eén publicatie, met de afloop', right: 'publish', pp: { id: 'publication' }, types: ['publication'],
       f: ['Het beheer vraagt dit elke seconde op tot de status `done` of `failed` is, en toont dan de afloop.'], tech: ['Leest één rij uit `publications` met `publication_items`.'],
       res: publication, codes: [C.ok, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Medewerkers', intro: 'De lijst van medewerkers van de HKH. Een medewerker heeft geen toegang tot het beheer. Het enige verschil met een bezoeker is nu dat de AI voor hem ook nummers van Heemskring gebruikt die nog niet vrij zijn, en dat hij die nummers kan openen. De lijst is zo opgezet dat medewerkers later meer kunnen krijgen, bijvoorbeeld uitgebreider zoeken.', eps: [
+    { m: 'GET', p: '/staff', t: 'De medewerkers', right: 'editors', types: ['user'],
+      f: ['Iedereen op de lijst van medewerkers, op naam. Redacteuren en technisch beheerders staan er niet in: die zijn vanzelf medewerker en staan onder Redacteuren.'], tech: ['Leest `users` waar de rol `staff` is.'],
+      res: { items: [{ id: 'usr_21', name: 'T. Bakker', email: 't.bakker@example.nl', role: 'staff', addedAt: '2027-02-01T10:00:00+01:00', addedBy: 'M. Jansen', lastLoginAt: null }] },
+      resF: { 'items[].addedAt': 'wanneer de persoon op de lijst is gezet', 'items[].addedBy': 'de naam van wie dat deed', 'items[].lastLoginAt': 'wanneer de persoon voor het laatst inlogde; `null` als dat nog nooit is gebeurd' },
+      codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/staff', t: 'Een medewerker toevoegen', right: 'editors', types: ['user'], status: 201,
+      f: ['Zet een Google-adres op de lijst. De persoon hoeft nog nooit te hebben ingelogd en krijgt geen e-mail. Vanaf de volgende keer dat hij inlogt op de site, is hij medewerker.', 'Is de persoon al ingelogd, dan geldt het vanaf zijn volgende vraag.'],
+      tech: ['Bestaat er al een account met dit adres, dan krijgt dat de rol `staff` en houdt het zijn gesprekken. Anders komt er een rij in `users` zonder het nummer van Google; dat wordt bij de eerste keer inloggen gezet.', 'Het adres wordt in kleine letters bewaard en vergeleken.', logRule],
+      body: { name: 'T. Bakker', email: 't.bakker@example.nl' }, bodyF: { name: 'de naam, voor de lijst', email: 'het Google-adres waarmee de persoon inlogt' },
+      res: { id: 'usr_21', name: 'T. Bakker', email: 't.bakker@example.nl', role: 'staff', addedAt: '2027-02-01T10:00:00+01:00', addedBy: 'M. Jansen', lastLoginAt: null },
+      resF: { addedAt: 'wanneer de persoon op de lijst is gezet', addedBy: 'de naam van wie dat deed', lastLoginAt: 'wanneer de persoon voor het laatst inlogde; `null` als dat nog nooit is gebeurd' },
+      codes: [C.created, [409, 'dit adres is al medewerker of redacteur (code `already_staff`)'], C.invalid, C.unauth, C.forbidden] },
+    { m: 'DELETE', p: '/staff/{id}', t: 'Een medewerker van de lijst halen', right: 'editors', pp: { id: 'staff' }, status: 204,
+      f: ['De persoon is daarna een gewone bezoeker. Het account en de gesprekken blijven bestaan. Antwoorden die hij als medewerker kreeg, blijven te lezen, met de passages; de bronnen uit Heemskring kan hij niet meer openen.'],
+      tech: ['Zet in `users` de rol op `visitor`. Heeft de persoon nog nooit ingelogd, dan gaat de rij weg.', 'De inlogs blijven geldig: de rol wordt bij elke aanroep opnieuw gelezen.', logRule],
+      codes: [C.none, C.unauth, C.forbidden, C.notfound] }
   ] },
   { title: 'Redacteuren', intro: 'Wie in het beheer mag en met welke rechten. Een redacteur wordt toegevoegd met het Google-adres waarmee die persoon inlogt.', eps: [
     { m: 'GET', p: '/editors', t: 'Wie in het beheer mag', right: 'editors', types: ['user'],

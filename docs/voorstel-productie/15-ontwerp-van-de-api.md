@@ -42,14 +42,14 @@ precies één soort aanroeper met één regel voor toegang.
 | API | Adres begint met | Wie roept aan | Toegang | Adressen |
 |---|---|---|---|---|
 | Inloggen | `/v1/auth` | de site en het beheer | geen; hier krijg je de inlog | 4 |
-| Publiek | `/v1/public` | de site, voor elke bezoeker | geen inlog | 18 |
-| Account | `/v1/account` | de site, voor een ingelogde bezoeker | inlog; alleen eigen gegevens | 6 |
-| Redactie | `/v1/editorial` | het functionele beheer | inlog als redacteur, met rechten per onderdeel | 43 |
+| Publiek | `/v1/public` | de site, voor elke bezoeker | geen inlog | 20 |
+| Account | `/v1/account` | de site, voor een ingelogde bezoeker | inlog; alleen eigen gegevens | 9 |
+| Redactie | `/v1/editorial` | het functionele beheer | inlog als redacteur, met rechten per onderdeel | 46 |
 | Techniek | `/v1/technical` | het technische beheer | inlog als technisch beheerder | 51 |
 | Workflow | `/v1/workflow` | het programma hkh-workflow | eigen sleutel van het programma | 9 |
 | Intern | `/v1/internal` | de AI en de bijwerker, binnen de server | alleen binnen de server; van buiten niet bereikbaar | 8 |
 
-Samen 139 adressen. Inloggen is geen API met een eigen aanroeper, maar het gedeelde onderdeel dat
+Samen 147 adressen. Inloggen is geen API met een eigen aanroeper, maar het gedeelde onderdeel dat
 de andere gebruiken.
 
 Wat dit oplevert:
@@ -84,10 +84,8 @@ laat zien wat zijn aanroeper mag zien, en niets meer.
 | Testgegevens voor proefomgevingen van het cluster | er is geen cluster meer |
 | Bijsturen tijdens een vraag, een antwoord laten uitbreiden, er een artikel van maken | niet nodig voor een eerste versie |
 | Onderzoeken van medewerkers door het hele archief | niet nodig voor een eerste versie |
-| Een antwoord van de AI als pdf | kan met afdrukken in de browser |
 
-De laatste drie zijn een keuze van dit ontwerp, geen besluit. Ze staan in het document met
-besluiten.
+Een antwoord als pdf downloaden is wel overgenomen.
 
 ## Hoe de pagina wordt gemaakt
 

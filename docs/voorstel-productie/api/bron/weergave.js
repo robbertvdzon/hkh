@@ -123,7 +123,7 @@ function dataPage() {
   TABLES.forEach(t => { h += '<h4 class="tt">' + t.title + '</h4>' + (t.note ? '<p class="sec-intro">' + md(t.note) + '</p>' : '') + tbl(null, t.rows, 'tables'); });
   h += '<h3>Wat vanzelf gaat</h3><p class="sec-intro">Taken binnen <code>hkh-server</code>. Elke omgeving draait ze zelf, tenzij het erbij staat.</p>' + tbl(['Wanneer', 'Wat'], JOBS);
   h += '<h3>Hoe lang iets bewaard blijft</h3><p class="sec-intro">De nachtelijke opruiming verwijdert wat over de termijn is.</p>' + tbl(['Wat', 'Hoe lang'], RETENTION);
-  h += '<h3>E-mail die de server verstuurt</h3><p class="sec-intro">Versturen gaat via de mailserver van de hosting, vanaf een adres van de HKH. Op test gaat alle e-mail naar één vast testadres.</p>' + tbl(['E-mail', 'Wanneer', 'Aan wie', 'Wat erin staat'], MAILS);
+  h += '<h3>E-mail die de server verstuurt</h3><p class="sec-intro">Versturen gaat via een mailserver die bij het inrichten wordt ingesteld, vanaf een adres van de HKH. Op test gaat alle e-mail naar één vast testadres.</p>' + tbl(['E-mail', 'Wanneer', 'Aan wie', 'Wat erin staat'], MAILS);
   return h;
 }
 function allPage() {

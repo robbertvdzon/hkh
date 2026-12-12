@@ -79,8 +79,8 @@ const runSteps = [{ name: 'pdf\'s verwerken', status: 'succeeded', startedAt: '2
 const backup = { id: 'bck_20270312', status: 'done', trigger: 'schedule', startedAt: '2027-03-12T02:00:00+01:00', finishedAt: '2027-03-12T02:01:10+01:00', bytes: 50331648,
   contains: ['database-production', 'database-test', 'uploads'], onDisk: true, onHosting: true, error: null };
 const restore = { id: 'rst_4', backupId: 'bck_20270312', target: 'test', status: 'done', by: 'M. Jansen', startedAt: '2027-03-12T20:00:00+01:00', finishedAt: '2027-03-12T20:03:00+01:00', error: null };
-const refresh = { id: 'rfr_3', status: 'done', by: 'M. Jansen', startedAt: '2027-03-12T20:50:00+01:00', finishedAt: '2027-03-12T20:53:00+01:00', copied: { content: true, archive: true, registrations: 'anonymised' }, error: null };
-const assistantSettings = { model: 'large', concurrent: 2, maxSeconds: 180, perVisitorPerDay: 10, perDayTotal: 150, shortAnswerFirst: true, unpublishedHeemskring: 'find_only', enabledForVisitors: true };
+const refresh = { id: 'rfr_3', status: 'done', by: 'M. Jansen', startedAt: '2027-03-12T20:50:00+01:00', finishedAt: '2027-03-12T20:53:00+01:00', error: null };
+const assistantSettings = { model: 'large', concurrent: 2, maxSeconds: 180, perAddressPerQuarter: 10, shortAnswerFirst: true, unpublishedHeemskring: 'find_only', enabledForVisitors: true };
 
 // ---------- antwoordcodes die vaak terugkomen
 const C = {
@@ -111,6 +111,8 @@ const PP = {
   message: ['het nummer van het bericht', 'msg_204', 'Uit `GET /v1/editorial/messages`.'],
   publication: ['het nummer van de publicatie', 'pub_120', 'Uit het antwoord op `POST /v1/editorial/publications`, of uit de lijst.'],
   editor: ['het nummer van de persoon', 'usr_14', 'Uit `GET /v1/editorial/editors`.'],
+  staff: ['het nummer van de medewerker', 'usr_21', 'Uit `GET /v1/editorial/staff`.'],
+  questionTech: ['het nummer van de vraag', 'qst_2', 'Uit `GET /v1/technical/assistant/questions`.'],
   container: ['de naam van de container', 'hkh-server-production', 'Uit `GET /v1/technical/containers`. Er zijn er zeven, met vaste namen.'],
   update: ['het nummer van de update', 'upd_55', 'Uit het antwoord op het starten van de update, of uit `GET /v1/technical/updates`.'],
   upload: ['het nummer van de keer sturen', 'upl_310', 'Uit het antwoord op `POST /v1/technical/hosting/uploads`, of uit de lijst.'],
@@ -149,7 +151,7 @@ const G = {
 const T = {
   user: {
     id: 'het nummer van het account', name: 'de naam, zoals Google die geeft; voor redacteuren zoals ingevuld in Redacteuren', email: 'het Google-adres waarmee wordt ingelogd',
-    role: '`visitor` (bezoeker), `editor` (redacteur) of `technical` (technisch beheerder)',
+    role: '`visitor` (bezoeker), `staff` (medewerker van de HKH), `editor` (redacteur) of `technical` (technisch beheerder)',
     permissions: 'de rechten in het beheer: `pages`, `news`, `activities`, `registrations`, `messages`, `publish`, `editors`. Leeg bij een bezoeker; een technisch beheerder heeft ze altijd alle zeven',
     notifyByEmail: 'of deze persoon een e-mail krijgt bij een nieuw bericht of een nieuwe aanmelding als lid; werkt alleen met het recht `messages`',
     lastLoginAt: 'de laatste keer inloggen; `null` als de persoon nog nooit heeft ingelogd'
@@ -174,7 +176,7 @@ const T = {
     'answer.id': 'het nummer van het antwoord; nodig om de bronnen op te vragen of het antwoord te delen', 'answer.text': 'het antwoord, als Markdown',
     'answer.sources': 'de stukken waarop het antwoord steunt, voor zover ze openbaar zijn of genoemd mogen worden',
     'sources[].collection': 'de collectie van het stuk', 'sources[].number': 'het nummer van het stuk', 'sources[].title': 'de titel van het stuk', 'sources[].date': 'de datering van het stuk',
-    'sources[].public': '`true` als de bezoeker het stuk kan openen; `false` bij een nummer van Heemskring dat nog niet vrij is: dan wordt het alleen genoemd',
+    'sources[].public': '`true` als iedereen het stuk kan openen; `false` bij een nummer van Heemskring dat nog niet vrij is: openen kan dan alleen een medewerker',
     'answer.notPublicSources': 'het aantal gebruikte bronnen dat niet getoond wordt'
   },
   conversation: { id: 'het nummer van het gesprek; lang en niet te raden, want wie het kent kan het gesprek lezen', createdAt: 'wanneer het gesprek begon', questions: 'de vragen van het gesprek, oudste eerst' },
@@ -226,7 +228,7 @@ const T = {
     id: 'het nummer van de inschrijving', activityId: 'de activiteit waar de inschrijving bij hoort', status: '`registered` (heeft een plaats), `waitlisted` (staat op de wachtlijst) of `cancelled` (afgemeld)',
     name: 'de naam van de inschrijver', email: 'het e-mailadres; hier gaat de bevestiging heen', phone: 'het telefoonnummer, of `null`', persons: 'het aantal personen, de inschrijver meegeteld',
     remark: 'de opmerking van de inschrijver of van de redactie, of `null`', source: '`site` (zelf ingeschreven) of `manual` (door de redactie toegevoegd)', createdAt: 'wanneer de inschrijving is gedaan; bepaalt de volgorde op de wachtlijst',
-    waitlistPosition: 'de plaats op de wachtlijst, vanaf 1; `null` als de inschrijving daar niet op staat', cancelledAt: 'wanneer er is afgemeld, of `null`', cancelledBy: '`visitor` (zelf, via de link), de naam van de redacteur, of `null`'
+    waitlistPosition: 'de plaats op de wachtlijst, vanaf 1; `null` als de inschrijving daar niet op staat', cancelledAt: 'wanneer er is afgemeld, of `null`', cancelledBy: '`visitor` (zelf, via de link), `replaced` (vervallen omdat dezelfde persoon met een nieuwe inschrijving een plaats kreeg), de naam van de redacteur, of `null`'
   },
   message: {
     id: 'het nummer van het bericht', kind: '`contact` (het contactformulier) of `membership` (een aanmelding als lid)', status: '`new` (nog niet opgepakt), `in_progress` (iemand is ermee bezig) of `done` (afgehandeld)',
@@ -296,14 +298,14 @@ const T = {
     status: '`running`, `done` of `failed`', by: 'de naam van wie het startte'
   },
   refresh: {
-    id: 'het nummer van deze keer vullen', status: '`running`, `done` of `failed`', by: 'de naam van wie het startte', copied: 'wat er is gekopieerd',
-    'copied.content': 'pagina\'s, nieuws, agenda en de geüploade bestanden', 'copied.archive': 'het archief en de zoekindex', 'copied.registrations': '`anonymised` of `none`'
+    id: 'het nummer van deze keer vullen', status: '`running`, `done` of `failed`', by: 'de naam van wie het startte',
+    
   },
   assistantSettings: {
     model: '`large` (het beste model) of `small` (sneller en zuiniger)', concurrent: 'hoeveel vragen er tegelijk mogen lopen; de rest wacht', maxSeconds: 'na hoeveel seconden een vraag wordt afgebroken',
-    perVisitorPerDay: 'hoeveel vragen één bezoeker per dag mag stellen', perDayTotal: 'hoeveel vragen alle bezoekers samen per dag mogen stellen; beschermt de limiet van het abonnement',
+    perAddressPerQuarter: 'hoeveel vragen er per kwartier van één internetadres mogen komen; bedoeld tegen robots, niet als grens voor gewone bezoekers',
     shortAnswerFirst: 'of de AI eerst een kort antwoord geeft en daarna de toelichting',
-    unpublishedHeemskring: 'wat de AI mag met nummers van Heemskring die nog niet vrij zijn: `off` (niet gebruiken), `find_only` (gebruiken om iets te vinden en kort te noemen, niet citeren) of `free` (vrij gebruiken)',
+    unpublishedHeemskring: 'wat de AI voor een gewone bezoeker mag met nummers van Heemskring die nog niet vrij zijn (voor een medewerker mag de AI ze altijd vrij gebruiken): `off` (niet gebruiken), `find_only` (gebruiken om iets te vinden en kort te noemen, niet citeren) of `free` (vrij gebruiken)',
     enabledForVisitors: '`false` zet de vraagbaak uit voor bezoekers'
   }
 };
