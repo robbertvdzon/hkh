@@ -160,7 +160,7 @@ const newsBody = { title: 'Nieuwe aanwinst: het kasboek van een tuinder', date: 
   mediaId: 'med_91', documentId: null, showOnHome: false, readyToPublish: true };
 const news = Object.assign({ id: 'nws_31' }, newsBody, { status: 'draft', version: 3,
   updatedAt: '2026-12-12T10:20:00+01:00', updatedBy: 'M. Jansen', url: null });
-const activityBody = { title: 'Lezing: de tuinbouw in Heemskerk', startsAt: '2027-01-14T20:00:00+01:00', endsAt: '2027-01-14T22:00:00+01:00',
+const activityBody = { title: 'Lezing: de tuinbouw in Heemskerk', kind: 'activity', startsAt: '2027-01-14T20:00:00+01:00', endsAt: '2027-01-14T22:00:00+01:00',
   location: 'Zaal van het verenigingsgebouw', intro: 'Over de opkomst van de aardbeienteelt en de veiling.',
   body: 'De spreker vertelt aan de hand van foto\'s uit de beeldbank.\n\n![Aardbeienplukkers, ca. 1925](media:med_93)',
   mediaId: 'med_90', visibleFrom: '2026-12-01',
@@ -180,7 +180,7 @@ const message = { id: 'msg_204', kind: 'contact', status: 'new', receivedAt: '20
   from: { name: 'H. Vraag', email: 'h.vraag@example.nl' }, subject: 'Foto van mijn grootvader in de beeldbank', text: 'Op foto 10432 staat …',
   application: null, handledBy: null, handledAt: null };
 const editor = { id: 'usr_14', name: 'P. de Boer', email: 'p.deboer@example.nl', role: 'editor',
-  permissions: ['news', 'activities', 'registrations'], notifyByEmail: true, lastLoginAt: '2027-03-11T16:02:00+01:00' };
+  permissions: ['news', 'activities'], notifyByEmail: true, lastLoginAt: '2027-03-11T16:02:00+01:00' };
 const publication = { id: 'pub_120', status: 'done', startedAt: '2027-03-12T10:42:00+01:00', finishedAt: '2027-03-12T10:42:04+01:00',
   by: 'M. Jansen', trigger: 'editor', items: [{ type: 'activity', id: 'act_44', title: 'Excursie naar het streekarchief', change: 'new' }],
   upload: { id: 'upl_310', files: 3, seconds: 4 }, error: null };
@@ -278,7 +278,7 @@ const T = {
   user: {
     id: 'het nummer van het account', name: 'de naam, zoals Google die geeft; voor redacteuren zoals ingevuld in Redacteuren', email: 'het Google-adres waarmee wordt ingelogd',
     role: '`visitor` (bezoeker), `staff` (medewerker van de HKH), `editor` (redacteur) of `technical` (technisch beheerder)',
-    permissions: 'de rechten in het beheer: `pages`, `news`, `activities`, `registrations`, `messages`, `publish`, `editors`. Leeg bij een bezoeker; een technisch beheerder heeft ze altijd alle zeven',
+    permissions: 'de rechten in het beheer: `news`, `activities`, `messages`. Leeg bij een bezoeker; een technisch beheerder heeft ze altijd alle zeven',
     notifyByEmail: 'of deze persoon een e-mail krijgt bij een nieuw bericht of een nieuwe aanmelding als lid; werkt alleen met het recht `messages`',
     lastLoginAt: 'de laatste keer inloggen; `null` als de persoon nog nooit heeft ingelogd'
   },
@@ -332,7 +332,7 @@ const T = {
     intro: 'de korte omschrijving: één alinea, gewone tekst; staat ook in de agenda', body: 'de uitgebreide tekst, als Markdown; foto\'s in de tekst zoals bij nieuws; mag leeg zijn',
     mediaId: 'het nummer van de foto bij de activiteit, of `null`', visibleFrom: 'vanaf welke dag de activiteit op de site staat; `null` voor meteen na publiceren',
     registration: 'de instellingen voor inschrijven', 'registration.enabled': 'of bezoekers zich kunnen inschrijven',
-    'registration.capacity': 'het aantal plaatsen, geteld in personen; `null` voor geen maximum', 'registration.waitlist': 'of er een wachtlijst is als het vol is',
+    kind: '`activity` (een gewone activiteit in de agenda) of `exhibition` (een expositie; staat op de pagina Exposities)', 'registration.capacity': 'het aantal plaatsen, geteld in personen; `null` voor geen maximum', 'registration.waitlist': 'of er een wachtlijst is als het vol is',
     'registration.maxPersons': 'voor hoeveel personen één inschrijving ten hoogste mag zijn', 'registration.closesAt': 'tot wanneer inschrijven kan; `null` voor tot het begin',
     readyToPublish: 'of de activiteit klaarstaat om te publiceren',
     cancelled: '`null`, of als de activiteit is afgelast: wanneer, door wie en met welke mededeling',
@@ -348,7 +348,7 @@ const T = {
     urls: 'de adressen op de hosting. Ze werken pas nadat het bestand met een publicatie is meegegaan; in het beheer is het bestand te bekijken via `GET /media/{id}/file`',
     'urls.small': 'de foto op 480 beeldpunten breed; `null` bij een document', 'urls.medium': 'de foto op 960 beeldpunten breed; `null` bij een document', 'urls.large': 'de foto op 1600 beeldpunten breed; `null` bij een document',
     'urls.original': 'bij een document: het adres van de pdf; bij een foto `null`, want het origineel gaat niet naar de hosting',
-    usedIn: 'waar het bestand wordt gebruikt; leeg als het nergens staat', 'usedIn[].type': '`page`, `news` of `activity`', 'usedIn[].id': 'het nummer van de pagina, het bericht of de activiteit', 'usedIn[].title': 'de titel daarvan'
+    usedIn: 'waar het bestand wordt gebruikt; leeg als het nergens staat', 'usedIn[].type': '`news` of `activity`', 'usedIn[].id': 'het nummer van het bericht of de activiteit', 'usedIn[].title': 'de titel daarvan'
   },
   registration: {
     id: 'het nummer van de inschrijving', activityId: 'de activiteit waar de inschrijving bij hoort', status: '`registered` (heeft een plaats), `waitlisted` (staat op de wachtlijst) of `cancelled` (afgemeld)',
@@ -369,7 +369,7 @@ const T = {
   publication: {
     id: 'het nummer van de publicatie', status: '`running` (bezig), `done` (staat op de site) of `failed` (mislukt; de site is niet of maar deels bijgewerkt)',
     by: 'de naam van wie publiceerde; `null` bij een publicatie die vanzelf ging', trigger: '`editor` (door een mens) of `schedule` (de nachtelijke opbouw van de agenda)',
-    items: 'wat er in deze publicatie zat', 'items[].type': '`page`, `news` of `activity`', 'items[].id': 'het nummer van de pagina, het bericht of de activiteit', 'items[].title': 'de titel op het moment van publiceren',
+    items: 'wat er in deze publicatie zat', 'items[].type': '`news` of `activity`', 'items[].id': 'het nummer van het bericht of de activiteit', 'items[].title': 'de titel op het moment van publiceren',
     'items[].change': '`new` (stond nog niet op de site), `changed` of `deleted` (van de site gehaald)',
     upload: 'het sturen naar de hosting dat bij deze publicatie hoorde; `null` zolang het niet is begonnen', 'upload.id': 'het nummer, voor het technische beheer', 'upload.files': 'hoeveel bestanden er zijn gestuurd', 'upload.seconds': 'hoe lang het sturen duurde'
   },
@@ -417,7 +417,7 @@ const T = {
   backup: {
     id: 'het nummer van de back-up; de datum zit erin', status: '`running`, `done` of `failed`', bytes: 'de grootte; `null` zolang hij loopt',
     contains: 'wat erin zit: de database van productie, de database van test, en de map met geüploade foto\'s en documenten',
-    onDisk: 'of de back-up op de schijf van de HKH staat', onHosting: 'of de versleutelde kopie buiten het gebouw is aangekomen'
+    onDisk: 'of de back-up op de netwerkschijf van de andere server staat', onHosting: 'of er ook een versleutelde kopie op de hosting staat; dat is één keer per week zo'
   },
   restore: {
     id: 'het nummer van deze keer terugzetten', backupId: 'de back-up die wordt teruggezet', target: '`test` of `production`: de omgeving die wordt overschreven',
@@ -447,14 +447,14 @@ APIS.push({ id: 'auth', name: 'Inloggen', base: '/v1/auth', color: 'w',
     { h: 'Wie kan inloggen', p: [
       'Iedereen met een Google-account kan inloggen. De server kent zelf geen wachtwoorden: Google stelt vast wie iemand is, de server bepaalt daarna wat die persoon mag.',
       'Er zijn vier rollen. Een `visitor` is een bezoeker die inlogt om gesprekken met de AI te bewaren. Een `staff` is een medewerker van de HKH: die krijgt van de AI ook antwoorden uit nummers van Heemskring die nog niet vrij zijn, en kan die nummers openen. Een `editor` is een redacteur, met een of meer rechten in het beheer. Een `technical` is de technisch beheerder, die alles mag. Een redacteur en een technisch beheerder zijn ook medewerker.',
-      'Wie medewerker of redacteur is, bepaalt een redacteur met het recht Redacteuren, door het Google-adres toe te voegen aan de lijst. Wie inlogt met een adres dat op geen van beide lijsten staat, is bezoeker.'
+      'Wie medewerker of redacteur is, bepaalt de beheerder, door het Google-adres toe te voegen aan de lijst. Wie inlogt met een adres dat op geen van beide lijsten staat, is bezoeker.'
     ] },
     { h: 'De gang van zaken', steps: [
       'De pagina vraagt `GET /config` op en toont de knop “Inloggen met Google”.',
       'De bezoeker logt in bij Google, in een venster van Google. De browser krijgt van Google een bewijs terug.',
       'De pagina stuurt dat bewijs naar `POST /sessions` en krijgt een inlog (`token`) terug, met wie het is en wat die mag.',
       'De pagina bewaart de inlog in de browser en stuurt hem bij elke volgende aanroep mee.',
-      'Een inlog blijft werken zolang hij wordt gebruikt. Pas na dertig dagen niet gebruiken is hij verlopen; een aanroep geeft dan 401 en de pagina toont de knop opnieuw.'
+      'Een inlog blijft werken zolang hij wordt gebruikt. Pas na drie maanden niet gebruiken is hij verlopen; een aanroep geeft dan 401 en de pagina toont de knop opnieuw.'
     ] },
     { h: 'Wat een inlog is', p: [
       'Een inlog is een lange willekeurige code die de server bij het inloggen maakt. De server bewaart er alleen een vingerafdruk van (een hash); wie de database leest, kan er dus niet mee inloggen.',
@@ -480,12 +480,12 @@ APIS.push({ id: 'auth', name: 'Inloggen', base: '/v1/auth', color: 'w',
              'Een mislukte poging komt in `log_events`, zonder het bewijs. Na tien pogingen per minuut vanaf één adres volgt 429.'],
       body: { googleIdToken: 'eyJhbGciOi…' }, bodyF: { googleIdToken: 'het bewijs dat Google aan de browser gaf (een “ID token”); een paar minuten geldig' },
       status: 201, res: { token: 'hkh_s_4f9a2c…', expiresAt: '2027-03-19T11:00:00+01:00', user },
-      resF: { token: 'de inlog; meesturen bij elke volgende aanroep als `Authorization: Bearer hkh_s_4f9a2c…`. Wordt alleen hier getoond', expiresAt: 'tot wanneer de inlog werkt als hij niet meer wordt gebruikt: dertig dagen na het laatste gebruik', user: 'wie er is ingelogd' },
+      resF: { token: 'de inlog; meesturen bij elke volgende aanroep als `Authorization: Bearer hkh_s_4f9a2c…`. Wordt alleen hier getoond', expiresAt: 'tot wanneer de inlog werkt als hij niet meer wordt gebruikt: drie maanden na het laatste gebruik', user: 'wie er is ingelogd' },
       codes: [C.created, [401, 'het bewijs van Google klopt niet, is verlopen of is niet voor deze site'], [422, 'er is geen bewijs meegestuurd'], C.many] },
     { m: 'GET', p: '/session', t: 'Wie ben ik, en wat mag ik', auth: 'elke inlog', types: ['user'],
       f: ['Het beheer roept dit aan bij het openen, om te bepalen welke onderdelen in het menu komen. De site roept het aan om te tonen dat iemand is ingelogd.',
           'Het antwoord geeft de rechten zoals ze nu zijn, niet zoals ze bij het inloggen waren.'],
-      tech: ['Zoekt de SHA-256 van de meegestuurde code op in `sessions` en controleert de verloopdatum.', 'Schuift de verloopdatum op naar dertig dagen vanaf nu. Dat gebeurt bij elke aanroep met een inlog, maar wordt ten hoogste één keer per dag weggeschreven.', 'Leest de rol en de rechten uit `users`. Deze opzoeking gebeurt op dezelfde manier bij elke aanroep van elke API met een inlog.'],
+      tech: ['Zoekt de SHA-256 van de meegestuurde code op in `sessions` en controleert de verloopdatum.', 'Schuift de verloopdatum op naar drie maanden vanaf nu. Dat gebeurt bij elke aanroep met een inlog, maar wordt ten hoogste één keer per dag weggeschreven.', 'Leest de rol en de rechten uit `users`. Deze opzoeking gebeurt op dezelfde manier bij elke aanroep van elke API met een inlog.'],
       res: { expiresAt: '2027-03-19T11:00:00+01:00', user }, resF: { expiresAt: 'tot wanneer de inlog werkt als hij niet meer wordt gebruikt', user: 'wie er is ingelogd' }, codes: [C.ok, C.unauth] },
     { m: 'DELETE', p: '/session', t: 'Uitloggen', auth: 'elke inlog', status: 204,
       f: ['De inlog waarmee de aanroep is gedaan, werkt daarna niet meer. Inlogs op andere apparaten blijven werken.'],
@@ -497,7 +497,7 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
   who: 'De site, voor elke bezoeker.',
   access: 'Geen inlog. Er geldt een grens aan het aantal aanroepen per bezoeker. Een inlog die toch wordt meegestuurd, wordt genegeerd.',
   does: 'Het archief doorzoeken, inschrijven voor een activiteit en weer afmelden, een bericht sturen, een vraag stellen aan de AI.',
-  doesnt: 'Iets teruggeven met persoonsgegevens van een ander, of iets dat niet gepubliceerd is. Pagina\'s, nieuws en agenda leveren: die staan als bestanden op de hosting.',
+  doesnt: 'Iets teruggeven met persoonsgegevens van een ander, of iets dat niet gepubliceerd is. Pagina\'s, nieuws, nieuwsbrieven, agenda en exposities leveren: die staan als bestanden op de hosting.',
   how: [
     { h: 'Wat hier wel en niet doorheen gaat', p: [
       'De site zelf bestaat uit bestanden op de hosting: de pagina\'s, het nieuws, de agenda, de foto\'s. Een bezoeker die alleen leest, raakt de server niet. Deze API is er voor wat niet vooraf klaar te zetten is: zoeken, het aantal vrije plaatsen, formulieren en de AI.',
@@ -525,7 +525,7 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
     ], p: [
       'Een gesprek dat hier begint, heeft geen eigenaar. Wie het nummer kent, kan het lezen; het nummer is daarom lang en niet te raden, en de browser bewaart het. Wie is ingelogd, stelt zijn vragen via de Account-API: het gesprek is dan meteen van hem, en voor een medewerker geldt daar de ruimere regel voor Heemskring.',
       'Elk antwoord is als pdf te downloaden. De server maakt die pdf zelf, zodat hij er altijd hetzelfde uitziet.',
-      'Een gesprek dat aan geen account hangt, wordt dertig dagen na de laatste vraag verwijderd.'
+      'Een gesprek blijft bewaard, ook als het aan geen account hangt. Zonder account is het alleen terug te vinden met het nummer dat de browser heeft onthouden.'
     ] },
     { h: 'Formulieren en misbruik', p: [
       'Elk formulier stuurt een eenmalige sleutel mee (`Idempotency-Key`). Twee keer klikken, of opnieuw versturen na een haperende verbinding, geeft daardoor één inschrijving of één bericht.',
@@ -718,7 +718,7 @@ APIS.push({ id: 'account', name: 'Account', base: '/v1/account', color: 'g',
   doesnt: 'Iets van een ander tonen. Inschrijvingen tonen: die hangen niet aan een account.',
   how: [
     { h: 'Waarom inloggen als bezoeker', p: [
-      'Zonder inlog onthoudt alleen de browser welke gesprekken iemand heeft gevoerd. Op een ander apparaat, of na het wissen van de browser, zijn ze weg; na dertig dagen verwijdert de server ze.',
+      'Zonder inlog onthoudt alleen de browser welke gesprekken iemand heeft gevoerd. Op een ander apparaat, of na het wissen van de browser, zijn ze niet meer terug te vinden. De server bewaart ze wel.',
       'Met een inlog hangen de gesprekken aan het account. Ze blijven bewaard tot de persoon ze verwijdert, en zijn op elk apparaat terug te vinden. Ook delen kan alleen met een inlog, zodat er iemand is die het delen weer kan stoppen.',
       'Inloggen is voor een bezoeker nooit verplicht. Inschrijven, een bericht sturen en vragen stellen kan allemaal zonder.'
     ] },
@@ -763,7 +763,7 @@ APIS.push({ id: 'account', name: 'Account', base: '/v1/account', color: 'g',
     { m: 'POST', p: '/conversations/claims', t: 'Gesprekken aan mijn account hangen',
       f: ['Maakt gesprekken die nog van niemand zijn, van de ingelogde persoon. De browser stuurt de nummers die hij heeft onthouden.',
           'Een gesprek dat al van een ander is, of niet bestaat, wordt stil overgeslagen. Een gesprek dat al van de persoon zelf is, telt mee als gelukt. Daardoor mag de site dit zo vaak aanroepen als hij wil.'],
-      tech: ['Zet in `conversations` de eigenaar, alleen op rijen waar die nog leeg is.', 'Wie een nummer kent, kan het gesprek al lezen. Het aan een account hangen geeft dus geen toegang tot iets dat de persoon niet al kon zien.', 'Een gesprek met een eigenaar valt niet meer onder het verwijderen na dertig dagen.'],
+      tech: ['Zet in `conversations` de eigenaar, alleen op rijen waar die nog leeg is.', 'Wie een nummer kent, kan het gesprek al lezen. Het aan een account hangen geeft dus geen toegang tot iets dat de persoon niet al kon zien.'],
       body: { conversationIds: ['cnv_9f3k2b7d1m4x8q0z', 'cnv_1a8d0c5e2f7g9h3j'] }, bodyF: { conversationIds: 'de nummers van de gesprekken; ten hoogste 50 per aanroep' },
       res: { claimed: 2 }, resF: { claimed: 'hoeveel van de gesprekken nu van dit account zijn' }, codes: [C.ok, C.unauth, C.invalid] },
     { m: 'DELETE', p: '/conversations/{id}', t: 'Een gesprek verwijderen', pp: { id: 'conversation' }, status: 204,
@@ -797,7 +797,7 @@ APIS.push({ id: 'account', name: 'Account', base: '/v1/account', color: 'g',
           'Dit is het recht om gegevens te laten wissen uit de privacywet (AVG). Wat weggaat:',
           ['het account zelf: het nummer van Google, het e-mailadres en de naam;', 'alle inlogs;', 'alle gesprekken met de AI, met de vragen, de antwoorden en de gedeelde links;', 'de tekst van die vragen in het overzicht van het technische beheer; daar blijft alleen een telling over.'],
           'Wat niet vanzelf weggaat: inschrijvingen en berichten. Die hangen niet aan een account maar aan een e-mailadres, en de server kan niet zeker weten dat ze van dezelfde persoon zijn. Wie die ook weg wil hebben, vraagt het de HKH; de redactie verwijdert ze dan. Zonder verzoek verdwijnen ze volgens de bewaartermijn.',
-          'Wat blijft: back-ups van vóór het verwijderen, tot ze na dertig dagen vanzelf verdwijnen. Dat is gebruikelijk en toegestaan, zolang een teruggezette back-up niet wordt gebruikt om de gegevens weer in gebruik te nemen.',
+          'Wat blijft: back-ups van vóór het verwijderen, tot ze na een maand vanzelf verdwijnen. Dat is gebruikelijk en toegestaan, zolang een teruggezette back-up niet wordt gebruikt om de gegevens weer in gebruik te nemen.',
           'Opnieuw inloggen met hetzelfde Google-account maakt een nieuw, leeg account. Een medewerker, redacteur of technisch beheerder kan dit niet zelf: die wordt eerst van de lijst gehaald.'],
       tech: ['Verwijdert de rij uit `users`; de inlogs en de gesprekken gaan mee.', 'In `action_log` blijft staan dát er een account is verwijderd, zonder naam of adres.', 'Inschrijvingen en berichten hangen niet aan een account en blijven dus staan; die volgen hun eigen bewaartermijn.'],
       codes: [C.none, C.unauth, [409, 'dit account is medewerker, redacteur of technisch beheerder (code `is_staff`)']] }
@@ -814,21 +814,30 @@ const promote = 'Komt er plaats vrij, dan schuift er niemand vanzelf door. De se
 
 APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a',
   who: 'Het functionele beheer, voor een ingelogde redacteur.',
-  access: 'Inlog als redacteur of technisch beheerder. Per onderdeel is een recht nodig; zonder dat recht geeft het onderdeel 403. Een bezoeker die inlogt, krijgt op alles 403.',
-  does: 'De inhoud van de site, de foto\'s, de inschrijvingen, de berichten, het publiceren, en wie redacteur is.',
-  doesnt: 'Iets technisch: geen containers, hosting, logboek of back-up. Het archief wijzigen: dat komt uit ZCBS.',
-  rights: [['pages', 'Homepage en pagina\'s', 'de vaste pagina\'s lezen en wijzigen'], ['news', 'Nieuws', 'nieuwsberichten en nieuwsbrieven maken, wijzigen en verwijderen'],
-           ['activities', 'Agenda', 'activiteiten maken, wijzigen, afgelasten en verwijderen, en instellen hoe inschrijven werkt'],
-           ['registrations', 'Inschrijvingen', 'de deelnemerslijsten zien en bewerken; dit zijn persoonsgegevens'], ['messages', 'Berichten', 'contactberichten en aanmeldingen als lid lezen en afhandelen; dit zijn persoonsgegevens'],
-           ['publish', 'Publiceren', 'klaargezette wijzigingen op de site zetten'], ['editors', 'Redacteuren', 'de lijst van medewerkers bijhouden, en bepalen wie redacteur is en welke rechten iemand heeft']],
+  access: 'Inlog als redacteur of beheerder. Per onderdeel is een recht nodig; zonder dat recht geeft het onderdeel 403. Een bezoeker of medewerker die inlogt, krijgt op alles 403.',
+  does: 'Nieuws en nieuwsbrieven, agenda en exposities, de foto\'s, de inschrijvingen, de berichten, het publiceren, en wie redacteur of medewerker is.',
+  doesnt: 'De vaste teksten van de site wijzigen: die staan in de sjablonen in de code. Iets technisch: geen containers, hosting, logboek of back-up. Het archief wijzigen: dat komt uit ZCBS.',
+  rights: [['news', 'Nieuws en nieuwsbrieven', 'nieuwsberichten en nieuwsbrieven maken, wijzigen, verwijderen en publiceren'],
+           ['activities', 'Agenda en exposities', 'activiteiten en exposities maken, wijzigen, afgelasten, verwijderen en publiceren; instellen hoe inschrijven werkt; en de deelnemerslijsten en wachtlijsten zien en bewerken'],
+           ['messages', 'Berichten', 'contactberichten en aanmeldingen als lid lezen en afhandelen']],
   how: [
+    { h: 'Wat in het beheer staat en wat in de sjablonen', p: [
+      'In het beheer staat alleen wat de redactie zelf bijhoudt: nieuws, nieuwsbrieven, agenda en exposities. Elk van de vier heeft op de site een eigen pagina in het menu, en de nieuwste staan op de homepage.',
+      'Al het andere staat in de sjablonen van de site, in de code: de homepage, de vaste pagina\'s, het menu, de openingstijden en het adres. Een wijziging daarin doet de ontwikkelaar, met een nieuwe versie van de server. Er is dus geen onderdeel “Pagina\'s” in het beheer.',
+      'Een nieuwsbrief is een bericht van de soort `newsletter`, met een pdf erbij. Een expositie is een activiteit van de soort `exhibition`, meestal met een begin- en einddatum en zonder inschrijven.'
+    ] },
+    { h: 'Wie wat mag', p: [
+      'Er zijn drie rechten: Nieuws en nieuwsbrieven, Agenda en exposities, en Berichten. Een redacteur krijgt er een of meer.',
+      'Een recht is het hele onderdeel. Wie Agenda en exposities heeft, mag activiteiten maken en wijzigen, ze zelf publiceren, en de deelnemerslijsten en wachtlijsten zien. Er is geen apart recht om te publiceren of om inschrijvingen te zien.',
+      'De beheerder (de rol `technical`) mag alles. Alleen de beheerder voegt redacteuren en medewerkers toe en kent rechten toe.'
+    ] },
     { h: 'Opslaan is niet publiceren', pFirst: true, p: [
-      'Van elke pagina, elk bericht en elke activiteit bestaan twee versies. De werkversie is wat de redactie in het beheer ziet en bewerkt. De gepubliceerde versie is wat op de site staat. Opslaan verandert alleen de werkversie; een bezoeker merkt er niets van.',
+      'Van elk bericht en elke activiteit bestaan twee versies. De werkversie is wat de redactie in het beheer ziet en bewerkt. De gepubliceerde versie is wat op de site staat. Opslaan verandert alleen de werkversie; een bezoeker merkt er niets van.',
       'Uit het verschil tussen die twee volgt de `status`: `draft` (staat nog niet op de site), `changed` (staat op de site, maar de werkversie is anders), `published` (gelijk) en `deleted` (verwijderd in het beheer; staat nog op de site tot de volgende publicatie).'
     ], steps: [
       'Een redacteur maakt of wijzigt iets en slaat het op. Dat kan zo vaak als nodig.',
-      'Is het af, dan zet de redacteur het klaar: `readyToPublish` wordt `true`. Dat is een mededeling aan wie publiceert, meer niet.',
-      'Wie het recht Publiceren heeft, ziet in het scherm Publiceren alles wat is gewijzigd, kiest wat erop mag, en publiceert. Alleen wat klaarstaat, kan worden gekozen.',
+      'Is het af, dan zet de redacteur het klaar: `readyToPublish` wordt `true`. Zo gaat een half afgemaakt stuk niet per ongeluk mee.',
+      'In het scherm Publiceren ziet de redacteur wat is gewijzigd in de onderdelen waar hij recht op heeft, kiest wat erop mag, en publiceert. Alleen wat klaarstaat, kan worden gekozen.',
       'De server bouwt de pagina\'s op die daardoor veranderen en stuurt ze naar de hosting. Pas als dat is gelukt, geldt de werkversie als gepubliceerd.'
     ] },
     { h: 'Wat niet op publiceren wacht', p: [
@@ -842,11 +851,11 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       'De server houdt bij waar elke foto wordt gebruikt. Een foto die nog ergens staat, in een werkversie of op de site, kan niet worden verwijderd.'
     ] },
     { h: 'Twee mensen tegelijk', p: [
-      'Elke pagina, elk bericht en elke activiteit heeft een `version`. Wie opslaat, stuurt de versie mee die hij ophaalde. Heeft iemand anders intussen opgeslagen, dan is die versie verouderd: het antwoord is 409 en er wordt niets overschreven. Het beheer toont dan wat de ander heeft gewijzigd.'
+      'Elk bericht en elke activiteit heeft een `version`. Wie opslaat, stuurt de versie mee die hij ophaalde. Heeft iemand anders intussen opgeslagen, dan is die versie verouderd: het antwoord is 409 en er wordt niets overschreven. Het beheer toont dan wat de ander heeft gewijzigd.'
     ] },
     { h: 'Inschrijvingen', p: [
       'Het aantal plaatsen telt in personen, niet in inschrijvingen: één inschrijving voor drie personen neemt drie plaatsen. De regels voor plaatsen en de wachtlijst zijn dezelfde als in de Publieke API: komt er plaats vrij, dan krijgt iedereen op de wachtlijst bericht, en schuift er niemand vanzelf door. De redactie kan er bewust van afwijken met `force`, bijvoorbeeld om een spreker toe te voegen als het vol is.',
-      'Persoonsgegevens blijven niet langer dan nodig. Drie maanden na de activiteit verwijdert de server de inschrijvingen; de tellingen blijven. Een afgehandeld bericht wordt na een jaar verwijderd.'
+      'Persoonsgegevens blijven niet langer dan nodig. Een jaar na de activiteit verwijdert de server de inschrijvingen; de tellingen blijven. Een afgehandeld bericht wordt na een jaar verwijderd.'
     ] },
     { h: 'Wie wat deed', p: [
       'Elke aanroep in deze API die iets verandert, komt in het logboek van handelingen: wie, wat en wanneer. Ook het ophalen van een deelnemerslijst als bestand staat erin. Het logboek zelf is te lezen in de Techniek-API.'
@@ -859,36 +868,15 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       tech: ['Vijf tellingen op bestaande tabellen; er wordt niets bewaard.', 'De rechten komen uit het account, zoals bij elke aanroep.'],
       res: { unpublishedChanges: 4, readyToPublish: 3, recentRegistrations: 3, openMessages: 2, upcomingActivities: 5, publicationRunning: false,
              lastPublication: { id: 'pub_120', at: '2027-03-12T10:42:00+01:00', by: 'M. Jansen', status: 'done' } },
-      resF: { unpublishedChanges: 'het aantal pagina\'s, berichten en activiteiten waarvan de werkversie anders is dan de site; `null` zonder een inhoudsrecht of Publiceren',
-              readyToPublish: 'hoeveel daarvan zijn klaargezet om te publiceren', recentRegistrations: 'het aantal inschrijvingen van de afgelopen zeven dagen, over alle activiteiten; `null` zonder het recht Inschrijvingen',
+      resF: { unpublishedChanges: 'het aantal berichten en activiteiten waarvan de werkversie anders is dan de site, in de onderdelen waar de redacteur recht op heeft; `null` als hij alleen Berichten heeft',
+              readyToPublish: 'hoeveel daarvan zijn klaargezet om te publiceren', recentRegistrations: 'het aantal inschrijvingen van de afgelopen zeven dagen, over alle activiteiten; `null` zonder het recht Agenda en exposities',
               openMessages: 'het aantal berichten en aanmeldingen als lid met de status `new` of `in_progress`; `null` zonder het recht Berichten',
-              upcomingActivities: 'het aantal activiteiten dat op de site staat en nog moet beginnen; `null` zonder het recht Agenda',
+              upcomingActivities: 'het aantal activiteiten dat op de site staat en nog moet beginnen; `null` zonder het recht Agenda en exposities',
               publicationRunning: 'of er op dit moment een publicatie loopt', lastPublication: 'de laatste publicatie, of `null` als er nog nooit is gepubliceerd',
               'lastPublication.id': 'het nummer van de publicatie', 'lastPublication.at': 'wanneer hij begon', 'lastPublication.by': 'wie publiceerde; `null` als het vanzelf ging', 'lastPublication.status': '`running`, `done` of `failed`' },
       codes: [C.ok, C.unauth, C.forbidden] }
   ] },
-  { title: 'Pagina\'s', intro: 'De vaste pagina\'s van de site, waaronder de homepage. Welke pagina\'s er zijn en welke velden elke pagina heeft, ligt vast in de sjablonen van de site. De redactie vult de velden; pagina\'s aanmaken of verwijderen kan niet.', eps: [
-    { m: 'GET', p: '/pages', t: 'De vaste pagina\'s', right: 'pages', types: ['page'],
-      f: ['Alle vaste pagina\'s, met per pagina of er iets is gewijzigd dat nog niet op de site staat. Zonder de inhoud; die komt per pagina.'],
-      tech: ['Leest `pages`. De lijst is kort en vast, dus er zijn geen bladzijden.', 'Welke pagina\'s bestaan, staat in de code bij de sjablonen. Bij het starten van een nieuwe versie maakt de server de rij aan voor een pagina die er nog niet is.'],
-      res: { items: [{ id: 'home', title: 'Homepage', path: '/', status: 'changed', readyToPublish: false, updatedAt: '2027-03-12T11:05:00+01:00', updatedBy: 'M. Jansen' }] },
-      codes: [C.ok, C.unauth, C.forbidden] },
-    { m: 'GET', p: '/pages/{id}', t: 'Eén pagina, met de werkversie', right: 'pages', pp: { id: 'pageId' }, types: ['page'],
-      f: ['De werkversie van de pagina, met de beschrijving van de velden. Het beheer bouwt het formulier op uit `contentFields`, zodat een nieuw veld in een sjabloon geen wijziging van het beheer vraagt.'],
-      tech: ['Leest de werkversie uit `pages`. De beschrijving van de velden komt uit de code bij het sjabloon.'],
-      res: page, codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
-    { m: 'PUT', p: '/pages/{id}', t: 'Een pagina opslaan', right: 'pages', pp: { id: 'pageId' }, types: ['page'],
-      f: ['Slaat de werkversie op. De site verandert niet. De hele inhoud gaat mee: een veld dat ontbreekt, wordt leeg.', 'Heeft een ander intussen opgeslagen, dan volgt 409 en wordt er niets opgeslagen.'],
-      tech: ['Vergelijkt `version` met de rij in `pages`; alleen bij gelijk wordt er opgeslagen en telt de versie één op.', 'Controleert de inhoud tegen de velden van de pagina: verplichte velden gevuld, geen onbekende velden, en een veld van de soort `image` wijst naar een bestaande foto.',
-             mdRule, usageRule, logRule],
-      body: { version: 7, title: page.title, content: pageContent, readyToPublish: true }, bodyF: { version: 'de versie die is opgehaald' },
-      res: Object.assign({}, page, { version: 8, readyToPublish: true }), codes: saveCodes },
-    { m: 'DELETE', p: '/pages/{id}/changes', t: 'De wijzigingen van een pagina weggooien', right: 'pages', pp: { id: 'pageId' }, types: ['page'],
-      f: ['Zet de werkversie terug naar wat op de site staat. Voor als een wijziging toch niet door moet gaan.', 'Het antwoord is de pagina zoals die daarna is.'],
-      tech: ['Kopieert de inhoud uit `published_versions` terug naar `pages`; de versie telt één op.', usageRule, logRule],
-      res: Object.assign({}, page, { status: 'published', version: 9 }), codes: [C.ok, [409, 'de pagina is nog nooit gepubliceerd; er is niets om naar terug te gaan'], C.unauth, C.forbidden, C.notfound] }
-  ] },
-  { title: 'Nieuws', intro: 'Nieuwsberichten en nieuwsbrieven. Een nieuwsbrief is een bericht met een pdf erbij.', eps: [
+  { title: 'Nieuws en nieuwsbrieven', intro: 'Nieuwsberichten en nieuwsbrieven. Een nieuwsbrief is een bericht van de soort `newsletter`, met een pdf erbij. Op de site hebben nieuwsbrieven een eigen pagina in het menu, met alle nummers op datum, en staat de nieuwste op de homepage.', eps: [
     { m: 'GET', p: '/news', t: 'De berichten', right: 'news', types: ['news'],
       f: ['Alle berichten, op datum, het nieuwste eerst, dertig per bladzijde. Zonder de tekst.'],
       tech: ['Leest `news_items`. De status wordt per rij afgeleid uit het verschil met `published_versions`.'],
@@ -916,11 +904,11 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       tech: ['Kopieert de inhoud uit `published_versions` terug naar `news_items`.', usageRule, logRule],
       res: Object.assign({}, news, { status: 'published', version: 5, url: SITE + '/nieuws/kasboek-van-een-tuinder/' }), codes: [C.ok, [409, 'het bericht is nog nooit gepubliceerd; verwijder het dan'], C.unauth, C.forbidden, C.notfound] }
   ] },
-  { title: 'Agenda', intro: 'De activiteiten, met de instellingen voor inschrijven. De deelnemers zelf staan onder Inschrijvingen.', eps: [
+  { title: 'Agenda en exposities', intro: 'De activiteiten en de exposities, met de instellingen voor inschrijven. Een expositie is een activiteit van de soort `exhibition`. Op de site hebben exposities een eigen pagina in het menu, en staat de lopende expositie op de homepage. De deelnemers zelf staan onder Inschrijvingen.', eps: [
     { m: 'GET', p: '/activities', t: 'De activiteiten', right: 'activities', types: ['activity'],
       f: ['De activiteiten, met per activiteit hoeveel personen zijn ingeschreven. Komende activiteiten op datum, de eerste bovenaan; voorbije met de laatste bovenaan.'],
-      tech: ['Leest `activities`. De tellingen komen uit `registrations`, in dezelfde opvraging.', 'Bij een activiteit waarvan de inschrijvingen na drie maanden zijn verwijderd, komen de tellingen uit de bewaarde eindstand.'],
-      q: [{ name: 'when', desc: '`upcoming` (standaard), `past` of `all`' }, page2],
+      tech: ['Leest `activities`. De tellingen komen uit `registrations`, in dezelfde opvraging.', 'Bij een activiteit waarvan de inschrijvingen na een jaar zijn verwijderd, komen de tellingen uit de bewaarde eindstand.'],
+      q: [{ name: 'when', desc: '`upcoming` (standaard), `past` of `all`' }, { name: 'kind', desc: 'alleen `activity` of `exhibition`' }, page2],
       res: list({ id: 'act_41', title: activity.title, startsAt: activity.startsAt, registration: { enabled: true, capacity: 40 }, counts: actCounts, cancelled: null, status: 'published', readyToPublish: true, updatedAt: activity.updatedAt, updatedBy: 'M. Jansen' }),
       codes: [C.ok, C.unauth, C.forbidden] },
     { m: 'POST', p: '/activities', t: 'Een nieuwe activiteit', right: 'activities', types: ['activity'],
@@ -963,7 +951,7 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       tech: ['Maakt het afgelasten in `activities` leeg.', logRule],
       res: activity, codes: [C.ok, [409, 'de activiteit is niet afgelast'], C.unauth, C.forbidden, C.notfound] }
   ] },
-  { title: 'Foto\'s en documenten', intro: 'Wat de redactie uploadt om in pagina\'s, berichten en activiteiten te gebruiken. Voor deze adressen is één van de rechten Pagina\'s, Nieuws of Agenda genoeg.', eps: [
+  { title: 'Foto\'s en documenten', intro: 'Wat de redactie uploadt om in berichten en activiteiten te gebruiken. Voor deze adressen is één van de rechten Nieuws en nieuwsbrieven of Agenda en exposities genoeg.', eps: [
     { m: 'GET', p: '/media', t: 'De foto\'s en documenten', right: CONTENT, types: ['media'],
       f: ['Alles wat is geüpload, het nieuwste eerst, veertig per bladzijde. Voor het scherm Foto\'s en documenten en voor het kiezen van een foto bij een bericht.'],
       tech: ['Leest `media`, met het gebruik uit `media_usages`.'],
@@ -988,15 +976,15 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
     { m: 'PATCH', p: '/media/{id}', t: 'De beschrijving of het middelpunt wijzigen', right: CONTENT, pp: { id: 'media' }, types: ['media'], patch: true,
       f: ['Wijzigt alleen de velden die worden meegestuurd. Het bestand zelf verandert niet.', 'Een wijziging komt op de site bij de volgende publicatie van iets waarin de foto wordt gebruikt. Het beheer zet die pagina\'s daarom meteen op gewijzigd.'],
       tech: ['Werkt de rij in `media` bij.', 'Het middelpunt wordt niet gebruikt om de foto bij te snijden: de site krijgt het mee als positie, en de browser snijdt de foto daarmee bij in de vorm die de pagina vraagt.',
-             'Telt de versie op van elke pagina, elk bericht en elke activiteit die het bestand gebruikt en al op de site staat, zodat die als `changed` in het scherm Publiceren komen.', logRule],
+             'Telt de versie op van elk bericht en elke activiteit die het bestand gebruikt en al op de site staat, zodat die als `changed` in het scherm Publiceren komen.', logRule],
       body: { alt: 'Dorpsgezicht met de kerk, ca. 1930', focus: { x: 0.5, y: 0.4 } }, res: media, codes: [C.ok, C.invalid, C.unauth, C.forbidden, C.notfound] },
     { m: 'DELETE', p: '/media/{id}', t: 'Een bestand verwijderen', right: CONTENT, pp: { id: 'media' }, status: 204,
       f: ['Kan alleen als het bestand nergens wordt gebruikt: niet in een werkversie en niet in iets dat op de site staat. In het antwoord 409 staat waar het nog staat.'],
       tech: ['Controleert `media_usages`.', 'Verwijdert de rij en de bestanden op de server. Stond het bestand op de hosting, dan verdwijnt het daar bij de volgende keer sturen, omdat het niet meer in de site voorkomt.', logRule],
       codes: [C.none, [409, 'het bestand wordt nog gebruikt (code `in_use`); in `fields.usedIn` staat waar'], C.unauth, C.forbidden, C.notfound] }
   ] },
-  { title: 'Inschrijvingen', intro: 'Hier staan persoonsgegevens. Alleen wie het recht Inschrijvingen heeft, kan erbij; het recht Agenda is niet genoeg.', eps: [
-    { m: 'GET', p: '/activities/{id}/registrations', t: 'De deelnemers, de wachtlijst of wie zich heeft afgemeld', right: 'registrations', pp: { id: 'activity' }, types: ['registration'],
+  { title: 'Inschrijvingen', intro: 'De deelnemerslijsten en wachtlijsten. Wie het recht Agenda en exposities heeft, kan erbij. Hier staan persoonsgegevens; elke keer dat een lijst als bestand wordt opgehaald, komt in het logboek.', eps: [
+    { m: 'GET', p: '/activities/{id}/registrations', t: 'De deelnemers, de wachtlijst of wie zich heeft afgemeld', right: 'activities', pp: { id: 'activity' }, types: ['registration'],
       f: ['De inschrijvingen van één activiteit, in de volgorde van inschrijven, vijftig per bladzijde. Met `status` kiest het beheer tussen de drie tabbladen: deelnemers, wachtlijst en afgemeld.'],
       tech: ['Leest `registrations` voor deze activiteit.', 'De plaats op de wachtlijst wordt niet opgeslagen maar afgeleid uit de volgorde van inschrijven.'],
       q: [{ name: 'status', desc: '`registered` (standaard), `waitlisted` of `cancelled`' }, page2],
@@ -1004,7 +992,7 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       resF: { counts: 'de tellingen van de hele activiteit, los van het gekozen tabblad', 'counts.registrations': 'het aantal inschrijvingen met een plaats', 'counts.persons': 'het aantal personen met een plaats',
               'counts.waitlisted': 'het aantal inschrijvingen op de wachtlijst', 'counts.cancelled': 'het aantal afgemelde inschrijvingen', capacity: 'het aantal plaatsen, in personen; `null` als er geen maximum is' },
       codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
-    { m: 'POST', p: '/activities/{id}/registrations', t: 'Iemand met de hand toevoegen', right: 'registrations', pp: { id: 'activity' }, types: ['registration'],
+    { m: 'POST', p: '/activities/{id}/registrations', t: 'Iemand met de hand toevoegen', right: 'activities', pp: { id: 'activity' }, types: ['registration'],
       f: ['Voor wie zich telefonisch of aan de balie opgeeft. De regels zijn dezelfde als op de site: past het, dan een plaats; anders de wachtlijst; is die er niet, dan 409.',
           'Met `force` krijgt de persoon een plaats, ook als het vol is of inschrijven dicht is. De activiteit heeft dan meer deelnemers dan plaatsen.', 'Een e-mailadres is hier niet verplicht. Zonder adres kan er geen bevestiging worden gestuurd.'],
       tech: [regLock, 'Schrijft een rij in `registrations` met `source` = `manual`.', 'Met `sendConfirmation` komt dezelfde bevestiging in `outbox_mails` als bij inschrijven via de site, met de link om af te melden.', logRule],
@@ -1012,19 +1000,19 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       bodyF: { force: '`true` om een plaats te geven ook als het vol is of inschrijven dicht is; standaard `false`', sendConfirmation: 'of de persoon een bevestiging per e-mail krijgt; kan alleen met een e-mailadres; standaard `false`' },
       status: 201, res: Object.assign({}, registration, { id: 'reg_502', name: 'B. Proef', email: 'b.proef@example.nl', phone: null, persons: 1, remark: 'telefonisch opgegeven', source: 'manual' }),
       codes: [C.created, [409, 'vol en geen wachtlijst (code `activity_full`)'], C.invalid, C.unauth, C.forbidden, C.notfound] },
-    { m: 'PATCH', p: '/registrations/{id}', t: 'Een inschrijving wijzigen, of van de wachtlijst toch plaatsen', right: 'registrations', pp: { id: 'registration' }, types: ['registration'], patch: true,
+    { m: 'PATCH', p: '/registrations/{id}', t: 'Een inschrijving wijzigen, of van de wachtlijst toch plaatsen', right: 'activities', pp: { id: 'registration' }, types: ['registration'], patch: true,
       f: ['Wijzigt alleen de velden die worden meegestuurd: de naam, het adres, het telefoonnummer, het aantal personen, de opmerking of de status.',
           ['Meer personen kan alleen als er plaats is, of met `force`.', 'Minder personen maakt plaats vrij; iedereen op de wachtlijst krijgt dan bericht.', '`status` = `registered` geeft iemand van de wachtlijst een plaats, of maakt een afmelding ongedaan.', 'Afmelden gaat niet hier, maar met `DELETE`.'],
           'De persoon krijgt alleen een e-mail als de status verandert naar een plaats.'],
       tech: [regLock, 'Werkt de rij in `registrations` bij.', promote, logRule],
       body: { persons: 3, status: 'registered', force: false }, bodyF: { status: 'alleen `registered` is hier toegestaan', force: '`true` om te plaatsen ook als er niet genoeg plaatsen zijn' },
       res: Object.assign({}, registration, { persons: 3 }), codes: [C.ok, [409, 'niet genoeg plaatsen, en `force` is niet gezet (code `activity_full`)'], C.invalid, C.unauth, C.forbidden, C.notfound] },
-    { m: 'DELETE', p: '/registrations/{id}', t: 'Iemand afmelden', right: 'registrations', pp: { id: 'registration' }, status: 204,
+    { m: 'DELETE', p: '/registrations/{id}', t: 'Iemand afmelden', right: 'activities', pp: { id: 'registration' }, status: 204,
       f: ['De inschrijving krijgt de status `cancelled` en blijft zichtbaar onder “afgemeld”, met wie het deed. Komt er daardoor plaats vrij, dan krijgt iedereen op de wachtlijst bericht.', 'Standaard krijgt de persoon een e-mail dat hij is afgemeld.'],
       tech: [regLock, 'Zet de status, `cancelledAt` en `cancelledBy` (de naam van de redacteur).', promote, logRule],
       q: [{ name: 'notify', desc: '`true` (standaard) om de persoon een e-mail te sturen; `false` om dat niet te doen' }],
       codes: [C.none, [409, 'er is al afgemeld'], C.unauth, C.forbidden, C.notfound] },
-    { m: 'GET', p: '/activities/{id}/registrations.csv', t: 'De deelnemerslijst als bestand voor Excel', right: 'registrations', pp: { id: 'activity' },
+    { m: 'GET', p: '/activities/{id}/registrations.csv', t: 'De deelnemerslijst als bestand voor Excel', right: 'activities', pp: { id: 'activity' },
       f: ['Geeft een bestand terug, geen JSON. Excel opent het direct, met de juiste letters en kolommen. Voor de presentielijst bij de deur.', 'Het bestand bevat persoonsgegevens en verlaat hiermee de server. Dat het is opgehaald, en door wie, komt in het logboek.'],
       tech: ['Leest `registrations` en schrijft de regels in het antwoord terwijl ze worden gelezen.', 'Puntkomma als scheidingsteken en een kenmerk voor de tekenset vooraan, zodat Excel in het Nederlands het bestand goed opent.',
              'Een veld dat begint met `=`, `+`, `-` of `@` krijgt een apostrof ervoor, zodat Excel het niet als formule uitvoert.', logRule],
@@ -1052,84 +1040,84 @@ APIS.push({ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a'
       tech: ['Verwijdert de rij uit `messages`.', 'In `action_log` komt alleen dat er een bericht is verwijderd, en door wie; niet de inhoud.'], codes: [C.none, C.unauth, C.forbidden, C.notfound] }
   ] },
   { title: 'Publiceren', intro: 'Publiceren zet de gekozen werkversies op de site: de server bouwt de pagina\'s op en stuurt ze naar de hosting.', eps: [
-    { m: 'GET', p: '/changes', t: 'Wat is gewijzigd en nog niet op de site staat', right: 'publish',
-      f: ['De lijst voor het scherm Publiceren: alle pagina\'s, berichten en activiteiten waarvan de werkversie anders is dan de site. Per regel staat of hij is klaargezet.'],
-      tech: ['Vergelijkt `pages`, `news_items` en `activities` met `published_versions`.', 'De lijst is nooit lang; er zijn geen bladzijden.'],
+    { m: 'GET', p: '/changes', t: 'Wat is gewijzigd en nog niet op de site staat', right: 'inhoud',
+      f: ['De lijst voor het scherm Publiceren: alle berichten en activiteiten waarvan de werkversie anders is dan de site. Per regel staat of hij is klaargezet.', 'Een redacteur ziet alleen de onderdelen waar hij recht op heeft: met alleen Nieuws en nieuwsbrieven staan er geen activiteiten in.'],
+      tech: ['Vergelijkt `news_items` en `activities` met `published_versions`, beperkt tot de rechten van de redacteur.', 'De lijst is nooit lang; er zijn geen bladzijden.'],
       res: { items: [{ type: 'news', id: 'nws_31', title: news.title, change: 'new', readyToPublish: true, updatedBy: 'M. Jansen', updatedAt: news.updatedAt }] },
-      resF: { 'items[].type': '`page`, `news` of `activity`', 'items[].id': 'het nummer van de pagina, het bericht of de activiteit', 'items[].title': 'de titel van de werkversie',
+      resF: { 'items[].type': '`news` of `activity`', 'items[].id': 'het nummer van het bericht of de activiteit', 'items[].title': 'de titel van de werkversie',
               'items[].change': '`new` (staat nog niet op de site), `changed` (staat erop, maar anders) of `deleted` (verdwijnt van de site)', 'items[].readyToPublish': 'of het is klaargezet; alleen dan kan het worden gepubliceerd' },
       codes: [C.ok, C.unauth, C.forbidden] },
-    { m: 'POST', p: '/previews', t: 'Een voorbeeld opbouwen van de site met de werkversies erin', right: 'inhoud of publiceren',
-      f: ['Laat zien hoe de site eruit komt te zien, zonder te publiceren. De server bouwt de pagina\'s op die door de gekozen wijzigingen veranderen en zet ze op een tijdelijk adres dat niet te raden is.',
-          'Na een uur is het voorbeeld weg. Zoekmachines mogen het niet opnemen. Het aanmaken duurt een paar seconden; het antwoord komt als het voorbeeld klaarstaat.'],
+    { m: 'POST', p: '/previews', t: 'Een voorbeeld opbouwen van de site met de werkversies erin', right: 'inhoud',
+      f: ['Laat zien hoe de site eruit komt te zien, zonder te publiceren. De server bouwt de pagina\'s op die door de gekozen wijzigingen veranderen en zet ze op een adres dat niet te raden is.',
+          'Het voorbeeld blijft staan. Het verdwijnt pas als dezelfde redacteur een nieuw voorbeeld maakt; elke redacteur heeft er dus ten hoogste één. Zoekmachines mogen het niet opnemen. Het aanmaken duurt een paar seconden; het antwoord komt als het voorbeeld klaarstaat.'],
       tech: ['Bouwt de pagina\'s op met de gekozen werkversies over de gepubliceerde inhoud heen.', 'Stuurt ze met de foto\'s die nog niet op de hosting staan naar een eigen map onder het beheer, met een willekeurige code in de naam.',
-             'Schrijft een rij in `previews` met de verloopdatum. De opruiming die elk kwartier loopt, haalt verlopen voorbeelden van de hosting.', 'Er verandert niets aan de site en niets aan de werkversies.'],
-      body: { items: [{ type: 'news', id: 'nws_31' }] }, bodyF: { items: 'welke werkversies in het voorbeeld moeten; een lege lijst voor alle wijzigingen', 'items[].type': '`page`, `news` of `activity`', 'items[].id': 'het nummer' },
-      status: 201, res: { expiresAt: '2027-03-12T12:10:00+01:00', pages: [{ title: 'Nieuwe aanwinst: het kasboek van een tuinder', url: 'https://admin.historischekringheemskerk.nl/voorbeeld/7c2e91a4/nieuws/kasboek-van-een-tuinder/' }, { title: 'Nieuws', url: 'https://admin.historischekringheemskerk.nl/voorbeeld/7c2e91a4/nieuws/' }] },
-      resF: { expiresAt: 'tot wanneer het voorbeeld bestaat', pages: 'de pagina\'s die door de gekozen wijzigingen veranderen', 'pages[].title': 'de titel van de pagina', 'pages[].url': 'het tijdelijke adres van de pagina' },
+             'Schrijft een rij in `previews`, en haalt het vorige voorbeeld van dezelfde redacteur van de hosting.', 'Een redacteur kan alleen werkversies kiezen uit de onderdelen waar hij recht op heeft.', 'Er verandert niets aan de site en niets aan de werkversies.'],
+      body: { items: [{ type: 'news', id: 'nws_31' }] }, bodyF: { items: 'welke werkversies in het voorbeeld moeten; een lege lijst voor alle wijzigingen', 'items[].type': '`news` of `activity`', 'items[].id': 'het nummer' },
+      status: 201, res: { createdAt: '2027-03-12T11:10:00+01:00', pages: [{ title: 'Nieuwe aanwinst: het kasboek van een tuinder', url: 'https://admin.historischekringheemskerk.nl/voorbeeld/7c2e91a4/nieuws/kasboek-van-een-tuinder/' }, { title: 'Nieuws', url: 'https://admin.historischekringheemskerk.nl/voorbeeld/7c2e91a4/nieuws/' }] },
+      resF: { createdAt: 'wanneer het voorbeeld is gemaakt', pages: 'de pagina\'s die door de gekozen wijzigingen veranderen', 'pages[].title': 'de titel van de pagina', 'pages[].url': 'het tijdelijke adres van de pagina' },
       codes: [C.created, C.invalid, C.unauth, C.forbidden, [503, 'de hosting geeft geen antwoord']] },
-    { m: 'POST', p: '/publications', t: 'De gekozen wijzigingen op de site zetten', right: 'publish', types: ['publication'],
+    { m: 'POST', p: '/publications', t: 'De gekozen wijzigingen op de site zetten', right: 'inhoud', types: ['publication'],
       f: ['Start een publicatie en geeft meteen antwoord. De afloop is op te vragen met het nummer. Een gewone publicatie is in een paar seconden klaar.',
-          'Alleen wat is klaargezet, kan worden gepubliceerd. Er loopt altijd maar één publicatie tegelijk.',
+          'Alleen wat is klaargezet, kan worden gepubliceerd, en alleen uit de onderdelen waar de redacteur recht op heeft. Er loopt altijd maar één publicatie tegelijk.',
           'Mislukt het, dan staat er in de werkversies niets anders dan ervoor; de publicatie kan opnieuw worden gestart.'],
       tech: ['Schrijft een rij in `publications` en legt per gekozen onderdeel de werkversie van dat moment vast in `publication_items`. Wat iemand daarna nog opslaat, gaat niet meer mee.',
              'Bouwt in een nieuwe editie de pagina\'s op die veranderen: de pagina van het onderdeel zelf, en de lijsten waar het in staat, zoals het nieuwsoverzicht, de agenda en de homepage.',
              'Stuurt de editie naar de hosting: alleen wat verschilt van de vorige keer, eerst foto\'s en documenten, dan de pagina\'s. Dit is dezelfde stap als in de Techniek-API onder “Naar de hosting”.',
              'Pas als het sturen is gelukt, worden in één transactie de vastgelegde versies overgezet naar `published_versions`, verdwijnen verwijderde onderdelen echt, en krijgt de publicatie de status `done`.',
              'Mislukt het opbouwen of het sturen, dan krijgt de publicatie `failed` met de reden. Op de hosting kan dan een deel al zijn bijgewerkt; de volgende publicatie maakt dat af.', logRule],
-      body: { items: [{ type: 'news', id: 'nws_31' }, { type: 'page', id: 'home' }] }, bodyF: { items: 'wat er gepubliceerd moet worden; ten minste één' },
+      body: { items: [{ type: 'news', id: 'nws_31' }, { type: 'activity', id: 'act_41' }] }, bodyF: { items: 'wat er gepubliceerd moet worden; ten minste één' },
       status: 202, res: Object.assign({}, publication, { status: 'running', finishedAt: null, upload: null }),
-      codes: [C.accepted, [409, 'er loopt al een publicatie (code `publication_running`), of de site staat in onderhoud (code `maintenance`)'], [422, 'een onderdeel is niet klaargezet (code `not_ready`) of heeft geen wijziging'], C.unauth, C.forbidden] },
-    { m: 'GET', p: '/publications', t: 'Wat eerder is gepubliceerd', right: 'publish', types: ['publication'],
+      codes: [C.accepted, [409, 'er loopt al een publicatie (code `publication_running`), of de site staat in onderhoud (code `maintenance`)'], [422, 'een onderdeel is niet klaargezet (code `not_ready`) of heeft geen wijziging'], C.unauth, [403, 'geen recht op een van de gekozen onderdelen']] },
+    { m: 'GET', p: '/publications', t: 'Wat eerder is gepubliceerd', right: 'inhoud', types: ['publication'],
       f: ['Het nieuwste eerst, twintig per bladzijde. Ook de publicaties die vanzelf gaan staan erin: elke nacht bouwt de server de agenda opnieuw op, zodat voorbije activiteiten verdwijnen en activiteiten met een ingangsdatum verschijnen.'],
       tech: ['Leest `publications` met `publication_items`.'], q: [page2], res: list(publication), codes: [C.ok, C.unauth, C.forbidden] },
-    { m: 'GET', p: '/publications/{id}', t: 'Eén publicatie, met de afloop', right: 'publish', pp: { id: 'publication' }, types: ['publication'],
+    { m: 'GET', p: '/publications/{id}', t: 'Eén publicatie, met de afloop', right: 'inhoud', pp: { id: 'publication' }, types: ['publication'],
       f: ['Het beheer vraagt dit elke seconde op tot de status `done` of `failed` is, en toont dan de afloop.'], tech: ['Leest één rij uit `publications` met `publication_items`.'],
       res: publication, codes: [C.ok, C.unauth, C.forbidden, C.notfound] }
   ] },
-  { title: 'Medewerkers', intro: 'De lijst van medewerkers van de HKH. Een medewerker heeft geen toegang tot het beheer. Het enige verschil met een bezoeker is nu dat de AI voor hem ook nummers van Heemskring gebruikt die nog niet vrij zijn, en dat hij die nummers kan openen. De lijst is zo opgezet dat medewerkers later meer kunnen krijgen, bijvoorbeeld uitgebreider zoeken.', eps: [
-    { m: 'GET', p: '/staff', t: 'De medewerkers', right: 'editors', types: ['user'],
+  { title: 'Medewerkers', intro: 'De lijst van medewerkers van de HKH. Alleen de beheerder houdt haar bij. Een medewerker heeft geen toegang tot het beheer. Het enige verschil met een bezoeker is nu dat de AI voor hem ook nummers van Heemskring gebruikt die nog niet vrij zijn, en dat hij die nummers kan openen. De lijst is zo opgezet dat medewerkers later meer kunnen krijgen, bijvoorbeeld uitgebreider zoeken.', eps: [
+    { m: 'GET', p: '/staff', t: 'De medewerkers', right: 'beheerder', types: ['user'],
       f: ['Iedereen op de lijst van medewerkers, op naam. Redacteuren en technisch beheerders staan er niet in: die zijn vanzelf medewerker en staan onder Redacteuren.'], tech: ['Leest `users` waar de rol `staff` is.'],
       res: { items: [{ id: 'usr_21', name: 'T. Bakker', email: 't.bakker@example.nl', role: 'staff', addedAt: '2027-02-01T10:00:00+01:00', addedBy: 'M. Jansen', lastLoginAt: null }] },
       resF: { 'items[].addedAt': 'wanneer de persoon op de lijst is gezet', 'items[].addedBy': 'de naam van wie dat deed', 'items[].lastLoginAt': 'wanneer de persoon voor het laatst inlogde; `null` als dat nog nooit is gebeurd' },
       codes: [C.ok, C.unauth, C.forbidden] },
-    { m: 'POST', p: '/staff', t: 'Een medewerker toevoegen', right: 'editors', types: ['user'], status: 201,
+    { m: 'POST', p: '/staff', t: 'Een medewerker toevoegen', right: 'beheerder', types: ['user'], status: 201,
       f: ['Zet een Google-adres op de lijst. De persoon hoeft nog nooit te hebben ingelogd en krijgt geen e-mail. Vanaf de volgende keer dat hij inlogt op de site, is hij medewerker.', 'Is de persoon al ingelogd, dan geldt het vanaf zijn volgende vraag.'],
       tech: ['Bestaat er al een account met dit adres, dan krijgt dat de rol `staff` en houdt het zijn gesprekken. Anders komt er een rij in `users` zonder het nummer van Google; dat wordt bij de eerste keer inloggen gezet.', 'Het adres wordt in kleine letters bewaard en vergeleken.', logRule],
       body: { name: 'T. Bakker', email: 't.bakker@example.nl' }, bodyF: { name: 'de naam, voor de lijst', email: 'het Google-adres waarmee de persoon inlogt' },
       res: { id: 'usr_21', name: 'T. Bakker', email: 't.bakker@example.nl', role: 'staff', addedAt: '2027-02-01T10:00:00+01:00', addedBy: 'M. Jansen', lastLoginAt: null },
       resF: { addedAt: 'wanneer de persoon op de lijst is gezet', addedBy: 'de naam van wie dat deed', lastLoginAt: 'wanneer de persoon voor het laatst inlogde; `null` als dat nog nooit is gebeurd' },
       codes: [C.created, [409, 'dit adres is al medewerker of redacteur (code `already_staff`)'], C.invalid, C.unauth, C.forbidden] },
-    { m: 'DELETE', p: '/staff/{id}', t: 'Een medewerker van de lijst halen', right: 'editors', pp: { id: 'staff' }, status: 204,
+    { m: 'DELETE', p: '/staff/{id}', t: 'Een medewerker van de lijst halen', right: 'beheerder', pp: { id: 'staff' }, status: 204,
       f: ['De persoon is daarna een gewone bezoeker. Het account en de gesprekken blijven bestaan. Antwoorden die hij als medewerker kreeg, blijven te lezen, met de passages; de bronnen uit Heemskring kan hij niet meer openen.'],
       tech: ['Zet in `users` de rol op `visitor`. Heeft de persoon nog nooit ingelogd, dan gaat de rij weg.', 'De inlogs blijven geldig: de rol wordt bij elke aanroep opnieuw gelezen.', logRule],
       codes: [C.none, C.unauth, C.forbidden, C.notfound] }
   ] },
-  { title: 'Redacteuren', intro: 'Wie in het beheer mag en met welke rechten. Een redacteur wordt toegevoegd met het Google-adres waarmee die persoon inlogt.', eps: [
-    { m: 'GET', p: '/editors', t: 'Wie in het beheer mag', right: 'editors', types: ['user'],
+  { title: 'Redacteuren', intro: 'Wie in het beheer mag en met welke rechten. Alleen de beheerder kan hierbij. Een redacteur wordt toegevoegd met het Google-adres waarmee die persoon inlogt.', eps: [
+    { m: 'GET', p: '/editors', t: 'Wie in het beheer mag', right: 'beheerder', types: ['user'],
       f: ['Alle redacteuren en technisch beheerders, op naam. Bezoekers met een account staan er niet in.'], tech: ['Leest `users` waar de rol `editor` of `technical` is.'],
       res: { items: [editor] }, codes: [C.ok, C.unauth, C.forbidden] },
-    { m: 'POST', p: '/editors', t: 'Iemand toevoegen', right: 'editors', types: ['user'],
+    { m: 'POST', p: '/editors', t: 'Iemand toevoegen', right: 'beheerder', types: ['user'],
       f: ['Geeft het Google-adres van iemand toegang tot het beheer. De persoon hoeft daarvoor nog nooit te hebben ingelogd, en krijgt geen e-mail: de redacteur die hem toevoegt, zegt het zelf.',
-          'De rol `technical` kan alleen worden gegeven door iemand die zelf technisch beheerder is.'],
+          'Alleen een beheerder kan dit. Met de rol `technical` wordt de nieuwe persoon zelf ook beheerder.'],
       tech: ['Bestaat er al een account met dit adres (een bezoeker), dan wordt dat account redacteur en houdt het zijn gesprekken. Anders komt er een rij in `users` zonder het nummer van Google; dat wordt bij de eerste keer inloggen gezet.',
              'Het adres wordt in kleine letters bewaard en vergeleken.', logRule],
-      body: { name: 'R. Smit', email: 'r.smit@example.nl', role: 'editor', permissions: ['registrations'], notifyByEmail: false }, opt: ['notifyByEmail'],
-      bodyF: { role: '`editor` of `technical`', permissions: 'de rechten; bij `technical` wordt dit genegeerd, want die heeft ze alle zeven' },
-      status: 201, res: Object.assign({}, editor, { id: 'usr_19', name: 'R. Smit', email: 'r.smit@example.nl', permissions: ['registrations'], notifyByEmail: false, lastLoginAt: null }),
-      codes: [C.created, [409, 'dit adres is al redacteur (code `already_editor`)'], C.invalid, C.unauth, [403, 'geen recht Redacteuren, of geprobeerd de rol `technical` te geven zonder die zelf te hebben']] },
-    { m: 'PUT', p: '/editors/{id}', t: 'De naam, rol of rechten van iemand wijzigen', right: 'editors', pp: { id: 'editor' }, types: ['user'],
+      body: { name: 'R. Smit', email: 'r.smit@example.nl', role: 'editor', permissions: ['activities'], notifyByEmail: false }, opt: ['notifyByEmail'],
+      bodyF: { role: '`editor` of `technical`', permissions: 'de rechten; bij `technical` wordt dit genegeerd, want die heeft ze alle drie' },
+      status: 201, res: Object.assign({}, editor, { id: 'usr_19', name: 'R. Smit', email: 'r.smit@example.nl', permissions: ['activities'], notifyByEmail: false, lastLoginAt: null }),
+      codes: [C.created, [409, 'dit adres is al redacteur (code `already_editor`)'], C.invalid, C.unauth, [403, 'geen beheerder']] },
+    { m: 'PUT', p: '/editors/{id}', t: 'De naam, rol of rechten van iemand wijzigen', right: 'beheerder', pp: { id: 'editor' }, types: ['user'],
       f: ['Vervangt de naam, de rol en de rechten. Het e-mailadres is niet te wijzigen: bij een ander adres wordt de persoon opnieuw toegevoegd.', 'De wijziging geldt vanaf de volgende aanroep van die persoon; opnieuw inloggen is niet nodig.',
-          'De laatste technisch beheerder kan zijn rol niet kwijtraken.'],
+          'De laatste beheerder kan zijn rol niet kwijtraken.'],
       tech: ['Werkt de rij in `users` bij.', 'Omdat de rechten bij elke aanroep uit `users` worden gelezen, hoeft er niets aan de inlogs te gebeuren.', logRule],
       body: { name: 'P. de Boer', role: 'editor', permissions: ['news', 'activities'], notifyByEmail: false }, opt: ['notifyByEmail'],
       bodyF: { role: '`editor` of `technical`', permissions: 'de rechten; vervangt de hele lijst' },
       res: Object.assign({}, editor, { permissions: ['news', 'activities'], notifyByEmail: false }),
-      codes: [C.ok, C.invalid, [409, 'dit is de laatste technisch beheerder (code `last_technical`)'], C.unauth, C.forbidden, C.notfound] },
-    { m: 'DELETE', p: '/editors/{id}', t: 'Iemand uit het beheer halen', right: 'editors', pp: { id: 'editor' }, status: 204,
-      f: ['De persoon kan niet meer in het beheer. Het account blijft bestaan als dat van een bezoeker, met de eigen gesprekken; de persoon kan dat zelf verwijderen.', 'De laatste technisch beheerder kan niet worden weggehaald.'],
+      codes: [C.ok, C.invalid, [409, 'dit is de laatste beheerder (code `last_technical`)'], C.unauth, C.forbidden, C.notfound] },
+    { m: 'DELETE', p: '/editors/{id}', t: 'Iemand uit het beheer halen', right: 'beheerder', pp: { id: 'editor' }, status: 204,
+      f: ['De persoon kan niet meer in het beheer. Het account blijft bestaan als dat van een bezoeker, met de eigen gesprekken; de persoon kan dat zelf verwijderen.', 'De laatste beheerder kan niet worden weggehaald.'],
       tech: ['Zet in `users` de rol op `visitor` en maakt de rechten leeg.', 'Verwijdert de inlogs van de persoon uit `sessions`, zodat een open beheerscherm bij de volgende aanroep 401 krijgt.', logRule],
-      codes: [C.none, [409, 'dit is de laatste technisch beheerder (code `last_technical`)'], C.unauth, C.forbidden, C.notfound] }
+      codes: [C.none, [409, 'dit is de laatste beheerder (code `last_technical`)'], C.unauth, C.forbidden, C.notfound] }
   ] }] });
 })();
 
@@ -1312,7 +1300,7 @@ APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a'
       body: assistantSettings, res: assistantSettings, codes: [C.ok, C.invalid, C.unauth, C.forbidden] },
     { m: 'GET', p: '/assistant/questions', t: 'Gestelde vragen, met duur en afloop',
       f: ['Om te zien of de vraagbaak goed werkt: wat wordt er gevraagd, hoe lang duurt het, wat mislukt er. De nieuwste eerst, dertig per bladzijde.', 'Zonder wie de vraag stelde, en zonder het antwoord. Wel staat erbij of de vraag van een medewerker kwam. De vragen blijven bewaard, zonder einddatum.'],
-      tech: ['Leest `questions`. De vingerafdruk van het internetadres en de eigenaar van het gesprek worden niet teruggegeven.', 'Een vraag zonder naam of adres is geen persoonsgegeven, en mag dus blijven. Er is één uitzondering: verwijdert iemand zijn gesprek of zijn account, dan gaat de tekst van zijn vragen ook hier weg en blijft alleen de telling over. Dat volgt uit het recht om gegevens te laten wissen.', 'Wordt een gesprek zonder account na dertig dagen opgeruimd, dan blijft de tekst van de vragen hier staan; alleen de koppeling met het gesprek en de antwoorden verdwijnt.'],
+      tech: ['Leest `questions`. De vingerafdruk van het internetadres en de eigenaar van het gesprek worden niet teruggegeven.', 'Een vraag zonder naam of adres is geen persoonsgegeven, en mag dus blijven. Er is één uitzondering: verwijdert iemand zijn gesprek of zijn account, dan gaat de tekst van zijn vragen ook hier weg en blijft alleen de telling over. Dat volgt uit het recht om gegevens te laten wissen.'],
       q: [{ name: 'status', desc: 'alleen `answered`, `cancelled` of `failed`' }, ...period, page2],
       res: list({ id: 'qst_2', askedAt: '2027-03-12T11:02:10+01:00', text: 'Wanneer is de veiling opgericht?', status: 'answered', seconds: 31, waitSeconds: 0, sources: 4, notPublicSources: 0, staff: false, error: null }),
       resF: { 'items[].staff': '`true` als de vraag van een medewerker kwam; de AI mocht dan ook Heemskring gebruiken die nog niet vrij is',  'items[].id': 'het nummer van de vraag', 'items[].askedAt': 'wanneer de vraag is gesteld', 'items[].text': 'de vraag', 'items[].status': '`answered`, `cancelled` of `failed`', 'items[].seconds': 'hoe lang de AI ermee bezig was',
@@ -1424,14 +1412,15 @@ APIS.push({ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a'
   ] },
   { title: 'Back-up', intro: 'Elke nacht om 02:00 maakt de server een back-up van alles wat niet opnieuw te maken is. Deze adressen geven op test en op productie hetzelfde antwoord: de back-up is van de hele machine.', eps: [
     { m: 'GET', p: '/backups', t: 'De back-ups', types: ['backup', 'restore'],
-      f: ['De back-ups van de afgelopen dertig dagen, de nieuwste eerst, met waar elke back-up staat en wanneer het terugzetten voor het laatst is geprobeerd.',
+      f: ['De back-ups van de afgelopen maand, de nieuwste eerst, met waar elke back-up staat en wanneer het terugzetten voor het laatst is geprobeerd.',
           'In een back-up zit: de database van productie, de database van test, en de map met geüploade foto\'s en documenten. Het archief zit erin als deel van de database, maar is ook altijd opnieuw in te lezen uit ZCBS.',
           'Niet in de back-up: de site op de hosting (die bouwt de server opnieuw op), de images van de containers (die staan bij GitHub) en de geheimen (die staan in het instellingenbestand, dat de HKH apart bewaart).'],
       tech: ['Leest `backups`.', 'De nachtelijke back-up: een export van elke database met het eigen gereedschap van PostgreSQL, en een archief van de map met uploads. Samen één bestand per nacht.',
-             'Dat bestand gaat naar twee plekken: een schijf van de HKH buiten de server, en versleuteld naar een eigen map op de hosting. De sleutel om het te ontcijferen staat niet op de hosting en niet in de API.',
-             'Op de schijf blijven dertig dagen staan, op de hosting zeven. Ouder wordt verwijderd.'],
-      q: [page2], res: Object.assign(list(backup), { schedule: '02:00', keepDays: 30, lastRestoreTest: restore }),
-      resF: { schedule: 'het vaste tijdstip van de nachtelijke back-up', keepDays: 'hoeveel dagen een back-up blijft staan', lastRestoreTest: 'de laatste keer dat een back-up op test is teruggezet, of `null`; daaraan is te zien of terugzetten werkt' }, codes: std },
+             'Elke nacht gaat dat bestand naar een netwerkschijf van de andere server van de HKH, die waar ook hkh-workflow op draait. Daar blijft een maand staan; ouder wordt verwijderd.',
+             'Eén keer per week, in de nacht van zondag op maandag, gaat het bestand ook versleuteld naar een eigen map op de hosting. Daar blijven de laatste drie staan. De sleutel om het te ontcijferen staat niet op de hosting en niet in de API.',
+             'Is de netwerkschijf niet bereikbaar, dan blijft de back-up op de server zelf staan, krijgt hij de status `failed` met de reden, en geeft Status een waarschuwing.'],
+      q: [page2], res: Object.assign(list(backup), { schedule: '02:00', keepDays: 31, keepOnHosting: 3, lastRestoreTest: restore }),
+      resF: { schedule: 'het vaste tijdstip van de nachtelijke back-up', keepDays: 'hoeveel dagen een back-up op de netwerkschijf blijft staan', keepOnHosting: 'hoeveel wekelijkse back-ups er op de hosting blijven staan', lastRestoreTest: 'de laatste keer dat een back-up op test is teruggezet, of `null`; daaraan is te zien of terugzetten werkt' }, codes: std },
     { m: 'POST', p: '/backups', t: 'Nu een back-up maken', types: ['backup'], status: 202,
       f: ['Maakt een back-up naast die van elke nacht, bijvoorbeeld vlak voor een grote wijziging. Duurt ongeveer een minuut.'],
       tech: ['Schrijft een rij in `backups` en start dezelfde taak als \'s nachts.', 'De databases blijven tijdens het maken gewoon werken.', logRule],
@@ -1664,7 +1653,7 @@ const GLOSSARY = [
   ['Doorloop', 'Eén keer bestanden in ZCBS zetten met hkh-workflow, van het kiezen van de bestanden tot het aanmaken van de records.'],
   ['Editie', 'Eén volledige opbouw van de site op de server, als bestanden. Elke publicatie maakt een nieuwe.'],
   ['Gepubliceerd (archief)', 'Het kenmerk in ZCBS dat zegt dat een stuk voor iedereen te zien is. De server neemt het over bij het inlezen.'],
-  ['Gepubliceerde versie', 'De versie van een pagina, bericht of activiteit zoals die op de site staat.'],
+  ['Gepubliceerde versie', 'De versie van een bericht of activiteit zoals die op de site staat.'],
   ['Gesprek', 'Een reeks vragen aan de AI met de antwoorden, waarbij de AI de eerdere vragen kent.'],
   ['Heemskring', 'Het tijdschrift van de HKH. Een nummer staat in het archief, maar is pas na vijf jaar gepubliceerd. Voor nummers die nog niet vrij zijn, geldt een eigen regel.'],
   ['hkh-server', 'Het programma op de Windows-server dat deze API\'s levert. Het draait twee keer: voor productie en voor test.'],
@@ -1678,16 +1667,16 @@ const GLOSSARY = [
   ['Technisch beheerder', 'Degene die de server en alles eromheen beheert. Heeft ook alle rechten van een redacteur.'],
   ['Vingerafdruk (hash)', 'Een code die uit een gegeven wordt berekend en waaruit het gegeven niet terug te halen is. De server bewaart van inlogs, geheime codes en internetadressen alleen de vingerafdruk.'],
   ['Wachtlijst', 'De inschrijvingen die geen plaats hebben omdat het vol is, in de volgorde van inschrijven.'],
-  ['Werkversie', 'De versie van een pagina, bericht of activiteit zoals de redactie die in het beheer bewerkt. Bezoekers zien haar niet.'],
+  ['Werkversie', 'De versie van een bericht of activiteit zoals de redactie die in het beheer bewerkt. Bezoekers zien haar niet.'],
   ['ZCBS', 'Het systeem waarin de HKH het archief beheert. De server leest de gegevensbestanden ervan en verandert er niets aan.']
 ];
 
 // Wat de server bewaart. De namen komen terug in “Wat er in de server gebeurt” bij de adressen.
 const TABLES = [
   { title: 'Accounts', rows: [['users', 'elk account: het nummer van Google, het e-mailadres, de naam, de rol en de rechten'], ['sessions', 'de inlogs: de vingerafdruk van de code, van wie, en tot wanneer']] },
-  { title: 'Inhoud van de site', rows: [['pages', 'de werkversie van elke vaste pagina'], ['news_items', 'de werkversie van elk bericht'], ['activities', 'de werkversie van elke activiteit, en de instellingen voor inschrijven'],
+  { title: 'Inhoud van de site', rows: [['news_items', 'de werkversie van elk bericht en elke nieuwsbrief'], ['activities', 'de werkversie van elke activiteit en elke expositie, en de instellingen voor inschrijven'],
     ['published_versions', 'per pagina, bericht en activiteit de versie die op de site staat'], ['media', 'de geüploade foto\'s en documenten; de bestanden zelf staan in een map op de server'], ['media_usages', 'welke foto in welke werkversie en welke gepubliceerde versie wordt gebruikt'],
-    ['publications, publication_items', 'elke publicatie, en wat erin zat'], ['previews', 'de tijdelijke voorbeelden, met hun verloopdatum']] },
+    ['publications, publication_items', 'elke publicatie, en wat erin zat'], ['previews', 'per redacteur het laatste voorbeeld van de site']] },
   { title: 'Formulieren', rows: [['registrations', 'de inschrijvingen, met de vingerafdruk van de code om af te melden'], ['messages', 'contactberichten en aanmeldingen als lid'], ['idempotency_keys', 'de eenmalige sleutels van de afgelopen dag, met het antwoord dat erbij hoorde'],
     ['outbox_mails', 'de e-mails die verstuurd moeten worden of zijn']] },
   { title: 'Archief', rows: [['archive_items', 'elk stuk uit ZCBS: de gegevens, de tekst, de zoekindex, en de kenmerken gepubliceerd en Heemskring (in ZCBS: Medium: Heemskring Magazine)'], ['archive_text_parts', 'de tekst van lange stukken, in delen voor de AI'], ['archive_files', 'van elk gegevensbestand van ZCBS de grootte en de datum, om te zien wat is gewijzigd'],
@@ -1704,23 +1693,23 @@ const TABLES = [
 const JOBS = [
   ['elke minuut', 'e-mail versturen die klaarstaat in `outbox_mails`; mislukte opnieuw proberen'],
   ['doorlopend', 'de oudste wachtende vraag aan de AI starten zodra er plaats is; een vraag afbreken die te lang duurt'],
-  ['elk kwartier', 'verlopen voorbeelden van de hosting halen; opdrachten voor hkh-workflow die een uur niet zijn opgehaald op mislukt zetten'],
+  ['elk kwartier', 'opdrachten voor hkh-workflow die een uur niet zijn opgehaald op mislukt zetten'],
   ['op het ingeplande tijdstip', 'een ingeplande keer sturen naar de hosting uitvoeren'],
   ['01:00', 'het archief inlezen uit de bestanden van ZCBS (alleen wat is gewijzigd); alleen op productie'],
   ['01:30', 'van alle nieuwe lange stukken een samenvatting laten maken door de AI'],
-  ['02:00', 'de back-up maken, naar de schijf van de HKH en versleuteld naar de hosting'],
+  ['02:00', 'de back-up maken en naar de netwerkschijf van de andere server sturen; in de nacht van zondag op maandag ook versleuteld naar de hosting'],
   ['02:30', 'de agenda opnieuw opbouwen en publiceren: voorbije activiteiten eraf, activiteiten met een ingangsdatum erop'],
   ['02:45', 'opruimen volgens de bewaartermijnen hieronder'],
   ['03:00', 'niets van de server: dit is het tijdstip waarop Windows zichzelf bijwerkt en soms herstart']
 ];
 const RETENTION = [
-  ['Inlogs', 'dertig dagen na het laatste gebruik'], ['Eenmalige sleutels van formulieren', 'één dag'], ['Voorbeelden van de site', 'één uur'],
-  ['Inschrijvingen', 'drie maanden na de activiteit; de tellingen blijven'], ['Berichten', 'één jaar nadat ze op afgehandeld zijn gezet'],
-  ['Gesprekken met de AI zonder account', 'dertig dagen na de laatste vraag'], ['Gesprekken met de AI met een account', 'tot de persoon ze verwijdert'],
+  ['Inlogs', 'drie maanden na het laatste gebruik'], ['Eenmalige sleutels van formulieren', 'één dag'], ['Voorbeelden van de site', 'tot dezelfde redacteur een nieuw voorbeeld maakt'],
+  ['Inschrijvingen', 'één jaar na de activiteit; de tellingen blijven'], ['Berichten', 'één jaar nadat ze op afgehandeld zijn gezet'],
+  ['Gesprekken met de AI zonder account', 'zonder einddatum'], ['Gesprekken met de AI met een account', 'tot de persoon ze verwijdert'],
   ['Vragen aan de AI in het technische overzicht', 'zonder einddatum, zonder wie ze stelde; de tekst gaat weg als de vrager zijn gesprek of account verwijdert'], ['Verstuurde e-mail', 'dertig dagen, zonder de inhoud'],
   ['Ingestuurde bestanden van hkh-workflow', 'zeven dagen'], ['Logregels en inlogpogingen van hkh-workflow', 'negentig dagen'], ['Doorlopen van hkh-workflow', 'één jaar'],
   ['Gebeurtenissen op de server', 'negentig dagen'], ['Aanroepen van de API', 'dertig dagen'], ['Handelingen in het beheer', 'twee jaar'],
-  ['Back-ups', 'dertig dagen op de schijf van de HKH, zeven dagen op de hosting']
+  ['Back-ups', 'een maand op de netwerkschijf van de andere server; op de hosting de laatste drie wekelijkse']
 ];
 const MAILS = [
   ['Bevestiging van een inschrijving', 'na inschrijven, via de site of door de redactie', 'de inschrijver', 'de activiteit, het aantal personen, een plaats of de wachtlijst, de link om af te melden, en wat hetzelfde adres al eerder had ingeschreven'],
@@ -1809,10 +1798,10 @@ function auth(e) {
   if (g.id === 'account') return { c: 'login', short: 'inlog · eigen gegevens', long: 'Inlog nodig; elke rol is goed. Werkt alleen op wat van de ingelogde persoon zelf is.' };
   if (g.id === 'editorial') {
     const r = (g.rights.find(x => x[0] === e.right) || [])[1];
-    if (r) return { c: 'login', short: 'redacteur · ' + r, long: 'Inlog als redacteur, met het recht “' + r + '” (`' + e.right + '`). Een technisch beheerder heeft alle rechten.' };
+    if (r) return { c: 'login', short: 'redacteur · ' + r, long: 'Inlog als redacteur, met het recht “' + r + '” (`' + e.right + '`). Een beheerder heeft alle rechten.' };
+    if (e.right === 'beheerder') return { c: 'login', short: 'beheerder', long: 'Inlog als beheerder (de rol `technical`). Een redacteur kan dit niet, welke rechten hij ook heeft.' };
     if (e.right === 'elk') return { c: 'login', short: 'redacteur', long: 'Inlog als redacteur; elk recht is genoeg.' };
-    if (e.right === 'inhoud of publiceren') return { c: 'login', short: 'redacteur · inhoud', long: 'Inlog als redacteur, met ten minste één van de rechten Pagina\'s, Nieuws, Agenda of Publiceren.' };
-    return { c: 'login', short: 'redacteur · inhoud', long: 'Inlog als redacteur, met ten minste één van de rechten Pagina\'s, Nieuws of Agenda.' };
+    return { c: 'login', short: 'redacteur · inhoud', long: 'Inlog als redacteur, met het recht Nieuws en nieuwsbrieven of Agenda en exposities. Het adres werkt alleen op de onderdelen waar de redacteur recht op heeft.' };
   }
   if (g.id === 'technical') return { c: 'login', short: 'technisch beheerder', long: 'Inlog met de rol technisch beheerder (`technical`).' };
   if (g.id === 'workflow') return { c: 'key', short: 'sleutel hkh-workflow', long: 'De eigen sleutel van het programma hkh-workflow. Geen inlog van een persoon.' };
@@ -1941,7 +1930,7 @@ function apiPage(g, openId) {
     const ol = b.steps ? '<ol>' + b.steps.map(x => '<li>' + md(x) + '</li>').join('') + '</ol>' : '';
     return '<div class="blk"><h4>' + esc(b.h) + '</h4>' + (b.pFirst ? ps + ol : ol + ps) + '</div>';
   }).join('') + '</div>';
-  if (g.rights) h += '<h3 id="' + g.id + '-rights">De rechten</h3><p class="sec-intro">Een redacteur krijgt een of meer van deze rechten. Bij elk adres hieronder staat welk recht nodig is. Een technisch beheerder heeft ze allemaal.</p>' + tbl(['Recht', 'In het beheer', 'Wat het geeft'], g.rights);
+  if (g.rights) h += '<h3 id="' + g.id + '-rights">De rechten</h3><p class="sec-intro">Een redacteur krijgt een of meer van deze rechten. Een recht is het hele onderdeel: maken, wijzigen en publiceren. Bij elk adres hieronder staat welk recht nodig is. De beheerder heeft ze allemaal, en is de enige die redacteuren en medewerkers toevoegt.</p>' + tbl(['Recht', 'In het beheer', 'Wat het geeft'], g.rights);
   h += '<div class="tools"><button onclick="toggleAll(true)">Alles uitklappen</button><button onclick="toggleAll(false)">Alles inklappen</button><span style="color:var(--sub);font-size:14px">' + eps(g).length + ' adressen · klik op een adres voor de details</span></div>';
   g.sections.forEach((s, i) => {
     h += '<h3 id="' + g.id + '-s' + i + '">' + esc(s.title) + '</h3>' + (s.intro ? '<p class="sec-intro">' + md(s.intro) + '</p>' : '') + s.eps.map(e => epHtml(e, e.id === openId)).join('');

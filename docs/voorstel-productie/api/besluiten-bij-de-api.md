@@ -4,24 +4,31 @@ Het ontwerp in [index.html](index.html) is volledig uitgeschreven. Om dat te kun
 aantal punten een keuze gemaakt. Dit document houdt bij welke daarvan zijn bevestigd en welke nog
 niet.
 
-**Stand: 12 december 2026, na de eerste ronde antwoorden. Nog open: de punten in deel 1.**
+**Stand: 12 december 2026, na de tweede ronde antwoorden. Alle punten zijn besloten; er staat niets
+meer open.**
 
-## 1. Nog open
+## 1. Besloten in de tweede ronde
 
-Wie niets zegt, krijgt wat er onder "Zo staat het nu" staat.
+| Nr | Besluit |
+|---|---|
+| A1 | Engels in de adressen en veldnamen. |
+| B14 | Het adres van een bericht of activiteit op de site wordt uit de titel gemaakt en blijft daarna vast. |
+| B16 | Een voorbeeld van de site blijft staan. Het verdwijnt pas als dezelfde redacteur een nieuw voorbeeld maakt. |
+| B18 | Inschrijvingen blijven een jaar na de activiteit bewaard; de tellingen blijven daarna. |
+| B19 | Een afgehandeld bericht blijft een jaar bewaard. |
+| B20 | Een gesprek met de AI blijft bewaard, ook zonder account. |
+| B24 | Een inlog verloopt na drie maanden niet gebruiken. Wie de site tussendoor gebruikt, blijft ingelogd. |
+| B27 | Tegen spam: een onzichtbaar veld en een grens per uur. Cloudflare Turnstile komt erbij als er spam komt. |
+| C4 | De back-up gaat elke nacht naar een netwerkschijf van de andere server (waar ook hkh-workflow draait) en blijft daar een maand. Eén keer per week gaat hij ook versleuteld naar de hosting; daar blijven de laatste drie staan. |
+| R1 | **Drie rechten:** Nieuws en nieuwsbrieven, Agenda en exposities, en Berichten. Een recht is het hele onderdeel: wie Agenda en exposities heeft, mag ook publiceren en de deelnemerslijsten en wachtlijsten zien. De losse rechten Publiceren, Inschrijvingen, Pagina's en Redacteuren zijn vervallen. |
+| R2 | **Alleen de beheerder** (de rol `technical`) voegt redacteuren en medewerkers toe en kent rechten toe. |
+| R3 | **In het beheer staan alleen nieuws, nieuwsbrieven, agenda en exposities.** Al het andere (homepage, vaste pagina's, menu, openingstijden, adres) staat in de sjablonen in de code. Het onderdeel Pagina's is uit de API gehaald. |
+| R4 | Nieuwsbrieven en exposities krijgen op de site een eigen pagina in het menu en een plek op de homepage. Een nieuwsbrief is een bericht van de soort `newsletter`; een expositie is een activiteit van de soort `exhibition`. |
 
-| Nr | Vraag | Zo staat het nu | Toelichting |
-|---|---|---|---|
-| A1 | Engels of Nederlands in de adressen en veldnamen? | Engels, zoals de code. Alles wat een mens leest, is Nederlands. | Nog geen antwoord op gekregen. |
-| B14 | Hoe ziet het adres van een bericht of activiteit op de site eruit? | Uit de titel gemaakt bij de eerste publicatie, en daarna vast: `/nieuws/open-monumentendag-2027/`. Verandert de titel later, dan blijft het adres zoals het was. | Het alternatief is het nummer in het adres: `/nieuws/204-open-monumentendag-2027/`. Dan telt alleen het nummer, en mag de rest meeveranderen met de titel. Een uuid kan ook, maar geeft een lang, onleesbaar adres; het korte nummer doet hetzelfde. |
-| B18 | Hoe lang blijven inschrijvingen bewaard? | Tot drie maanden na de activiteit; de tellingen blijven. | De AVG noemt geen termijn. De regel is: niet langer dan nodig voor het doel. Drie maanden is een keuze; een jaar is ook te verdedigen als de HKH zegt waarvoor. "Voor altijd" is dat niet. |
-| B19 | Hoe lang blijft een afgehandeld bericht bewaard? | Een jaar na het afhandelen. | Zelfde regel uit de AVG. Een aanmelding als lid hoort na het afhandelen in de ledenadministratie, niet hier. |
-| B20 | Hoe lang blijft een gesprek met de AI zonder account bewaard? | Dertig dagen na de laatste vraag. De vragen zelf blijven in het technische overzicht (zie B21). | Zo'n gesprek is van niemand en alleen terug te vinden met het nummer in de browser. Na dertig dagen is dat nummer in de praktijk weg. Met een account blijft een gesprek tot de persoon het verwijdert. |
-| B24 | Hoe lang blijft iemand ingelogd? | Zolang hij de site gebruikt. Pas na dertig dagen niet gebruiken verloopt de inlog. | "Voor altijd" is bewust niet gekozen: raakt een laptop of telefoon zoek, dan houdt de toegang zo vanzelf op. Wie de site maandelijks gebruikt, logt nooit opnieuw in. |
-| B27 | Wat doen we tegen spam in formulieren? | Een onzichtbaar veld en een grens van vijf formulieren per uur per internetadres. | Het "plaatje dat zelf ziet dat je geen robot bent" bestaat: Cloudflare Turnstile. Het is gratis en vraagt de bezoeker meestal niets. Het voegt wel een dienst van buiten toe aan elke pagina met een formulier, en dat hoort dan in de privacyverklaring. Voorstel: beginnen zonder, en het aanzetten als er spam komt. |
-| C4 | Op welke schijf van de HKH komt de back-up? | Een schijf buiten de server; welke is nog niet bekend. | Vraag aan de HKH. |
+De punten D1 tot en met D10 hieronder zijn aanvaard ("gebruik het voorstel"), met één wijziging: D1
+is vervangen door R2.
 
-## 2. Besloten op 12 december 2026
+## 2. Besloten in de eerste ronde
 
 Deze punten zijn in het ontwerp verwerkt.
 
@@ -45,17 +52,17 @@ Deze punten zijn in het ontwerp verwerkt.
 | C2 | Het ontwerp gaat ervan uit dat het abonnement alle vragen toestaat. |
 | C3 | Een stuk is van Heemskring als bij de bronvelden in ZCBS staat: Medium: Heemskring Magazine. |
 
-Niet op gereageerd, en dus zoals het stond: A2 (bezoekers kunnen inloggen met Google), A4 (welke
+Zoals het voorstel was: A2 (bezoekers kunnen inloggen met Google), A4 (welke
 e-mail de server verstuurt), B1, B2, B5 tot en met B7, B9 tot en met B13, B15, B17, B23, B31 en B34.
 Ze staan beschreven in de pagina zelf.
 
-## 3. Wat ik bij het verwerken heb ingevuld
+## 3. Wat bij het verwerken is ingevuld
 
-Bij het uitwerken van de besluiten kwamen nieuwe kleine keuzes op. Zeg het als een ervan niet past.
+Bij het uitwerken van de besluiten kwamen nieuwe kleine keuzes op. Ze zijn aanvaard.
 
 | Nr | Zo staat het nu |
 |---|---|
-| D1 | De lijst van medewerkers wordt bijgehouden door wie het recht Redacteuren heeft. Een redacteur en de technisch beheerder zijn vanzelf ook medewerker. |
+| D1 | Vervangen door R2. Een redacteur en de beheerder zijn vanzelf ook medewerker. |
 | D2 | Een medewerker moet zijn ingelogd om als medewerker te tellen. Wie niet is ingelogd, is een gewone bezoeker. |
 | D3 | Een medewerker kan een nummer van Heemskring dat nog niet vrij is alleen openen vanuit een bron. Zoeken in die nummers kan hij niet. |
 | D4 | Elke keer dat een medewerker zo'n nummer opent, komt in het logboek. |
@@ -68,7 +75,5 @@ Bij het uitwerken van de besluiten kwamen nieuwe kleine keuzes op. Zeg het als e
 
 ## Aantallen
 
-Na deze ronde zijn het 147 adressen: Inloggen 4, Publiek 20, Account 9, Redactie 46, Techniek 51,
-Workflow 9, Intern 8. Erbij gekomen: twee adressen voor de pdf, twee om ingelogd een vraag te
-stellen, één om als medewerker een nummer van Heemskring te openen, en drie voor de lijst van
-medewerkers.
+Het ontwerp heeft 143 adressen: Inloggen 4, Publiek 20, Account 9, Redactie 42, Techniek 51,
+Workflow 9, Intern 8.

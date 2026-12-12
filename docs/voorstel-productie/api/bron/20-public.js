@@ -2,7 +2,7 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
   who: 'De site, voor elke bezoeker.',
   access: 'Geen inlog. Er geldt een grens aan het aantal aanroepen per bezoeker. Een inlog die toch wordt meegestuurd, wordt genegeerd.',
   does: 'Het archief doorzoeken, inschrijven voor een activiteit en weer afmelden, een bericht sturen, een vraag stellen aan de AI.',
-  doesnt: 'Iets teruggeven met persoonsgegevens van een ander, of iets dat niet gepubliceerd is. Pagina\'s, nieuws en agenda leveren: die staan als bestanden op de hosting.',
+  doesnt: 'Iets teruggeven met persoonsgegevens van een ander, of iets dat niet gepubliceerd is. Pagina\'s, nieuws, nieuwsbrieven, agenda en exposities leveren: die staan als bestanden op de hosting.',
   how: [
     { h: 'Wat hier wel en niet doorheen gaat', p: [
       'De site zelf bestaat uit bestanden op de hosting: de pagina\'s, het nieuws, de agenda, de foto\'s. Een bezoeker die alleen leest, raakt de server niet. Deze API is er voor wat niet vooraf klaar te zetten is: zoeken, het aantal vrije plaatsen, formulieren en de AI.',
@@ -30,7 +30,7 @@ APIS.push({ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
     ], p: [
       'Een gesprek dat hier begint, heeft geen eigenaar. Wie het nummer kent, kan het lezen; het nummer is daarom lang en niet te raden, en de browser bewaart het. Wie is ingelogd, stelt zijn vragen via de Account-API: het gesprek is dan meteen van hem, en voor een medewerker geldt daar de ruimere regel voor Heemskring.',
       'Elk antwoord is als pdf te downloaden. De server maakt die pdf zelf, zodat hij er altijd hetzelfde uitziet.',
-      'Een gesprek dat aan geen account hangt, wordt dertig dagen na de laatste vraag verwijderd.'
+      'Een gesprek blijft bewaard, ook als het aan geen account hangt. Zonder account is het alleen terug te vinden met het nummer dat de browser heeft onthouden.'
     ] },
     { h: 'Formulieren en misbruik', p: [
       'Elk formulier stuurt een eenmalige sleutel mee (`Idempotency-Key`). Twee keer klikken, of opnieuw versturen na een haperende verbinding, geeft daardoor één inschrijving of één bericht.',

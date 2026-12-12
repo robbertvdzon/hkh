@@ -11,10 +11,10 @@ function auth(e) {
   if (g.id === 'account') return { c: 'login', short: 'inlog · eigen gegevens', long: 'Inlog nodig; elke rol is goed. Werkt alleen op wat van de ingelogde persoon zelf is.' };
   if (g.id === 'editorial') {
     const r = (g.rights.find(x => x[0] === e.right) || [])[1];
-    if (r) return { c: 'login', short: 'redacteur · ' + r, long: 'Inlog als redacteur, met het recht “' + r + '” (`' + e.right + '`). Een technisch beheerder heeft alle rechten.' };
+    if (r) return { c: 'login', short: 'redacteur · ' + r, long: 'Inlog als redacteur, met het recht “' + r + '” (`' + e.right + '`). Een beheerder heeft alle rechten.' };
+    if (e.right === 'beheerder') return { c: 'login', short: 'beheerder', long: 'Inlog als beheerder (de rol `technical`). Een redacteur kan dit niet, welke rechten hij ook heeft.' };
     if (e.right === 'elk') return { c: 'login', short: 'redacteur', long: 'Inlog als redacteur; elk recht is genoeg.' };
-    if (e.right === 'inhoud of publiceren') return { c: 'login', short: 'redacteur · inhoud', long: 'Inlog als redacteur, met ten minste één van de rechten Pagina\'s, Nieuws, Agenda of Publiceren.' };
-    return { c: 'login', short: 'redacteur · inhoud', long: 'Inlog als redacteur, met ten minste één van de rechten Pagina\'s, Nieuws of Agenda.' };
+    return { c: 'login', short: 'redacteur · inhoud', long: 'Inlog als redacteur, met het recht Nieuws en nieuwsbrieven of Agenda en exposities. Het adres werkt alleen op de onderdelen waar de redacteur recht op heeft.' };
   }
   if (g.id === 'technical') return { c: 'login', short: 'technisch beheerder', long: 'Inlog met de rol technisch beheerder (`technical`).' };
   if (g.id === 'workflow') return { c: 'key', short: 'sleutel hkh-workflow', long: 'De eigen sleutel van het programma hkh-workflow. Geen inlog van een persoon.' };
@@ -143,7 +143,7 @@ function apiPage(g, openId) {
     const ol = b.steps ? '<ol>' + b.steps.map(x => '<li>' + md(x) + '</li>').join('') + '</ol>' : '';
     return '<div class="blk"><h4>' + esc(b.h) + '</h4>' + (b.pFirst ? ps + ol : ol + ps) + '</div>';
   }).join('') + '</div>';
-  if (g.rights) h += '<h3 id="' + g.id + '-rights">De rechten</h3><p class="sec-intro">Een redacteur krijgt een of meer van deze rechten. Bij elk adres hieronder staat welk recht nodig is. Een technisch beheerder heeft ze allemaal.</p>' + tbl(['Recht', 'In het beheer', 'Wat het geeft'], g.rights);
+  if (g.rights) h += '<h3 id="' + g.id + '-rights">De rechten</h3><p class="sec-intro">Een redacteur krijgt een of meer van deze rechten. Een recht is het hele onderdeel: maken, wijzigen en publiceren. Bij elk adres hieronder staat welk recht nodig is. De beheerder heeft ze allemaal, en is de enige die redacteuren en medewerkers toevoegt.</p>' + tbl(['Recht', 'In het beheer', 'Wat het geeft'], g.rights);
   h += '<div class="tools"><button onclick="toggleAll(true)">Alles uitklappen</button><button onclick="toggleAll(false)">Alles inklappen</button><span style="color:var(--sub);font-size:14px">' + eps(g).length + ' adressen · klik op een adres voor de details</span></div>';
   g.sections.forEach((s, i) => {
     h += '<h3 id="' + g.id + '-s' + i + '">' + esc(s.title) + '</h3>' + (s.intro ? '<p class="sec-intro">' + md(s.intro) + '</p>' : '') + s.eps.map(e => epHtml(e, e.id === openId)).join('');

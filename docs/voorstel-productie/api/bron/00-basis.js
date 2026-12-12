@@ -34,7 +34,7 @@ const newsBody = { title: 'Nieuwe aanwinst: het kasboek van een tuinder', date: 
   mediaId: 'med_91', documentId: null, showOnHome: false, readyToPublish: true };
 const news = Object.assign({ id: 'nws_31' }, newsBody, { status: 'draft', version: 3,
   updatedAt: '2026-12-12T10:20:00+01:00', updatedBy: 'M. Jansen', url: null });
-const activityBody = { title: 'Lezing: de tuinbouw in Heemskerk', startsAt: '2027-01-14T20:00:00+01:00', endsAt: '2027-01-14T22:00:00+01:00',
+const activityBody = { title: 'Lezing: de tuinbouw in Heemskerk', kind: 'activity', startsAt: '2027-01-14T20:00:00+01:00', endsAt: '2027-01-14T22:00:00+01:00',
   location: 'Zaal van het verenigingsgebouw', intro: 'Over de opkomst van de aardbeienteelt en de veiling.',
   body: 'De spreker vertelt aan de hand van foto\'s uit de beeldbank.\n\n![Aardbeienplukkers, ca. 1925](media:med_93)',
   mediaId: 'med_90', visibleFrom: '2026-12-01',
@@ -54,7 +54,7 @@ const message = { id: 'msg_204', kind: 'contact', status: 'new', receivedAt: '20
   from: { name: 'H. Vraag', email: 'h.vraag@example.nl' }, subject: 'Foto van mijn grootvader in de beeldbank', text: 'Op foto 10432 staat …',
   application: null, handledBy: null, handledAt: null };
 const editor = { id: 'usr_14', name: 'P. de Boer', email: 'p.deboer@example.nl', role: 'editor',
-  permissions: ['news', 'activities', 'registrations'], notifyByEmail: true, lastLoginAt: '2027-03-11T16:02:00+01:00' };
+  permissions: ['news', 'activities'], notifyByEmail: true, lastLoginAt: '2027-03-11T16:02:00+01:00' };
 const publication = { id: 'pub_120', status: 'done', startedAt: '2027-03-12T10:42:00+01:00', finishedAt: '2027-03-12T10:42:04+01:00',
   by: 'M. Jansen', trigger: 'editor', items: [{ type: 'activity', id: 'act_44', title: 'Excursie naar het streekarchief', change: 'new' }],
   upload: { id: 'upl_310', files: 3, seconds: 4 }, error: null };
@@ -152,7 +152,7 @@ const T = {
   user: {
     id: 'het nummer van het account', name: 'de naam, zoals Google die geeft; voor redacteuren zoals ingevuld in Redacteuren', email: 'het Google-adres waarmee wordt ingelogd',
     role: '`visitor` (bezoeker), `staff` (medewerker van de HKH), `editor` (redacteur) of `technical` (technisch beheerder)',
-    permissions: 'de rechten in het beheer: `pages`, `news`, `activities`, `registrations`, `messages`, `publish`, `editors`. Leeg bij een bezoeker; een technisch beheerder heeft ze altijd alle zeven',
+    permissions: 'de rechten in het beheer: `news`, `activities`, `messages`. Leeg bij een bezoeker; een technisch beheerder heeft ze altijd alle zeven',
     notifyByEmail: 'of deze persoon een e-mail krijgt bij een nieuw bericht of een nieuwe aanmelding als lid; werkt alleen met het recht `messages`',
     lastLoginAt: 'de laatste keer inloggen; `null` als de persoon nog nooit heeft ingelogd'
   },
@@ -206,7 +206,7 @@ const T = {
     intro: 'de korte omschrijving: één alinea, gewone tekst; staat ook in de agenda', body: 'de uitgebreide tekst, als Markdown; foto\'s in de tekst zoals bij nieuws; mag leeg zijn',
     mediaId: 'het nummer van de foto bij de activiteit, of `null`', visibleFrom: 'vanaf welke dag de activiteit op de site staat; `null` voor meteen na publiceren',
     registration: 'de instellingen voor inschrijven', 'registration.enabled': 'of bezoekers zich kunnen inschrijven',
-    'registration.capacity': 'het aantal plaatsen, geteld in personen; `null` voor geen maximum', 'registration.waitlist': 'of er een wachtlijst is als het vol is',
+    kind: '`activity` (een gewone activiteit in de agenda) of `exhibition` (een expositie; staat op de pagina Exposities)', 'registration.capacity': 'het aantal plaatsen, geteld in personen; `null` voor geen maximum', 'registration.waitlist': 'of er een wachtlijst is als het vol is',
     'registration.maxPersons': 'voor hoeveel personen één inschrijving ten hoogste mag zijn', 'registration.closesAt': 'tot wanneer inschrijven kan; `null` voor tot het begin',
     readyToPublish: 'of de activiteit klaarstaat om te publiceren',
     cancelled: '`null`, of als de activiteit is afgelast: wanneer, door wie en met welke mededeling',
@@ -222,7 +222,7 @@ const T = {
     urls: 'de adressen op de hosting. Ze werken pas nadat het bestand met een publicatie is meegegaan; in het beheer is het bestand te bekijken via `GET /media/{id}/file`',
     'urls.small': 'de foto op 480 beeldpunten breed; `null` bij een document', 'urls.medium': 'de foto op 960 beeldpunten breed; `null` bij een document', 'urls.large': 'de foto op 1600 beeldpunten breed; `null` bij een document',
     'urls.original': 'bij een document: het adres van de pdf; bij een foto `null`, want het origineel gaat niet naar de hosting',
-    usedIn: 'waar het bestand wordt gebruikt; leeg als het nergens staat', 'usedIn[].type': '`page`, `news` of `activity`', 'usedIn[].id': 'het nummer van de pagina, het bericht of de activiteit', 'usedIn[].title': 'de titel daarvan'
+    usedIn: 'waar het bestand wordt gebruikt; leeg als het nergens staat', 'usedIn[].type': '`news` of `activity`', 'usedIn[].id': 'het nummer van het bericht of de activiteit', 'usedIn[].title': 'de titel daarvan'
   },
   registration: {
     id: 'het nummer van de inschrijving', activityId: 'de activiteit waar de inschrijving bij hoort', status: '`registered` (heeft een plaats), `waitlisted` (staat op de wachtlijst) of `cancelled` (afgemeld)',
@@ -243,7 +243,7 @@ const T = {
   publication: {
     id: 'het nummer van de publicatie', status: '`running` (bezig), `done` (staat op de site) of `failed` (mislukt; de site is niet of maar deels bijgewerkt)',
     by: 'de naam van wie publiceerde; `null` bij een publicatie die vanzelf ging', trigger: '`editor` (door een mens) of `schedule` (de nachtelijke opbouw van de agenda)',
-    items: 'wat er in deze publicatie zat', 'items[].type': '`page`, `news` of `activity`', 'items[].id': 'het nummer van de pagina, het bericht of de activiteit', 'items[].title': 'de titel op het moment van publiceren',
+    items: 'wat er in deze publicatie zat', 'items[].type': '`news` of `activity`', 'items[].id': 'het nummer van het bericht of de activiteit', 'items[].title': 'de titel op het moment van publiceren',
     'items[].change': '`new` (stond nog niet op de site), `changed` of `deleted` (van de site gehaald)',
     upload: 'het sturen naar de hosting dat bij deze publicatie hoorde; `null` zolang het niet is begonnen', 'upload.id': 'het nummer, voor het technische beheer', 'upload.files': 'hoeveel bestanden er zijn gestuurd', 'upload.seconds': 'hoe lang het sturen duurde'
   },
@@ -291,7 +291,7 @@ const T = {
   backup: {
     id: 'het nummer van de back-up; de datum zit erin', status: '`running`, `done` of `failed`', bytes: 'de grootte; `null` zolang hij loopt',
     contains: 'wat erin zit: de database van productie, de database van test, en de map met geüploade foto\'s en documenten',
-    onDisk: 'of de back-up op de schijf van de HKH staat', onHosting: 'of de versleutelde kopie buiten het gebouw is aangekomen'
+    onDisk: 'of de back-up op de netwerkschijf van de andere server staat', onHosting: 'of er ook een versleutelde kopie op de hosting staat; dat is één keer per week zo'
   },
   restore: {
     id: 'het nummer van deze keer terugzetten', backupId: 'de back-up die wordt teruggezet', target: '`test` of `production`: de omgeving die wordt overschreven',

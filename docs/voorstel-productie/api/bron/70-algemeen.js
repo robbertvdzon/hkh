@@ -27,7 +27,7 @@ const GLOSSARY = [
   ['Doorloop', 'Eén keer bestanden in ZCBS zetten met hkh-workflow, van het kiezen van de bestanden tot het aanmaken van de records.'],
   ['Editie', 'Eén volledige opbouw van de site op de server, als bestanden. Elke publicatie maakt een nieuwe.'],
   ['Gepubliceerd (archief)', 'Het kenmerk in ZCBS dat zegt dat een stuk voor iedereen te zien is. De server neemt het over bij het inlezen.'],
-  ['Gepubliceerde versie', 'De versie van een pagina, bericht of activiteit zoals die op de site staat.'],
+  ['Gepubliceerde versie', 'De versie van een bericht of activiteit zoals die op de site staat.'],
   ['Gesprek', 'Een reeks vragen aan de AI met de antwoorden, waarbij de AI de eerdere vragen kent.'],
   ['Heemskring', 'Het tijdschrift van de HKH. Een nummer staat in het archief, maar is pas na vijf jaar gepubliceerd. Voor nummers die nog niet vrij zijn, geldt een eigen regel.'],
   ['hkh-server', 'Het programma op de Windows-server dat deze API\'s levert. Het draait twee keer: voor productie en voor test.'],
@@ -41,16 +41,16 @@ const GLOSSARY = [
   ['Technisch beheerder', 'Degene die de server en alles eromheen beheert. Heeft ook alle rechten van een redacteur.'],
   ['Vingerafdruk (hash)', 'Een code die uit een gegeven wordt berekend en waaruit het gegeven niet terug te halen is. De server bewaart van inlogs, geheime codes en internetadressen alleen de vingerafdruk.'],
   ['Wachtlijst', 'De inschrijvingen die geen plaats hebben omdat het vol is, in de volgorde van inschrijven.'],
-  ['Werkversie', 'De versie van een pagina, bericht of activiteit zoals de redactie die in het beheer bewerkt. Bezoekers zien haar niet.'],
+  ['Werkversie', 'De versie van een bericht of activiteit zoals de redactie die in het beheer bewerkt. Bezoekers zien haar niet.'],
   ['ZCBS', 'Het systeem waarin de HKH het archief beheert. De server leest de gegevensbestanden ervan en verandert er niets aan.']
 ];
 
 // Wat de server bewaart. De namen komen terug in “Wat er in de server gebeurt” bij de adressen.
 const TABLES = [
   { title: 'Accounts', rows: [['users', 'elk account: het nummer van Google, het e-mailadres, de naam, de rol en de rechten'], ['sessions', 'de inlogs: de vingerafdruk van de code, van wie, en tot wanneer']] },
-  { title: 'Inhoud van de site', rows: [['pages', 'de werkversie van elke vaste pagina'], ['news_items', 'de werkversie van elk bericht'], ['activities', 'de werkversie van elke activiteit, en de instellingen voor inschrijven'],
+  { title: 'Inhoud van de site', rows: [['news_items', 'de werkversie van elk bericht en elke nieuwsbrief'], ['activities', 'de werkversie van elke activiteit en elke expositie, en de instellingen voor inschrijven'],
     ['published_versions', 'per pagina, bericht en activiteit de versie die op de site staat'], ['media', 'de geüploade foto\'s en documenten; de bestanden zelf staan in een map op de server'], ['media_usages', 'welke foto in welke werkversie en welke gepubliceerde versie wordt gebruikt'],
-    ['publications, publication_items', 'elke publicatie, en wat erin zat'], ['previews', 'de tijdelijke voorbeelden, met hun verloopdatum']] },
+    ['publications, publication_items', 'elke publicatie, en wat erin zat'], ['previews', 'per redacteur het laatste voorbeeld van de site']] },
   { title: 'Formulieren', rows: [['registrations', 'de inschrijvingen, met de vingerafdruk van de code om af te melden'], ['messages', 'contactberichten en aanmeldingen als lid'], ['idempotency_keys', 'de eenmalige sleutels van de afgelopen dag, met het antwoord dat erbij hoorde'],
     ['outbox_mails', 'de e-mails die verstuurd moeten worden of zijn']] },
   { title: 'Archief', rows: [['archive_items', 'elk stuk uit ZCBS: de gegevens, de tekst, de zoekindex, en de kenmerken gepubliceerd en Heemskring (in ZCBS: Medium: Heemskring Magazine)'], ['archive_text_parts', 'de tekst van lange stukken, in delen voor de AI'], ['archive_files', 'van elk gegevensbestand van ZCBS de grootte en de datum, om te zien wat is gewijzigd'],
@@ -67,23 +67,23 @@ const TABLES = [
 const JOBS = [
   ['elke minuut', 'e-mail versturen die klaarstaat in `outbox_mails`; mislukte opnieuw proberen'],
   ['doorlopend', 'de oudste wachtende vraag aan de AI starten zodra er plaats is; een vraag afbreken die te lang duurt'],
-  ['elk kwartier', 'verlopen voorbeelden van de hosting halen; opdrachten voor hkh-workflow die een uur niet zijn opgehaald op mislukt zetten'],
+  ['elk kwartier', 'opdrachten voor hkh-workflow die een uur niet zijn opgehaald op mislukt zetten'],
   ['op het ingeplande tijdstip', 'een ingeplande keer sturen naar de hosting uitvoeren'],
   ['01:00', 'het archief inlezen uit de bestanden van ZCBS (alleen wat is gewijzigd); alleen op productie'],
   ['01:30', 'van alle nieuwe lange stukken een samenvatting laten maken door de AI'],
-  ['02:00', 'de back-up maken, naar de schijf van de HKH en versleuteld naar de hosting'],
+  ['02:00', 'de back-up maken en naar de netwerkschijf van de andere server sturen; in de nacht van zondag op maandag ook versleuteld naar de hosting'],
   ['02:30', 'de agenda opnieuw opbouwen en publiceren: voorbije activiteiten eraf, activiteiten met een ingangsdatum erop'],
   ['02:45', 'opruimen volgens de bewaartermijnen hieronder'],
   ['03:00', 'niets van de server: dit is het tijdstip waarop Windows zichzelf bijwerkt en soms herstart']
 ];
 const RETENTION = [
-  ['Inlogs', 'dertig dagen na het laatste gebruik'], ['Eenmalige sleutels van formulieren', 'één dag'], ['Voorbeelden van de site', 'één uur'],
-  ['Inschrijvingen', 'drie maanden na de activiteit; de tellingen blijven'], ['Berichten', 'één jaar nadat ze op afgehandeld zijn gezet'],
-  ['Gesprekken met de AI zonder account', 'dertig dagen na de laatste vraag'], ['Gesprekken met de AI met een account', 'tot de persoon ze verwijdert'],
+  ['Inlogs', 'drie maanden na het laatste gebruik'], ['Eenmalige sleutels van formulieren', 'één dag'], ['Voorbeelden van de site', 'tot dezelfde redacteur een nieuw voorbeeld maakt'],
+  ['Inschrijvingen', 'één jaar na de activiteit; de tellingen blijven'], ['Berichten', 'één jaar nadat ze op afgehandeld zijn gezet'],
+  ['Gesprekken met de AI zonder account', 'zonder einddatum'], ['Gesprekken met de AI met een account', 'tot de persoon ze verwijdert'],
   ['Vragen aan de AI in het technische overzicht', 'zonder einddatum, zonder wie ze stelde; de tekst gaat weg als de vrager zijn gesprek of account verwijdert'], ['Verstuurde e-mail', 'dertig dagen, zonder de inhoud'],
   ['Ingestuurde bestanden van hkh-workflow', 'zeven dagen'], ['Logregels en inlogpogingen van hkh-workflow', 'negentig dagen'], ['Doorlopen van hkh-workflow', 'één jaar'],
   ['Gebeurtenissen op de server', 'negentig dagen'], ['Aanroepen van de API', 'dertig dagen'], ['Handelingen in het beheer', 'twee jaar'],
-  ['Back-ups', 'dertig dagen op de schijf van de HKH, zeven dagen op de hosting']
+  ['Back-ups', 'een maand op de netwerkschijf van de andere server; op de hosting de laatste drie wekelijkse']
 ];
 const MAILS = [
   ['Bevestiging van een inschrijving', 'na inschrijven, via de site of door de redactie', 'de inschrijver', 'de activiteit, het aantal personen, een plaats of de wachtlijst, de link om af te melden, en wat hetzelfde adres al eerder had ingeschreven'],

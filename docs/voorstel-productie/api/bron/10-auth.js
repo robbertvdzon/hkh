@@ -7,14 +7,14 @@ APIS.push({ id: 'auth', name: 'Inloggen', base: '/v1/auth', color: 'w',
     { h: 'Wie kan inloggen', p: [
       'Iedereen met een Google-account kan inloggen. De server kent zelf geen wachtwoorden: Google stelt vast wie iemand is, de server bepaalt daarna wat die persoon mag.',
       'Er zijn vier rollen. Een `visitor` is een bezoeker die inlogt om gesprekken met de AI te bewaren. Een `staff` is een medewerker van de HKH: die krijgt van de AI ook antwoorden uit nummers van Heemskring die nog niet vrij zijn, en kan die nummers openen. Een `editor` is een redacteur, met een of meer rechten in het beheer. Een `technical` is de technisch beheerder, die alles mag. Een redacteur en een technisch beheerder zijn ook medewerker.',
-      'Wie medewerker of redacteur is, bepaalt een redacteur met het recht Redacteuren, door het Google-adres toe te voegen aan de lijst. Wie inlogt met een adres dat op geen van beide lijsten staat, is bezoeker.'
+      'Wie medewerker of redacteur is, bepaalt de beheerder, door het Google-adres toe te voegen aan de lijst. Wie inlogt met een adres dat op geen van beide lijsten staat, is bezoeker.'
     ] },
     { h: 'De gang van zaken', steps: [
       'De pagina vraagt `GET /config` op en toont de knop “Inloggen met Google”.',
       'De bezoeker logt in bij Google, in een venster van Google. De browser krijgt van Google een bewijs terug.',
       'De pagina stuurt dat bewijs naar `POST /sessions` en krijgt een inlog (`token`) terug, met wie het is en wat die mag.',
       'De pagina bewaart de inlog in de browser en stuurt hem bij elke volgende aanroep mee.',
-      'Een inlog blijft werken zolang hij wordt gebruikt. Pas na dertig dagen niet gebruiken is hij verlopen; een aanroep geeft dan 401 en de pagina toont de knop opnieuw.'
+      'Een inlog blijft werken zolang hij wordt gebruikt. Pas na drie maanden niet gebruiken is hij verlopen; een aanroep geeft dan 401 en de pagina toont de knop opnieuw.'
     ] },
     { h: 'Wat een inlog is', p: [
       'Een inlog is een lange willekeurige code die de server bij het inloggen maakt. De server bewaart er alleen een vingerafdruk van (een hash); wie de database leest, kan er dus niet mee inloggen.',
@@ -40,12 +40,12 @@ APIS.push({ id: 'auth', name: 'Inloggen', base: '/v1/auth', color: 'w',
              'Een mislukte poging komt in `log_events`, zonder het bewijs. Na tien pogingen per minuut vanaf één adres volgt 429.'],
       body: { googleIdToken: 'eyJhbGciOi…' }, bodyF: { googleIdToken: 'het bewijs dat Google aan de browser gaf (een “ID token”); een paar minuten geldig' },
       status: 201, res: { token: 'hkh_s_4f9a2c…', expiresAt: '2027-03-19T11:00:00+01:00', user },
-      resF: { token: 'de inlog; meesturen bij elke volgende aanroep als `Authorization: Bearer hkh_s_4f9a2c…`. Wordt alleen hier getoond', expiresAt: 'tot wanneer de inlog werkt als hij niet meer wordt gebruikt: dertig dagen na het laatste gebruik', user: 'wie er is ingelogd' },
+      resF: { token: 'de inlog; meesturen bij elke volgende aanroep als `Authorization: Bearer hkh_s_4f9a2c…`. Wordt alleen hier getoond', expiresAt: 'tot wanneer de inlog werkt als hij niet meer wordt gebruikt: drie maanden na het laatste gebruik', user: 'wie er is ingelogd' },
       codes: [C.created, [401, 'het bewijs van Google klopt niet, is verlopen of is niet voor deze site'], [422, 'er is geen bewijs meegestuurd'], C.many] },
     { m: 'GET', p: '/session', t: 'Wie ben ik, en wat mag ik', auth: 'elke inlog', types: ['user'],
       f: ['Het beheer roept dit aan bij het openen, om te bepalen welke onderdelen in het menu komen. De site roept het aan om te tonen dat iemand is ingelogd.',
           'Het antwoord geeft de rechten zoals ze nu zijn, niet zoals ze bij het inloggen waren.'],
-      tech: ['Zoekt de SHA-256 van de meegestuurde code op in `sessions` en controleert de verloopdatum.', 'Schuift de verloopdatum op naar dertig dagen vanaf nu. Dat gebeurt bij elke aanroep met een inlog, maar wordt ten hoogste één keer per dag weggeschreven.', 'Leest de rol en de rechten uit `users`. Deze opzoeking gebeurt op dezelfde manier bij elke aanroep van elke API met een inlog.'],
+      tech: ['Zoekt de SHA-256 van de meegestuurde code op in `sessions` en controleert de verloopdatum.', 'Schuift de verloopdatum op naar drie maanden vanaf nu. Dat gebeurt bij elke aanroep met een inlog, maar wordt ten hoogste één keer per dag weggeschreven.', 'Leest de rol en de rechten uit `users`. Deze opzoeking gebeurt op dezelfde manier bij elke aanroep van elke API met een inlog.'],
       res: { expiresAt: '2027-03-19T11:00:00+01:00', user }, resF: { expiresAt: 'tot wanneer de inlog werkt als hij niet meer wordt gebruikt', user: 'wie er is ingelogd' }, codes: [C.ok, C.unauth] },
     { m: 'DELETE', p: '/session', t: 'Uitloggen', auth: 'elke inlog', status: 204,
       f: ['De inlog waarmee de aanroep is gedaan, werkt daarna niet meer. Inlogs op andere apparaten blijven werken.'],
