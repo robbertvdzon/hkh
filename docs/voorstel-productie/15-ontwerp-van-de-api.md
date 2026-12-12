@@ -7,6 +7,20 @@ moet kunnen.
 Het is een ontwerp: er is nog niets van gebouwd, en bij het bouwen kan een adres nog anders
 uitvallen. De indeling in groepen en de regels per groep liggen wel vast.
 
+## Klikbaar bekijken
+
+**Openen:** [api/index.html](api/index.html) in een browser. Daar staat de hele API uitgewerkt:
+
+- een overzicht van de zeven groepen, met wat elke groep doet en niet doet;
+- per groep alle adressen met een omschrijving;
+- per adres, na een klik: wat je meestuurt, wat je terugkrijgt, welke toegang nodig is en welke
+  antwoordcodes er kunnen komen, met voorbeelden;
+- alle 120 adressen op één bladzijde, en een zoekveld.
+
+De klikbare versie is de uitgewerkte; de tabellen in dit hoofdstuk zijn de samenvatting. Waar ze
+verschillen, geldt de klikbare versie. Bij het uitwerken zijn enkele adressen erbij gekomen, zoals
+het aan- en uitzetten van de onderhoudsmelding.
+
 ## De hoofdregel: één groep, één soort aanroeper
 
 De API is verdeeld in zeven groepen. Elke groep heeft een eigen begin van het adres, en bij elke

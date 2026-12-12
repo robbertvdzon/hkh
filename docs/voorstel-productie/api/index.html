@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HKH · ontwerp van de API</title>
+<style>
+:root{--green:#204934;--ink:#1d2a24;--sub:#5d6b64;--line:#dfe4dc;--bg:#f6f5f0;--card:#fff;--sage:#e9efe8;
+  --get:#1f6f43;--post:#1d5fa8;--put:#9a6200;--patch:#7a4bb0;--delete:#b3261e;}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+a{color:var(--green)}
+header{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;display:flex;gap:20px;align-items:center;padding:10px 20px}
+header h1{font:600 18px/1.2 Baskerville,Georgia,serif;margin:0;white-space:nowrap}
+header .note{font-size:13px;opacity:.85}
+header input{margin-left:auto;width:300px;max-width:40vw;padding:8px 12px;border-radius:6px;border:0;font-size:15px}
+.wrap{display:flex;min-height:calc(100vh - 52px)}
+nav{width:270px;flex:none;background:#fff;border-right:1px solid var(--line);padding:14px 0;position:sticky;top:52px;height:calc(100vh - 52px);overflow:auto}
+nav a{display:flex;align-items:center;gap:10px;padding:8px 20px;text-decoration:none;color:var(--ink);border-left:4px solid transparent}
+nav a:hover{background:var(--bg)}
+nav a.on{background:var(--sage);border-left-color:var(--green);font-weight:600}
+nav a .n{margin-left:auto;font-size:12px;color:var(--sub);font-weight:400}
+nav a small{display:block;font-size:12px;color:var(--sub);font-weight:400}
+nav .lbl{padding:14px 20px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);font-weight:700}
+nav .sub a{padding:4px 20px 4px 46px;font-size:14px;color:var(--sub)}
+.dot{width:12px;height:12px;border-radius:3px;flex:none;border:1.5px solid}
+.c-w{background:#fff;border-color:#59636b}.c-g{background:#e3f1e6;border-color:#3f8a56}.c-a{background:#fdf0d5;border-color:#c08a1e}.c-n{background:#eceef1;border-color:#8a929b}
+main{flex:1;min-width:0;padding:28px 36px 80px;max-width:1180px}
+h2{font:600 30px/1.2 Baskerville,Georgia,serif;color:var(--green);margin:0 0 6px}
+h3{scroll-margin-top:70px;font:600 20px/1.3 Baskerville,Georgia,serif;color:var(--green);margin:34px 0 8px}
+p{margin:6px 0 12px}.lead{color:var(--sub);max-width:820px}
+.base{display:inline-block;font-size:15px;background:var(--sage);padding:3px 10px;border-radius:5px;margin:4px 0 14px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 6px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.fact b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);margin-bottom:2px}
+.fact.no{border-left:4px solid #b3261e}.fact.yes{border-left:4px solid #3f8a56}.fact.key{border-left:4px solid #c08a1e}.fact.who{border-left:4px solid #59636b}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--sage);font-size:13px}
+tr:last-child td{border-bottom:0}
+tr.link{cursor:pointer}tr.link:hover td{background:#fafaf6}
+.tools{display:flex;gap:10px;align-items:center;margin:18px 0 0}
+button{font:inherit;font-size:14px;padding:6px 12px;border-radius:6px;border:1px solid var(--green);background:#fff;color:var(--green);cursor:pointer}
+button:hover{background:var(--sage)}
+.sec-intro{color:var(--sub);max-width:860px;margin:0 0 10px}
+.ep{scroll-margin-top:66px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+.ep.open{border-color:#9db3a4;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.ep>summary{list-style:none;display:grid;grid-template-columns:74px minmax(0,1.3fr) minmax(0,1fr) auto 16px;gap:14px;align-items:center;padding:11px 16px;cursor:pointer}
+.ep>summary::-webkit-details-marker{display:none}
+.ep>summary:hover{background:#fafaf6}
+.ep>summary::after{content:"▸";color:var(--sub);font-size:14px}
+.ep[open]>summary::after{content:"▾"}
+.ep[open]>summary{border-bottom:1px solid var(--line);background:#fafaf6}
+.m{display:inline-block;width:74px;text-align:center;font:700 12px/1 ui-monospace,Menlo,monospace;padding:6px 0;border-radius:5px;color:#fff;letter-spacing:.03em}
+.m.GET{background:var(--get)}.m.POST{background:var(--post)}.m.PUT{background:var(--put)}.m.PATCH{background:var(--patch)}.m.DELETE{background:var(--delete)}
+.path{font:14.5px/1.35 ui-monospace,Menlo,monospace;overflow-wrap:break-word}
+.path .pre{color:#8a958e}.path .var{color:#9a6200}
+.ttl{font-size:15px;font-weight:600}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;white-space:nowrap;border:1px solid}
+.chip.open{background:#e3f1e6;border-color:#9ccbaa;color:#1f5c37}
+.chip.login{background:#fdf0d5;border-color:#e3c27a;color:#6d4a00}
+.chip.key{background:#eceef1;border-color:#b9c0c7;color:#3c444c}
+.body{padding:16px 18px 18px}
+.body .desc{max-width:880px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.col h4{margin:0 0 6px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--sub)}
+.col h4 .st{text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink);margin-left:6px}
+.box{margin-bottom:16px}
+pre{margin:0;background:#17231d;color:#e6ede8;border-radius:7px;padding:12px 14px;font-size:13px;line-height:1.5;overflow:auto;max-height:520px;white-space:pre-wrap;overflow-wrap:anywhere}
+pre .k{color:#9fd4b3}pre .s{color:#f2d59b}pre .n{color:#a9c8f5}pre .b{color:#e7a6c8}
+.none{color:var(--sub);font-style:italic;background:#f3f3ee;border-radius:7px;padding:10px 14px;font-size:14px}
+.kv{width:100%;font-size:14px;border-radius:7px}
+.kv td{padding:6px 10px}.kv td:first-child{font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:nowrap;width:1%}
+.codes td:first-child{font-weight:700}
+.code2{color:#1f6f43}.code4{color:#9a6200}.code5{color:#b3261e}
+.access{display:flex;gap:14px;align-items:baseline;border-radius:7px;padding:9px 14px;margin:0 0 16px;font-size:15px;border:1px solid}
+.access b{font-size:12px;letter-spacing:.07em;text-transform:uppercase;flex:none}
+.access.open{background:#eef7f0;border-color:#b9dcc3}.access.login{background:#fdf6e6;border-color:#ecd6a4}.access.key{background:#f1f3f5;border-color:#cfd5db}
+.url{font:13px ui-monospace,Menlo,monospace;color:var(--sub);margin:0 0 14px;overflow-wrap:anywhere}
+.all td{padding:6px 12px;font-size:14px}.all .m{width:62px;font-size:11px;padding:4px 0}
+.all tr.g td{background:var(--sage);font-weight:700}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:10px 0 0}
+.legend span{display:flex;align-items:center;gap:6px}
+mark{background:#ffe9a8;padding:0 1px}
+@media (max-width:980px){.wrap{display:block}nav{position:static;width:auto;height:auto;display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line)}nav a{padding:5px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px}nav a.on{border-color:var(--green)}nav a small,nav .lbl,nav .sub,nav a .n{display:none}header{flex-wrap:wrap;gap:8px}header input{margin-left:0;width:100%;max-width:none}.grid,.facts{grid-template-columns:1fr}.ep>summary{grid-template-columns:74px 1fr 16px}.ep>summary .ttl{grid-column:1/-1;order:5}.ep>summary .chip{display:none}main{padding:20px 16px 60px}header .note{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>HKH · ontwerp van de API</h1>
+  <span class="note">Ontwerp: er is nog niets gebouwd. Alle voorbeelden zijn verzonnen.</span>
+  <input id="q" type="search" placeholder="Zoek een adres of een woord…" aria-label="Zoeken in de API">
+</header>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<script>
+// ===== De gegevens van het ontwerp. Hieronder, na deze gegevens, staat de code die ze toont. =====
+// De gegevens van het API-ontwerp. index.html toont dit bestand.
+// Alles hier is ontwerp: er is nog niets gebouwd. Alle voorbeelden zijn verzonnen.
+const BASE = 'https://api.historischekringheemskerk.nl';
+
+// ---------- voorbeelden die op meer plekken terugkomen
+const user = { id: 'usr_12', name: 'M. Jansen', email: 'm.jansen@example.nl', role: 'technical',
+  permissions: ['pages', 'news', 'activities', 'registrations', 'messages', 'publish', 'editors'] };
+const itemSummary = { collection: 'beeldbank', number: 10432, title: 'Dorpsgezicht met kerk', date: 'ca. 1930',
+  snippet: '… gezien vanaf de <em>Kerkweg</em>, met links de pastorie …',
+  thumbnailUrl: 'https://www.historischekringheemskerk.nl/beeldbank/small/10432.jpg' };
+const itemFull = { collection: 'beeldbank', number: 10432, title: 'Dorpsgezicht met kerk', date: 'ca. 1930',
+  description: 'Gezicht op het dorp vanaf de Kerkweg.',
+  fields: [{ label: 'Vervaardiger', value: 'onbekend' }, { label: 'Trefwoorden', value: 'kerk; dorpskern' }],
+  images: [{ small: 'https://www.historischekringheemskerk.nl/beeldbank/small/10432.jpg',
+             large: 'https://www.historischekringheemskerk.nl/beeldbank/large/10432.jpg' }],
+  pdfUrl: null };
+const question = { id: 'q_2', text: 'Wanneer is de veiling opgericht?', askedAt: '2027-03-12T11:02:10+01:00',
+  status: 'answered', progress: null,
+  answer: { id: 'ans_77', text: 'De veiling werd opgericht in **1911** …',
+    sources: [{ collection: 'artikelen', number: 318, title: 'Honderd jaar veiling', public: true }], notPublicSources: 1 } };
+const conversation = { id: 'cnv_9f3k2', createdAt: '2027-03-12T11:02:10+01:00', questions: [question] };
+const page = { id: 'home', title: 'Welkom bij de Historische Kring Heemskerk', path: '/', status: 'changed', version: 7,
+  updatedAt: '2027-03-12T11:05:00+01:00', updatedBy: 'M. Jansen',
+  content: { intro: 'De geschiedenis van Heemskerk …', openingHours: 'Dinsdag 10.00 – 12.00 uur', address: 'Voorbeeldstraat 1, Heemskerk',
+    phone: '0251 000 000', heroMediaId: 'med_88', heroAlt: 'Dorpsgezicht met de kerk, ca. 1930' } };
+const news = { id: 'nws_31', title: 'Nieuwe aanwinst: het kasboek van een tuinder', date: '2026-12-12', kind: 'news',
+  intro: 'Een familie uit Heemskerk schonk ons een kasboek uit 1911.', body: 'In het kasboek hield de tuinder per week bij …',
+  mediaId: 'med_91', showOnHome: false, readyToPublish: true, status: 'draft', version: 3,
+  updatedAt: '2026-12-12T10:20:00+01:00', updatedBy: 'M. Jansen' };
+const activity = { id: 'act_41', title: 'Lezing: de tuinbouw in Heemskerk', startsAt: '2027-01-14T20:00:00+01:00',
+  location: 'Zaal van het verenigingsgebouw', description: 'Over de opkomst van de aardbeienteelt en de veiling.',
+  visibleFrom: '2026-12-01', visibleUntil: '2027-01-14',
+  registration: { enabled: true, capacity: 40, waitlist: true, closesAt: '2027-01-13T23:59:00+01:00' },
+  counts: { registered: 38, waitlisted: 0 }, readyToPublish: true, status: 'published', version: 5 };
+const media = { id: 'med_88', kind: 'image', fileName: 'dorpsgezicht-1930.jpg', alt: 'Dorpsgezicht met de kerk, ca. 1930',
+  width: 2400, height: 1600, focus: { x: 0.5, y: 0.4 },
+  urls: { small: 'https://www.historischekringheemskerk.nl/media/med_88-480.jpg', large: 'https://www.historischekringheemskerk.nl/media/med_88-1600.jpg' },
+  usedIn: [{ type: 'page', id: 'home', title: 'Homepage' }] };
+const registration = { id: 'reg_501', activityId: 'act_41', status: 'registered', name: 'A. Voorbeeld', email: 'a.voorbeeld@example.nl',
+  phone: '06 00000000', persons: 2, remark: null, source: 'site', createdAt: '2026-12-11T19:14:00+01:00',
+  waitlistPosition: null, cancelledAt: null, cancelledBy: null };
+const message = { id: 'msg_204', kind: 'contact', status: 'new', receivedAt: '2027-03-12T09:12:00+01:00',
+  from: { name: 'H. Vraag', email: 'h.vraag@example.nl' }, subject: 'Foto van mijn grootvader in de beeldbank', text: 'Op foto 10432 staat …' };
+const editor = { id: 'usr_14', name: 'P. de Boer', email: 'p.deboer@example.nl', role: 'editor',
+  permissions: ['news', 'activities', 'registrations'], lastLoginAt: '2027-03-11T16:02:00+01:00' };
+const publication = { id: 'pub_120', status: 'done', startedAt: '2027-03-12T10:42:00+01:00', finishedAt: '2027-03-12T10:42:04+01:00',
+  by: 'M. Jansen', items: [{ type: 'activity', id: 'act_44', title: 'Excursie naar het streekarchief', change: 'new' }],
+  upload: { files: 3, seconds: 4 }, error: null };
+const containerItem = { name: 'hkh-server-production', label: 'hkh-server productie', running: true, version: '2027.03.1',
+  since: '2027-03-04T21:03:00+01:00', availableVersion: '2027.03.2', lastUpdate: { id: 'upd_52', status: 'succeeded' } };
+const update = { id: 'upd_55', container: 'hkh-server-production', from: '2027.03.1', to: '2027.03.2', by: 'M. Jansen',
+  startedAt: '2027-03-12T20:14:00+01:00', finishedAt: '2027-03-12T20:14:22+01:00', status: 'succeeded', downtimeSeconds: 22,
+  log: ['image opgehaald', 'oude container gestopt', 'nieuwe container gestart', 'gezond na 14 seconden'] };
+const upload = { id: 'upl_310', status: 'done', mode: 'changed', maintenancePage: false, scheduledAt: null,
+  reason: 'publicatie pub_120', startedAt: '2027-03-12T10:42:00+01:00', finishedAt: '2027-03-12T10:42:04+01:00',
+  files: { uploaded: 3, deleted: 0, unchanged: 1839 }, error: null };
+const archiveImport = { id: 'imp_88', status: 'running', mode: 'changes', startedAt: '2027-03-12T01:00:00+01:00', finishedAt: null,
+  progress: { collection: 'archief', done: 1200, total: 1710 }, result: null };
+const command = { id: 'cmd_19', command: 'UPDATE', arguments: { build: '216' }, createdBy: 'M. Jansen',
+  createdAt: '2027-03-12T11:25:00+01:00', status: 'pending', fetchedAt: null, result: null };
+const fileRequest = { id: 'frq_7', status: 'arrived', requestedBy: 'M. Jansen', requestedAt: '2026-12-10T10:40:00+01:00',
+  paths: ['werkmap/gebruiker-a/archief/sessie.json'], files: [{ name: 'sessie.json', bytes: 4210 }] };
+const run = { id: '6f1c0b9e-2d4a-4c1e-9a53-0f6f2b1d7e10', startedAt: '2027-03-12T11:02:00+01:00', user: 'gebruiker A', computer: 'werkplek-2',
+  collection: 'archief', files: 24, phase: 'records aanmaken', status: 'running' };
+const backup = { id: 'bck_20270312', at: '2027-03-12T02:00:00+01:00', bytes: 50331648, onServer: true, onHosting: true };
+
+// ---------- antwoordcodes die vaak terugkomen
+const C = {
+  ok: [200, 'gelukt'], created: [201, 'gemaakt'], accepted: [202, 'aangenomen; de voortgang is te volgen op het adres in het antwoord'],
+  none: [204, 'gelukt, zonder inhoud'], bad: [400, 'de aanroep klopt niet'], invalid: [422, 'de invoer klopt niet; zie fields'],
+  unauth: [401, 'niet ingelogd, of de inlog is verlopen'], forbidden: [403, 'wel ingelogd, maar geen recht op dit onderdeel'],
+  notfound: [404, 'bestaat niet'], conflict: [409, 'het is intussen door iemand anders gewijzigd; eerst opnieuw ophalen'],
+  many: [429, 'te veel aanroepen; even wachten'], down: [503, 'tijdelijk niet beschikbaar']
+};
+const page2 = { name: 'cursor', desc: 'de waarde van next uit het vorige antwoord, voor de volgende bladzijde' };
+const list = (item, extra) => Object.assign({ items: [item], next: null }, extra || {});
+
+const GROUPS = [
+// =====================================================================================================
+{ id: 'auth', name: 'Inloggen', base: '/v1/auth', color: 'w',
+  who: 'De site en het beheer.',
+  access: 'Geen inlog nodig om in te loggen. Daarna gaat bij elke aanroep de inlog mee als Authorization: Bearer.',
+  does: 'Inloggen met Google, zeggen wie je bent en wat je mag, uitloggen.',
+  doesnt: 'Accounts en rechten beheren. Dat gebeurt in de groep Redactie.',
+  sections: [{ title: 'Inloggen en uitloggen', eps: [
+    { m: 'GET', p: '/config', t: 'Wat de browser nodig heeft om het inloggen te starten',
+      d: 'De pagina vraagt dit op voordat de knop "Inloggen met Google" wordt getoond.',
+      auth: 'geen', res: { googleClientId: '0000000000-voorbeeld.apps.googleusercontent.com' }, codes: [C.ok, C.many] },
+    { m: 'POST', p: '/sessions', t: 'Inloggen met het bewijs van Google',
+      d: 'De browser logt in bij Google en stuurt het bewijs dat Google teruggeeft. De server controleert het en geeft een inlog terug. Wie niet bekend is als redacteur of beheerder, krijgt de rol visitor.',
+      auth: 'geen', body: { googleIdToken: 'eyJhbGciOi…' },
+      fields: [['googleIdToken', 'het bewijs dat Google aan de browser gaf']],
+      status: 201, res: { token: 'hkh_s_4f9a…', expiresAt: '2027-03-19T11:00:00+01:00', user },
+      resFields: [['token', 'meesturen bij elke volgende aanroep'], ['user.role', 'visitor, editor of technical'], ['user.permissions', 'de onderdelen van het beheer die deze persoon mag; leeg bij een bezoeker']],
+      codes: [C.created, [401, 'het bewijs van Google klopt niet of is verlopen'], C.many] },
+    { m: 'GET', p: '/session', t: 'Wie ben ik, en wat mag ik',
+      d: 'Het beheer roept dit aan bij het openen, om te bepalen welke onderdelen in het menu komen.',
+      auth: 'elke inlog', res: { expiresAt: '2027-03-19T11:00:00+01:00', user }, codes: [C.ok, C.unauth] },
+    { m: 'DELETE', p: '/session', t: 'Uitloggen', d: 'De inlog is daarna niet meer te gebruiken.',
+      auth: 'elke inlog', status: 204, codes: [C.none, C.unauth] }
+  ] }] },
+
+// =====================================================================================================
+{ id: 'public', name: 'Publiek', base: '/v1/public', color: 'g',
+  who: 'De site, voor elke bezoeker.',
+  access: 'Geen inlog. Er geldt een grens aan het aantal aanroepen per bezoeker.',
+  does: 'Het archief doorzoeken, inschrijven voor een activiteit, een bericht sturen, een vraag stellen aan de AI.',
+  doesnt: 'Iets teruggeven met persoonsgegevens, of iets dat niet gepubliceerd is. Een stuk dat niet openbaar is, bestaat hier niet (404).',
+  sections: [
+  { title: 'Het archief', eps: [
+    { m: 'GET', p: '/archive/collections', t: 'De collecties, met het aantal stukken',
+      d: 'Voor de keuzelijst bij het zoeken. Alleen gepubliceerde stukken tellen mee.',
+      res: { items: [{ name: 'beeldbank', label: 'Beeldbank', items: 11988 }, { name: 'archief', label: 'Archief', items: 1688 }] }, codes: [C.ok, C.many] },
+    { m: 'GET', p: '/archive/items', t: 'Zoeken in het archief',
+      d: 'Zoekt op woorden in titel, beschrijving en tekst. Geeft per stuk een kort fragment met de gevonden woorden gemarkeerd.',
+      q: [{ name: 'q', desc: 'de zoekwoorden' }, { name: 'collection', desc: 'beperken tot één collectie; mag vaker voorkomen' },
+          { name: 'from, to', desc: 'beperken tot een periode, als jaartal' }, { name: 'sort', desc: 'relevance (standaard), date of number' }, page2],
+      res: { total: 212, items: [itemSummary], next: 'eyJvZmZzZXQiOjMwfQ' },
+      resFields: [['total', 'het aantal gevonden stukken'], ['snippet', 'een fragment, met <em> om de gevonden woorden'], ['thumbnailUrl', 'staat op de hosting; de browser haalt de afbeelding daar zelf op']],
+      codes: [C.ok, [400, 'geen zoekwoorden en geen filter'], C.many] },
+    { m: 'GET', p: '/archive/facets', t: 'De filters bij een zoekvraag, met aantallen',
+      d: 'Zelfde parameters als zoeken. Zegt per filter hoeveel stukken overblijven als het wordt gekozen.',
+      q: [{ name: 'q, collection, from, to', desc: 'zoals bij zoeken' }],
+      res: { facets: [{ field: 'collection', label: 'Collectie', values: [{ value: 'beeldbank', label: 'Beeldbank', count: 180 }, { value: 'archief', label: 'Archief', count: 32 }] },
+                      { field: 'period', label: 'Periode', values: [{ value: '1900-1949', label: '1900 – 1949', count: 96 }] }] }, codes: [C.ok, C.many] },
+    { m: 'GET', p: '/archive/items/{collection}/{number}', t: 'Eén archiefstuk',
+      d: 'Alle gegevens van één stuk. De afbeeldingen en de pdf staan op de hosting; hier staan alleen de adressen.',
+      res: itemFull, resFields: [['fields', 'de overige gegevens van het stuk, in de volgorde waarin ze getoond worden'], ['pdfUrl', 'het adres van de pdf, of null']],
+      codes: [C.ok, [404, 'het stuk bestaat niet, of is niet gepubliceerd'], C.many] }
+  ] },
+  { title: 'Activiteiten en inschrijven', eps: [
+    { m: 'GET', p: '/activities/{id}/availability', t: 'Hoeveel plaatsen er vrij zijn',
+      d: 'De pagina van een activiteit is een bestand op de hosting. Alleen het aantal vrije plaatsen wordt hier opgevraagd, omdat dat steeds verandert.',
+      res: { activityId: 'act_41', registrationOpen: true, capacity: 40, free: 2, waitlist: true, closesAt: '2027-01-13T23:59:00+01:00' },
+      resFields: [['registrationOpen', 'false als inschrijven uit staat of de sluitdatum voorbij is'], ['capacity', 'null als er geen maximum is'], ['waitlist', 'of er een wachtlijst is als het vol is']],
+      codes: [C.ok, [404, 'de activiteit bestaat niet of is niet gepubliceerd'], C.many] },
+    { m: 'POST', p: '/activities/{id}/registrations', t: 'Inschrijven',
+      d: 'Schrijft iemand in. Is het vol en is er een wachtlijst, dan komt de inschrijving op de wachtlijst. De bezoeker krijgt een bevestiging per e-mail met een link om af te melden. De site stuurt een eenmalige sleutel mee, zodat twee keer klikken één inschrijving geeft.',
+      headers: [['Idempotency-Key', 'een eenmalige sleutel die de site per formulier maakt']],
+      body: { name: 'A. Voorbeeld', email: 'a.voorbeeld@example.nl', phone: '06 00000000', persons: 2, remark: null },
+      fields: [['persons', 'het aantal personen, de inschrijver meegeteld'], ['phone, remark', 'niet verplicht']],
+      status: 201, res: { status: 'registered', waitlistPosition: null, confirmationSentTo: 'a.voorbeeld@example.nl' },
+      resFields: [['status', 'registered (heeft een plaats) of waitlisted (staat op de wachtlijst)']],
+      codes: [C.created, [409, 'vol en geen wachtlijst (code activity_full), of inschrijven is gesloten (code registration_closed)'], C.invalid, [404, 'de activiteit bestaat niet'], C.many] },
+    { m: 'DELETE', p: '/registrations/{code}', t: 'Afmelden, met de code uit de bevestiging',
+      d: 'De code staat in de link in de bevestigingsmail. Komt er een plaats vrij, dan schuift de eerste van de wachtlijst door en krijgt daar bericht van.',
+      status: 204, codes: [C.none, [404, 'de code is onbekend, of er is al afgemeld'], C.many] }
+  ] },
+  { title: 'Berichten', eps: [
+    { m: 'POST', p: '/messages', t: 'Een bericht via het contactformulier',
+      body: { name: 'H. Vraag', email: 'h.vraag@example.nl', subject: 'Foto van mijn grootvader in de beeldbank', text: 'Op foto 10432 staat …' },
+      d: 'Het bericht komt bij de redactie in het onderdeel Berichten.', headers: [['Idempotency-Key', 'een eenmalige sleutel per formulier']],
+      status: 204, codes: [C.none, C.invalid, C.many] },
+    { m: 'POST', p: '/membership-applications', t: 'Aanmelden als lid',
+      body: { name: 'J. Nieuw', address: 'Voorbeeldstraat 2', postalCode: '1960 AA', city: 'Heemskerk', email: 'j.nieuw@example.nl', phone: null, kind: 'family', remark: null },
+      fields: [['kind', 'single of family']],
+      d: 'De aanmelding komt bij de redactie in het onderdeel Berichten.', headers: [['Idempotency-Key', 'een eenmalige sleutel per formulier']],
+      status: 204, codes: [C.none, C.invalid, C.many] }
+  ] },
+  { title: 'Vragen aan de AI', intro: 'Een vraag duurt een halve tot enkele minuten. De site begint een gesprek, krijgt meteen een nummer terug en vraagt daarna om de paar seconden het gesprek op om de voortgang te tonen. Een gesprek van een bezoeker die niet is ingelogd, is alleen te lezen door wie het nummer kent.', eps: [
+    { m: 'GET', p: '/assistant', t: 'Of de vraagbaak beschikbaar is',
+      d: 'De site vraagt dit op voordat het vraagveld wordt getoond.',
+      res: { available: true, reason: null, maxQuestionLength: 500, questionsLeftToday: 8 },
+      resFields: [['reason', 'bij available false: limit_reached, disabled of maintenance'], ['questionsLeftToday', 'hoeveel vragen deze bezoeker vandaag nog mag stellen']], codes: [C.ok, C.many] },
+    { m: 'POST', p: '/assistant/conversations', t: 'Een gesprek beginnen met een eerste vraag',
+      body: { question: 'Wanneer is de veiling opgericht?' },
+      status: 202, res: { id: 'cnv_9f3k2', createdAt: '2027-03-12T11:02:10+01:00', questions: [{ id: 'q_1', text: 'Wanneer is de veiling opgericht?', askedAt: '2027-03-12T11:02:10+01:00', status: 'queued', progress: null, answer: null }] },
+      d: 'Geeft meteen het gesprek terug, met de vraag in de wachtrij.',
+      codes: [C.accepted, C.invalid, [429, 'het aantal vragen voor vandaag is op'], [503, 'de vraagbaak is niet beschikbaar; zie GET /assistant']] },
+    { m: 'GET', p: '/assistant/conversations/{id}', t: 'Het gesprek lezen, met de stand van een lopende vraag',
+      d: 'De site vraagt dit herhaald op zolang een vraag loopt. In progress staat in gewone woorden wat de AI nu doet.',
+      res: conversation,
+      resFields: [['questions[].status', 'queued, running, answered, cancelled of failed'], ['questions[].progress', 'bij running: bijvoorbeeld "Zoekt in de beeldbank…"'], ['answer.text', 'het antwoord, als Markdown'], ['answer.notPublicSources', 'het aantal gebruikte bronnen dat nog niet openbaar is; die worden niet getoond']],
+      codes: [C.ok, C.notfound, C.many] },
+    { m: 'POST', p: '/assistant/conversations/{id}/questions', t: 'Een vervolgvraag stellen',
+      body: { question: 'En wie was de eerste voorzitter?' }, status: 202, res: { id: 'q_3', text: 'En wie was de eerste voorzitter?', askedAt: '2027-03-12T11:05:00+01:00', status: 'queued', progress: null, answer: null },
+      d: 'De AI kent de eerdere vragen en antwoorden van het gesprek.',
+      codes: [C.accepted, [409, 'er loopt nog een vraag in dit gesprek'], C.invalid, C.notfound, [429, 'het aantal vragen voor vandaag is op'], C.down] },
+    { m: 'DELETE', p: '/assistant/conversations/{id}/questions/{question}', t: 'Een lopende vraag afbreken',
+      status: 204, d: 'De vraag krijgt de status cancelled.', codes: [C.none, [409, 'de vraag is al klaar'], C.notfound] },
+    { m: 'GET', p: '/assistant/answers/{id}/sources', t: 'De bronnen bij een antwoord',
+      d: 'Per bron het stuk en de passage waarop het antwoord steunt. Bronnen die nog niet openbaar zijn, staan er niet in; alleen het aantal.',
+      res: { items: [{ collection: 'artikelen', number: 318, title: 'Honderd jaar veiling', quote: '… werd in 1911 opgericht door …' }], notPublic: 1 }, codes: [C.ok, C.notfound, C.many] },
+    { m: 'GET', p: '/shared-answers/{code}', t: 'Een antwoord lezen dat iemand heeft gedeeld',
+      d: 'Voor de pagina achter een gedeelde link.',
+      res: { question: 'Wanneer is de veiling opgericht?', answer: question.answer, sharedAt: '2027-03-12T12:00:00+01:00' },
+      codes: [C.ok, [404, 'de code is onbekend, of het delen is gestopt'], C.many] }
+  ] },
+  { title: 'Algemeen', eps: [
+    { m: 'GET', p: '/status', t: 'Of de server werkt, en welke versie er draait', d: 'Ook gebruikt door de bijwerker om te zien of een nieuwe versie gezond is.',
+      res: { status: 'ok', version: '2027.03.1', environment: 'production' }, codes: [C.ok, C.down] }
+  ] }] },
+
+// =====================================================================================================
+{ id: 'account', name: 'Account', base: '/v1/account', color: 'g',
+  who: 'De site, voor een bezoeker die is ingelogd.',
+  access: 'Inlog nodig (elke rol). Elk adres werkt alleen op wat van de ingelogde persoon zelf is.',
+  does: 'De eigen gesprekken met de AI bewaren, terugvinden, verwijderen en delen.',
+  doesnt: 'Iets van een ander tonen. Het gesprek zelf voeren gaat via Publiek.',
+  sections: [{ title: 'Eigen gesprekken', eps: [
+    { m: 'GET', p: '/conversations', t: 'Mijn gesprekken', q: [page2], d: 'De gesprekken die aan dit account hangen, nieuwste eerst.',
+      res: list({ id: 'cnv_9f3k2', firstQuestion: 'Wanneer is de veiling opgericht?', createdAt: '2027-03-12T11:02:10+01:00', questions: 2 }), codes: [C.ok, C.unauth] },
+    { m: 'POST', p: '/conversations/claims', t: 'Gesprekken van vóór het inloggen aan mijn account hangen',
+      d: 'De browser onthoudt de nummers van gesprekken die zonder inlog zijn gevoerd. Na het inloggen stuurt hij ze hierheen.',
+      body: { conversationIds: ['cnv_9f3k2', 'cnv_1a8d0'] }, res: { claimed: 2 }, codes: [C.ok, C.unauth, C.invalid] },
+    { m: 'DELETE', p: '/conversations/{id}', t: 'Een gesprek verwijderen', status: 204, d: 'Ook gedeelde antwoorden uit dit gesprek zijn daarna niet meer te lezen.',
+      codes: [C.none, C.unauth, [404, 'bestaat niet, of is niet van mij']] }
+  ] }, { title: 'Delen', eps: [
+    { m: 'PUT', p: '/answers/{id}/share', t: 'Een antwoord delen', d: 'Geeft een link die iedereen kan openen. Nog een keer aanroepen geeft dezelfde link.',
+      res: { code: 'k3x9p2', url: 'https://www.historischekringheemskerk.nl/gedeeld/?c=k3x9p2', sharedAt: '2027-03-12T12:00:00+01:00' }, codes: [C.ok, C.unauth, [404, 'bestaat niet, of is niet van mij']] },
+    { m: 'DELETE', p: '/answers/{id}/share', t: 'Het delen stoppen', status: 204, d: 'De link werkt daarna niet meer.', codes: [C.none, C.unauth, C.notfound] },
+    { m: 'GET', p: '/answers/{id}/pdf', t: 'Een antwoord als pdf', d: 'Geeft een pdf-bestand terug, geen JSON.', resText: '(application/pdf)', codes: [C.ok, C.unauth, C.notfound] }
+  ] }] },
+
+// =====================================================================================================
+{ id: 'editorial', name: 'Redactie', base: '/v1/editorial', color: 'a',
+  who: 'Het functionele beheer, voor een ingelogde redacteur.',
+  access: 'Inlog als redacteur of technisch beheerder. Per onderdeel is een recht nodig; zonder dat recht geeft het onderdeel 403.',
+  does: 'De inhoud van de site, de inschrijvingen, de berichten, het publiceren, en wie redacteur is.',
+  doesnt: 'Iets technisch: geen containers, hosting, logboek of back-up.',
+  rights: [['pages', 'Homepage en pagina\'s'], ['news', 'Nieuws'], ['activities', 'Agenda'], ['registrations', 'Inschrijvingen'], ['messages', 'Berichten'], ['publish', 'Publiceren'], ['editors', 'Redacteuren']],
+  sections: [
+  { title: 'Start', eps: [
+    { m: 'GET', p: '/overview', t: 'Wat er open staat, voor het startscherm', right: 'elk',
+      d: 'Alleen de onderdelen waar de redacteur recht op heeft, staan erin.',
+      res: { unpublishedChanges: 4, newRegistrations: 3, openMessages: 2, upcomingActivities: 5, lastPublication: { at: '2027-03-12T10:42:00+01:00', by: 'M. Jansen', status: 'done' }, serverReachable: true },
+      codes: [C.ok, C.unauth] }
+  ] },
+  { title: 'Pagina\'s', intro: 'Opslaan maakt of wijzigt een concept. De site verandert pas bij publiceren.', eps: [
+    { m: 'GET', p: '/pages', t: 'De vaste pagina\'s, waaronder de homepage', right: 'pages',
+      res: { items: [{ id: 'home', title: 'Homepage', path: '/', status: 'changed', updatedAt: '2027-03-12T11:05:00+01:00', updatedBy: 'M. Jansen' }] },
+      resFields: [['status', 'published (gelijk aan de site), changed (gewijzigd concept) of draft (nog nooit gepubliceerd)']], d: 'De indeling van de site ligt vast; pagina\'s worden niet aangemaakt of verwijderd.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/pages/{id}', t: 'Eén pagina, met het concept', right: 'pages', res: page,
+      resFields: [['version', 'meesturen bij het opslaan'], ['content', 'de velden verschillen per pagina; dit is de homepage']], d: 'Geeft het concept terug als dat er is, anders de gepubliceerde versie.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'PUT', p: '/pages/{id}', t: 'Een pagina opslaan als concept', right: 'pages',
+      body: { version: 7, title: page.title, content: page.content }, res: Object.assign({}, page, { version: 8 }),
+      d: 'Slaat het concept op. Is de pagina intussen door een ander gewijzigd, dan wordt er niets opgeslagen.', codes: [C.ok, C.conflict, C.invalid, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Nieuws', eps: [
+    { m: 'GET', p: '/news', t: 'De nieuwsberichten', right: 'news', q: [{ name: 'status', desc: 'draft, changed of published' }, { name: 'q', desc: 'zoeken in de titels' }, page2],
+      res: list({ id: 'nws_31', title: news.title, date: news.date, kind: 'news', status: 'draft', updatedAt: news.updatedAt, updatedBy: 'M. Jansen' }), d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/news', t: 'Een nieuw bericht', right: 'news',
+      body: { title: news.title, date: news.date, kind: 'news', intro: news.intro, body: news.body, mediaId: 'med_91', showOnHome: false, readyToPublish: false },
+      fields: [['kind', 'news of newsletter'], ['body', 'de tekst, als Markdown'], ['mediaId', 'de foto bij het bericht, of null'], ['readyToPublish', 'of het bericht klaarstaat in het scherm Publiceren']],
+      status: 201, res: Object.assign({}, news, { version: 1, readyToPublish: false }), d: 'Maakt een concept.', codes: [C.created, C.invalid, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/news/{id}', t: 'Eén bericht', right: 'news', res: news, d: 'Het concept als dat er is, anders de gepubliceerde versie.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'PUT', p: '/news/{id}', t: 'Een bericht opslaan', right: 'news', body: { version: 3, title: news.title, date: news.date, kind: 'news', intro: news.intro, body: news.body, mediaId: 'med_91', showOnHome: false, readyToPublish: true },
+      res: Object.assign({}, news, { version: 4 }), d: 'Slaat het concept op.', codes: [C.ok, C.conflict, C.invalid, C.unauth, C.forbidden, C.notfound] },
+    { m: 'DELETE', p: '/news/{id}', t: 'Een bericht verwijderen', right: 'news', status: 204,
+      d: 'Een concept is meteen weg. Een bericht dat op de site staat, verdwijnt daar bij de volgende publicatie; tot die tijd staat het bij de wijzigingen als "verwijderd".', codes: [C.none, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Agenda', eps: [
+    { m: 'GET', p: '/activities', t: 'De activiteiten', right: 'activities', q: [{ name: 'when', desc: 'upcoming (standaard), past of all' }, page2],
+      res: list({ id: 'act_41', title: activity.title, startsAt: activity.startsAt, registration: { enabled: true, capacity: 40 }, counts: activity.counts, status: 'published' }), d: 'Met per activiteit hoeveel mensen zijn ingeschreven.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/activities', t: 'Een nieuwe activiteit', right: 'activities',
+      body: { title: activity.title, startsAt: activity.startsAt, location: activity.location, description: activity.description, visibleFrom: activity.visibleFrom, visibleUntil: activity.visibleUntil, registration: activity.registration, readyToPublish: false },
+      fields: [['visibleFrom, visibleUntil', 'de periode waarin de activiteit op de site staat'], ['registration.enabled', 'of bezoekers zich kunnen inschrijven'], ['registration.capacity', 'het maximumaantal plaatsen, of null voor geen maximum'], ['registration.waitlist', 'of er een wachtlijst is als het vol is']],
+      status: 201, res: Object.assign({}, activity, { status: 'draft', version: 1, counts: { registered: 0, waitlisted: 0 }, readyToPublish: false }), d: 'Maakt een concept.', codes: [C.created, C.invalid, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/activities/{id}', t: 'Eén activiteit', right: 'activities', res: activity, d: 'Met de instellingen voor inschrijven en de tellingen.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'PUT', p: '/activities/{id}', t: 'Een activiteit opslaan', right: 'activities',
+      body: { version: 5, title: activity.title, startsAt: activity.startsAt, location: activity.location, description: activity.description, visibleFrom: activity.visibleFrom, visibleUntil: activity.visibleUntil, registration: activity.registration, readyToPublish: true },
+      res: Object.assign({}, activity, { version: 6 }),
+      d: 'Slaat het concept op. Het maximumaantal plaatsen en het open of dicht zetten van inschrijven werken meteen, zonder publiceren: dat zijn geen teksten op de site.',
+      codes: [C.ok, C.conflict, [422, 'de invoer klopt niet; ook als het maximum lager wordt dan het aantal ingeschrevenen'], C.unauth, C.forbidden, C.notfound] },
+    { m: 'DELETE', p: '/activities/{id}', t: 'Een activiteit verwijderen', right: 'activities', status: 204,
+      d: 'Kan alleen als er geen inschrijvingen zijn. Anders eerst de deelnemers afmelden of de activiteit laten verlopen.', codes: [C.none, [409, 'er zijn nog inschrijvingen'], C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Foto\'s en documenten', eps: [
+    { m: 'GET', p: '/media', t: 'Foto\'s en documenten', right: 'elk inhoudsrecht', q: [{ name: 'kind', desc: 'image of document' }, { name: 'q', desc: 'zoeken in naam en beschrijving' }, page2],
+      res: list(media), resFields: [['usedIn', 'waar het bestand wordt gebruikt; leeg als het nergens staat']], d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/media', t: 'Uploaden', right: 'elk inhoudsrecht',
+      d: 'Het bestand gaat mee als formulier (multipart/form-data), niet als JSON. Een foto wordt verkleind naar de formaten die de site gebruikt. Toegestaan: jpg, png en pdf.',
+      bodyText: 'multipart/form-data\n  file   het bestand\n  alt    de beschrijving van de foto (verplicht bij een foto)',
+      status: 201, res: Object.assign({}, media, { usedIn: [] }), codes: [C.created, [413, 'het bestand is te groot'], [422, 'geen toegestaan soort bestand, of de beschrijving ontbreekt'], C.unauth, C.forbidden] },
+    { m: 'GET', p: '/media/{id}', t: 'Eén bestand', right: 'elk inhoudsrecht', res: media, d: 'Met waar het wordt gebruikt.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'PATCH', p: '/media/{id}', t: 'De beschrijving of de uitsnede wijzigen', right: 'elk inhoudsrecht', body: { alt: 'Dorpsgezicht met de kerk, ca. 1930', focus: { x: 0.5, y: 0.4 } },
+      fields: [['focus', 'het punt dat in beeld moet blijven als de foto wordt bijgesneden; 0 tot 1 vanaf linksboven']], res: media, d: 'Alleen de meegestuurde velden veranderen.', codes: [C.ok, C.invalid, C.unauth, C.forbidden, C.notfound] },
+    { m: 'DELETE', p: '/media/{id}', t: 'Een bestand verwijderen', right: 'elk inhoudsrecht', status: 204, d: 'Kan alleen als het nergens wordt gebruikt.', codes: [C.none, [409, 'het bestand wordt nog gebruikt; zie usedIn'], C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Inschrijvingen', intro: 'Hier staan persoonsgegevens. Alleen wie het recht Inschrijvingen heeft, kan erbij.', eps: [
+    { m: 'GET', p: '/activities/{id}/registrations', t: 'De deelnemers, de wachtlijst of wie zich heeft afgemeld', right: 'registrations',
+      q: [{ name: 'status', desc: 'registered (standaard), waitlisted of cancelled' }, page2],
+      res: Object.assign(list(registration), { counts: { registered: 38, persons: 61, waitlisted: 0, cancelled: 2 } }),
+      resFields: [['counts.persons', 'het aantal personen; één inschrijving kan voor meer personen zijn'], ['source', 'site (zelf ingeschreven) of manual (door de redactie toegevoegd)']], d: 'In de volgorde van inschrijven.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'POST', p: '/activities/{id}/registrations', t: 'Iemand met de hand toevoegen', right: 'registrations',
+      body: { name: 'B. Proef', email: 'b.proef@example.nl', phone: null, persons: 1, remark: 'telefonisch opgegeven', overCapacity: false, sendConfirmation: true },
+      fields: [['overCapacity', 'true om iemand toe te voegen ook als het vol is'], ['sendConfirmation', 'of de persoon een bevestiging per e-mail krijgt']],
+      status: 201, res: Object.assign({}, registration, { id: 'reg_502', name: 'B. Proef', email: 'b.proef@example.nl', persons: 1, source: 'manual' }), d: 'Voor wie zich telefonisch of aan de balie opgeeft.', codes: [C.created, [409, 'vol, en overCapacity is niet gezet'], C.invalid, C.unauth, C.forbidden, C.notfound] },
+    { m: 'PATCH', p: '/registrations/{id}', t: 'Een inschrijving wijzigen, of van de wachtlijst toch plaatsen', right: 'registrations',
+      body: { persons: 3, status: 'registered' }, fields: [['status', 'registered om iemand van de wachtlijst een plaats te geven']], res: Object.assign({}, registration, { persons: 3 }), d: 'Alleen de meegestuurde velden veranderen.', codes: [C.ok, [409, 'niet genoeg plaatsen'], C.invalid, C.unauth, C.forbidden, C.notfound] },
+    { m: 'DELETE', p: '/registrations/{id}', t: 'Iemand afmelden', right: 'registrations', q: [{ name: 'notify', desc: 'true (standaard) om de persoon bericht te sturen' }], status: 204,
+      d: 'De inschrijving krijgt de status cancelled; hij blijft zichtbaar onder "afgemeld". De eerste van de wachtlijst schuift door en krijgt bericht.', codes: [C.none, C.unauth, C.forbidden, C.notfound] },
+    { m: 'GET', p: '/activities/{id}/registrations.csv', t: 'De deelnemerslijst voor Excel', right: 'registrations', d: 'Geeft een csv-bestand terug, geen JSON.', resText: '(text/csv)\nnaam;e-mail;telefoon;personen;opmerking;ingeschreven op', codes: [C.ok, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Berichten', intro: 'Wat bezoekers via de formulieren hebben gestuurd. Ook hier staan persoonsgegevens.', eps: [
+    { m: 'GET', p: '/messages', t: 'Contactberichten en aanmeldingen als lid', right: 'messages', q: [{ name: 'kind', desc: 'contact of membership' }, { name: 'status', desc: 'new, in_progress of done' }, page2],
+      res: list({ id: 'msg_204', kind: 'contact', status: 'new', receivedAt: message.receivedAt, from: message.from, subject: message.subject }), d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/messages/{id}', t: 'Eén bericht', right: 'messages', res: message, resFields: [['text', 'bij een contactbericht'], ['application', 'bij een aanmelding als lid: naam, adres, soort lidmaatschap']], d: 'Met de volledige tekst.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'PATCH', p: '/messages/{id}', t: 'De status van een bericht wijzigen', right: 'messages', body: { status: 'done' }, res: Object.assign({}, message, { status: 'done' }), d: 'Afgehandelde berichten worden na een jaar verwijderd.', codes: [C.ok, C.invalid, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Publiceren', intro: 'Publiceren zet de gekozen concepten op de site: de server bouwt de pagina\'s op en stuurt ze naar de hosting.', eps: [
+    { m: 'GET', p: '/changes', t: 'Wat is gewijzigd en nog niet op de site staat', right: 'publish',
+      res: { items: [{ type: 'news', id: 'nws_31', title: news.title, change: 'new', readyToPublish: true, updatedBy: 'M. Jansen', updatedAt: news.updatedAt }] },
+      resFields: [['type', 'page, news of activity'], ['change', 'new, changed of deleted']], d: 'De lijst voor het scherm Publiceren.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/previews', t: 'Een voorbeeld opbouwen van de site met de concepten erin', right: 'elk inhoudsrecht', body: { items: [{ type: 'news', id: 'nws_31' }] },
+      fields: [['items', 'welke concepten in het voorbeeld moeten; leeg voor alle']],
+      status: 201, res: { url: 'https://admin.historischekringheemskerk.nl/voorbeeld/7c2e91/nieuws/kasboek/', expiresAt: '2027-03-12T12:10:00+01:00' },
+      d: 'Bouwt de betrokken pagina\'s op en zet ze op een tijdelijk adres dat niet te raden is. Na een uur is het voorbeeld weg.', codes: [C.created, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/publications', t: 'De gekozen wijzigingen op de site zetten', right: 'publish', body: { items: [{ type: 'news', id: 'nws_31' }, { type: 'page', id: 'home' }] },
+      status: 202, res: Object.assign({}, publication, { status: 'running', finishedAt: null, upload: null }),
+      d: 'Start de publicatie en geeft meteen antwoord. De afloop is op te vragen met het nummer.', codes: [C.accepted, [409, 'er loopt al een publicatie, of de site is in onderhoud'], C.invalid, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/publications', t: 'Wat eerder is gepubliceerd', right: 'publish', q: [page2], res: list(publication), d: 'Nieuwste eerst. Ook de publicaties die vanzelf gaan, zoals de nachtelijke agenda.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/publications/{id}', t: 'Eén publicatie, met de afloop', right: 'publish', res: publication, resFields: [['status', 'running, done of failed'], ['upload', 'hoeveel bestanden naar de hosting gingen en hoe lang het duurde'], ['error', 'bij failed: wat er misging, in gewone woorden']], d: 'Het beheer vraagt dit op tot de status done of failed is.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Redacteuren', eps: [
+    { m: 'GET', p: '/editors', t: 'Wie mag inloggen in het beheer', right: 'editors', res: { items: [editor] }, resFields: [['role', 'editor of technical'], ['permissions', 'de rechten per onderdeel; een technisch beheerder heeft ze allemaal']], d: 'Alle redacteuren en technisch beheerders.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/editors', t: 'Iemand toevoegen', right: 'editors', body: { name: 'R. Smit', email: 'r.smit@example.nl', role: 'editor', permissions: ['registrations'] },
+      fields: [['email', 'het Google-adres waarmee de persoon inlogt']], status: 201, res: Object.assign({}, editor, { id: 'usr_19', name: 'R. Smit', email: 'r.smit@example.nl', permissions: ['registrations'], lastLoginAt: null }),
+      d: 'De rol technical kan alleen worden gegeven door een technisch beheerder.', codes: [C.created, [409, 'dit adres is al redacteur'], C.invalid, C.unauth, C.forbidden] },
+    { m: 'PUT', p: '/editors/{id}', t: 'De rechten van iemand wijzigen', right: 'editors', body: { name: 'P. de Boer', role: 'editor', permissions: ['news', 'activities'] }, res: Object.assign({}, editor, { permissions: ['news', 'activities'] }), d: 'Geldt vanaf de volgende aanroep van die persoon.', codes: [C.ok, C.invalid, C.unauth, C.forbidden, C.notfound] },
+    { m: 'DELETE', p: '/editors/{id}', t: 'Iemand weghalen', right: 'editors', status: 204, d: 'De persoon kan niet meer in het beheer. De laatste technisch beheerder kan niet worden weggehaald.', codes: [C.none, [409, 'dit is de laatste technisch beheerder'], C.unauth, C.forbidden, C.notfound] }
+  ] }] },
+
+// =====================================================================================================
+{ id: 'technical', name: 'Techniek', base: '/v1/technical', color: 'a',
+  who: 'Het technische beheer, voor de technisch beheerder.',
+  access: 'Inlog met de rol technical. Elke handeling die iets verandert, komt in het logboek met wie hem deed.',
+  does: 'De server en alles eromheen volgen en bedienen: containers, hosting, archief, AI, hkh-workflow, logboek, back-up.',
+  doesnt: 'De inhoud van de site wijzigen, of persoonsgegevens van bezoekers tonen.',
+  sections: [
+  { title: 'Status', eps: [
+    { m: 'GET', p: '/overview', t: 'De stand van alles, en wat aandacht vraagt',
+      res: { components: [{ key: 'containers', status: 'ok', summary: '7 van 7 draaien · 1 nieuwe versie klaar' }, { key: 'assistant', status: 'warning', summary: 'werkt · 82% van de weeklimiet gebruikt' }],
+             machine: { diskUsedPercent: 31, memoryUsedGb: 9, memoryTotalGb: 16 },
+             attention: [{ level: 'warning', text: 'Het domein voor de tunnel verloopt over 41 dagen' }] },
+      resFields: [['components[].key', 'containers, hosting, tunnel, backup, assistant, workflow, archive'], ['components[].status', 'ok, warning of error']], d: 'Voor het scherm Status.', codes: [C.ok, C.unauth, C.forbidden] }
+  ] },
+  { title: 'Bijwerken', intro: 'De server geeft de opdracht door aan de bijwerker; die voert hem uit. Tijdens het bijwerken van hkh-server zelf valt dit adres ongeveer twintig seconden weg.', eps: [
+    { m: 'GET', p: '/containers', t: 'Per container: draait hij, welke versie, welke staat klaar', res: { items: [containerItem] },
+      resFields: [['name', 'hkh-server-production, hkh-server-test, database-production, database-test, tunnel, assistant of updater'], ['availableVersion', 'de nieuwste versie die klaarstaat, of null']], d: 'Alle zeven containers.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/containers/{name}/versions', t: 'De versies die gekozen kunnen worden',
+      res: { items: [{ version: '2027.03.2', builtAt: '2027-03-09T19:50:00+01:00', note: 'draait op test sinds 9 maart' }, { version: '2027.03.1', builtAt: '2027-03-04T20:40:00+01:00', note: 'draait nu' }] }, d: 'Alleen versies uit de eigen opslag van images.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'POST', p: '/containers/{name}/updates', t: 'Naar een versie brengen, of terug naar de vorige',
+      body: { version: '2027.03.2' }, fields: [['version', 'de gewenste versie; of in plaats daarvan "rollback": true voor de vorige']],
+      status: 202, res: Object.assign({}, update, { status: 'running', finishedAt: null, downtimeSeconds: null, log: ['image ophalen'] }),
+      d: 'Geeft meteen antwoord. Wordt de nieuwe versie niet gezond, dan zet de bijwerker de vorige terug en krijgt de update de status rolled_back.',
+      codes: [C.accepted, [409, 'er loopt al een update; of de andere hkh-server wordt op dit moment bijgewerkt'], [422, 'deze versie bestaat niet in de eigen opslag'], C.unauth, C.forbidden, C.notfound] },
+    { m: 'GET', p: '/updates', t: 'Wat er is bijgewerkt', q: [{ name: 'container', desc: 'beperken tot één container' }, page2], res: list(update), d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/updates/{id}', t: 'Eén update, met de afloop', res: update, resFields: [['status', 'running, succeeded, rolled_back of failed'], ['downtimeSeconds', 'hoe lang de container weg was'], ['log', 'de stappen, in gewone woorden']], d: 'Het beheer vraagt dit op tot de update klaar is. Bij een update van hkh-server zelf kan dat ook via het beheer van de andere omgeving.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Naar de hosting', eps: [
+    { m: 'GET', p: '/hosting', t: 'Wat er op de hosting staat, en de laatste keer',
+      res: { files: 1842, bytes: 71303168, maintenancePage: false, lastUpload: upload, scheduled: null }, resFields: [['maintenancePage', 'of bezoekers nu "De site is in onderhoud" zien'], ['scheduled', 'de eerstvolgende ingeplande keer, of null']], d: 'Voor het scherm Naar de hosting.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/hosting/uploads', t: 'De site naar de hosting sturen', body: { mode: 'all', maintenancePage: true, scheduledAt: '2027-03-13T02:30:00+01:00' },
+      fields: [['mode', 'changed (alleen wat verschilt) of all (alles opnieuw)'], ['maintenancePage', 'tijdens het sturen "De site is in onderhoud" tonen'], ['scheduledAt', 'het tijdstip, of null voor nu']],
+      status: 202, res: Object.assign({}, upload, { id: 'upl_311', status: 'scheduled', mode: 'all', maintenancePage: true, scheduledAt: '2027-03-13T02:30:00+01:00', reason: 'ingepland door M. Jansen', startedAt: null, finishedAt: null, files: null }),
+      d: 'Gewoonlijk gaat sturen vanzelf na een publicatie. Dit adres is voor opnieuw sturen en voor een grote update.', codes: [C.accepted, [409, 'er loopt al een keer, of er staat er al een ingepland'], C.invalid, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/hosting/uploads', t: 'De keren dat er is gestuurd', q: [page2], res: list(upload), d: 'Nieuwste eerst; ook de keren die vanzelf gingen.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/hosting/uploads/{id}', t: 'Eén keer, met de afloop', res: upload, resFields: [['status', 'scheduled, running, done of failed'], ['files', 'hoeveel bestanden zijn gestuurd, verwijderd en gelijk gebleven'], ['error', 'bij failed: wat er misging']], d: 'Mislukt een keer met de onderhoudsmelding aan, dan blijft die aan tot het is opgelost.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'DELETE', p: '/hosting/uploads/{id}', t: 'Een ingeplande keer intrekken', status: 204, d: 'Kan alleen zolang hij nog niet is begonnen.', codes: [C.none, [409, 'al begonnen'], C.unauth, C.forbidden, C.notfound] },
+    { m: 'PUT', p: '/hosting/maintenance-page', t: 'De onderhoudsmelding aan- of uitzetten', body: { enabled: false }, res: { enabled: false },
+      d: 'Voor als een grote update is mislukt en de melding is blijven staan, of om de site bewust even dicht te zetten.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/hosting/files', t: 'Meekijken op de hosting: een maplijst', q: [{ name: 'path', desc: 'de map, binnen de map van deze omgeving' }],
+      res: { path: '/nieuws/', items: [{ name: 'kasboek', type: 'dir', bytes: null, modifiedAt: '2027-03-12T10:42:00+01:00' }, { name: 'index.html', type: 'file', bytes: 18230, modifiedAt: '2027-03-12T10:42:00+01:00' }] },
+      d: 'Alleen lezen. Om te zien wat er werkelijk staat.', codes: [C.ok, C.unauth, C.forbidden, [404, 'de map bestaat niet'], [503, 'de hosting geeft geen antwoord']] }
+  ] },
+  { title: 'Archief', intro: 'Het archief wordt ingelezen uit de bestanden van ZCBS. Er wordt alleen gelezen; in ZCBS verandert niets.', eps: [
+    { m: 'GET', p: '/archive', t: 'Per collectie: aantallen en de laatste keer inlezen',
+      res: { collections: [{ name: 'archief', items: 1710, unpublished: 22, lastImport: { at: '2027-03-12T01:00:00+01:00', added: 8, changed: 0, removed: 0 } }], schedule: '01:00' }, d: 'Voor het scherm Archief.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/archive/imports', t: 'Inlezen uit de bestanden van ZCBS', body: { mode: 'changes', collection: null },
+      fields: [['mode', 'changes (alleen wat is gewijzigd) of full (alles opnieuw)'], ['collection', 'één collectie, of null voor alle']], status: 202, res: Object.assign({}, archiveImport, { progress: null }), d: 'Geeft meteen antwoord. Gewoonlijk gaat dit vanzelf, elke nacht.', codes: [C.accepted, [409, 'er wordt al ingelezen'], C.invalid, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/archive/imports', t: 'De keren dat er is ingelezen', q: [page2], res: list(Object.assign({}, archiveImport, { status: 'done', finishedAt: '2027-03-12T01:04:00+01:00', progress: null, result: { added: 8, changed: 3, removed: 0 } })), d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/archive/imports/{id}', t: 'Eén keer, met de voortgang', res: archiveImport, resFields: [['status', 'running, done, stopped of failed'], ['progress', 'bij running: welke collectie, en hoever'], ['result', 'na afloop: hoeveel nieuw, gewijzigd en verdwenen']], d: 'Het beheer vraagt dit op zolang het inlezen loopt.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'DELETE', p: '/archive/imports/{id}', t: 'Een lopende keer stoppen', status: 204, d: 'Wat al is ingelezen, blijft staan.', codes: [C.none, [409, 'al klaar'], C.unauth, C.forbidden, C.notfound] },
+    { m: 'GET', p: '/archive/unpublished', t: 'De stukken die niet gepubliceerd zijn', q: [{ name: 'kind', desc: 'heemskring of other' }, page2],
+      res: { summary: { heemskring: { count: 41, publicSearch: 'hidden', assistant: 'may_use' }, other: { count: 39, publicSearch: 'hidden', assistant: 'hidden' } }, items: [{ collection: 'artikelen', number: 512, title: 'Heemskring 115', kind: 'heemskring', publicFrom: '2031-11-20' }], next: null },
+      resFields: [['summary', 'hoe elke soort wordt behandeld bij gewoon zoeken en door de AI'], ['publicFrom', 'wanneer het stuk vrijkomt, als dat bekend is']], d: 'Om te controleren dat de regel goed wordt toegepast.', codes: [C.ok, C.unauth, C.forbidden] }
+  ] },
+  { title: 'Zoeken met AI', eps: [
+    { m: 'GET', p: '/assistant', t: 'De inlog van het abonnement, het gebruik, wat er nu loopt',
+      res: { login: { valid: true, expiresAt: '2027-10-10T00:00:00+02:00' }, usage: { weekPercent: 82, resetsAt: '2027-03-15T00:00:00+01:00' }, running: 1, queued: 0, today: { questions: 17, averageSeconds: 48 }, enabledForVisitors: true },
+      resFields: [['login.valid', 'false als de inlog van het abonnement is verlopen; dan moet er opnieuw worden ingelogd op de server'], ['usage.weekPercent', 'hoeveel van de weeklimiet van het abonnement is gebruikt']], d: 'Voor het scherm Zoeken met AI.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/assistant/settings', t: 'De instellingen',
+      res: { model: 'large', concurrent: 2, maxSeconds: 180, perVisitorPerDay: 10, shortAnswerFirst: true, useUnpublishedHeemskring: true, enabledForVisitors: true },
+      resFields: [['concurrent', 'hoeveel vragen tegelijk'], ['useUnpublishedHeemskring', 'of de AI nummers van Heemskring mag gebruiken die nog niet vrij zijn'], ['enabledForVisitors', 'false zet de vraagbaak uit voor bezoekers']], d: 'Zoals ze nu gelden.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'PUT', p: '/assistant/settings', t: 'De instellingen wijzigen', body: { model: 'large', concurrent: 2, maxSeconds: 180, perVisitorPerDay: 10, shortAnswerFirst: true, useUnpublishedHeemskring: true, enabledForVisitors: true },
+      res: { model: 'large', concurrent: 2, maxSeconds: 180, perVisitorPerDay: 10, shortAnswerFirst: true, useUnpublishedHeemskring: true, enabledForVisitors: true }, d: 'Geldt voor de volgende vraag.', codes: [C.ok, C.invalid, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/assistant/questions', t: 'Gestelde vragen, met duur en afloop', q: [{ name: 'status', desc: 'answered, cancelled of failed' }, page2],
+      res: list({ id: 'q_2', askedAt: '2027-03-12T11:02:10+01:00', text: 'Wanneer is de veiling opgericht?', seconds: 31, sources: 4, notPublicSources: 0, status: 'answered', error: null }), d: 'Zonder wie de vraag stelde. Om te zien of de vraagbaak goed werkt.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/assistant/benchmarks', t: 'De vaste proefvragen en de laatste uitkomst', res: { questions: 24, lastRun: { id: 'bnr_9', at: '2027-03-09T20:30:00+01:00', version: '2027.03.2', good: 23, status: 'done' } }, d: 'Een vaste reeks vragen om na een wijziging te zien of de antwoorden nog goed zijn.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/assistant/benchmarks/runs', t: 'De proefvragen opnieuw draaien', status: 202, res: { id: 'bnr_10', status: 'running', at: '2027-03-12T20:40:00+01:00' }, d: 'Gebruikt het abonnement; duurt ongeveer een kwartier.', codes: [C.accepted, [409, 'er loopt al een reeks'], C.unauth, C.forbidden, C.down] }
+  ] },
+  { title: 'hkh-workflow volgen', intro: 'Wat hkh-workflow zelf heeft gemeld via de groep Workflow. De server stuurt nooit iets naar de werkplek; een opdracht staat klaar tot hkh-workflow hem ophaalt.', eps: [
+    { m: 'GET', p: '/workflow', t: 'Laatste melding, versie, wat er nu loopt', res: { lastSeenAt: '2027-03-12T11:20:00+01:00', reachable: true, computer: 'server-1', version: '214', availableVersion: '216', activeUsers: 1, week: { runs: 9, files: 312 } },
+      resFields: [['reachable', 'false als er langer dan een kwartier geen melding is geweest']], d: 'Voor het scherm hkh-workflow.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/workflow/runs', t: 'De doorlopen', q: [{ name: 'status', desc: 'running, succeeded of failed' }, page2], res: list(run), d: 'Een doorloop is één keer bestanden in ZCBS zetten. Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/workflow/runs/{id}', t: 'Eén doorloop, met alle stappen',
+      res: Object.assign({}, run, { fileNames: ['scan-0412.pdf', 'scan-0413.pdf'], settings: { firstNumber: 1711 }, steps: [{ name: 'pdf\'s verwerken', status: 'succeeded', startedAt: '2027-03-12T11:03:00+01:00', output: 'pdf2zcbs: 24 bestanden verwerkt' }, { name: 'records aanmaken', status: 'running', startedAt: '2027-03-12T11:18:00+01:00', output: null }] }),
+      resFields: [['settings', 'de instellingen van de doorloop, zonder wachtwoorden'], ['steps[].output', 'de uitvoer van de programma\'s van ZCBS']], d: 'Om na te gaan wat er is gebeurd als een doorloop misging.', codes: [C.ok, C.unauth, C.forbidden, C.notfound] },
+    { m: 'GET', p: '/workflow/logins', t: 'De inlogpogingen', q: [page2], res: list({ at: '2027-03-12T11:00:00+01:00', user: 'gebruiker A', computer: 'werkplek-2', success: true }), d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/workflow/log-lines', t: 'De logregels', q: [{ name: 'level', desc: 'info, warning of error' }, { name: 'q', desc: 'zoeken in de tekst' }, { name: 'from, to', desc: 'een periode' }, page2], res: list({ at: '2027-03-12T11:18:04+01:00', level: 'info', message: 'images.exe gestart voor 24 bestanden' }), d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/workflow/commands', t: 'De opdrachten op afstand', q: [page2], res: list(command), resFields: [['status', 'pending (wacht op ophalen), fetched, done of failed']], d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/workflow/commands', t: 'Een opdracht klaarzetten', body: { command: 'UPDATE', arguments: { build: '216' } }, fields: [['command', 'UPDATE (bijwerken), SEND_LOGS (logbestanden opsturen) of SEND_SETTINGS (instellingen opsturen)']], status: 201, res: command, d: 'hkh-workflow haalt de opdracht bij zijn volgende ronde op, ongeveer elke minuut.', codes: [C.created, C.invalid, C.unauth, C.forbidden] },
+    { m: 'DELETE', p: '/workflow/commands/{id}', t: 'Een opdracht intrekken', status: 204, d: 'Kan alleen zolang hij nog niet is opgehaald.', codes: [C.none, [409, 'al opgehaald'], C.unauth, C.forbidden, C.notfound] },
+    { m: 'GET', p: '/workflow/file-requests', t: 'De opgevraagde bestanden', q: [page2], res: list(fileRequest), resFields: [['status', 'pending, arrived of failed']], d: 'Om een probleem op de werkplek te onderzoeken.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/workflow/file-requests', t: 'Bestanden of een maplijst van de werkplek opvragen', body: { paths: ['werkmap/gebruiker-a/archief/sessie.json'], listing: null }, fields: [['paths', 'de bestanden die moeten komen'], ['listing', 'in plaats daarvan: een map waarvan de lijst moet komen']], status: 201, res: Object.assign({}, fileRequest, { status: 'pending', files: [] }), d: 'hkh-workflow stuurt de bestanden in bij zijn volgende ronde. Alleen lezen: op de werkplek verandert niets.', codes: [C.created, C.invalid, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/workflow/file-requests/{id}/files/{name}', t: 'Een aangekomen bestand ophalen', d: 'Geeft het bestand zelf terug, geen JSON.', resText: '(het bestand)', codes: [C.ok, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Logboek', eps: [
+    { m: 'GET', p: '/log/events', t: 'Gebeurtenissen op de server', q: [{ name: 'component', desc: 'hkh-server, updater, assistant, windows' }, { name: 'level', desc: 'info, warning of error' }, { name: 'from, to', desc: 'een periode' }, page2], res: list({ at: '2027-03-12T03:02:00+01:00', component: 'windows', level: 'info', text: 'updates geïnstalleerd, herstart; alle containers terug om 03:04' }), d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/log/requests', t: 'Aanroepen van de server, met tellingen', q: [{ name: 'failed', desc: 'true voor alleen de mislukte' }, { name: 'from, to', desc: 'een periode' }, page2],
+      res: { summary: { requests: 1204, failed: 3, averageMs: 41, visitors: 86 }, items: [{ at: '2027-03-12T11:30:51+01:00', method: 'GET', path: '/v1/public/archive/items', status: 200, ms: 64 }], next: null }, d: 'Zonder de inhoud van de aanroep en zonder adres van de bezoeker.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'GET', p: '/log/actions', t: 'Handelingen in het beheer: wie deed wat', q: [{ name: 'who', desc: 'beperken tot één persoon' }, page2], res: list({ at: '2027-03-12T10:42:00+01:00', who: 'M. Jansen', text: 'publiceerde 1 activiteit' }), d: 'Elke handeling in het beheer die iets verandert.', codes: [C.ok, C.unauth, C.forbidden] }
+  ] },
+  { title: 'Back-up', eps: [
+    { m: 'GET', p: '/backups', t: 'De back-ups', q: [page2], res: Object.assign(list(backup), { schedule: '02:00', keepDays: 30, lastRestoreTest: { at: '2027-02-02T20:00:00+01:00', status: 'done' } }), resFields: [['onHosting', 'of de versleutelde kopie buiten het gebouw is aangekomen']], d: 'Nieuwste eerst.', codes: [C.ok, C.unauth, C.forbidden] },
+    { m: 'POST', p: '/backups', t: 'Nu een back-up maken', status: 202, res: { id: 'bck_20270312b', status: 'running' }, d: 'Naast de back-up van elke nacht.', codes: [C.accepted, [409, 'er loopt al een back-up'], C.unauth, C.forbidden] },
+    { m: 'POST', p: '/backups/{id}/restores', t: 'Een back-up terugzetten', body: { target: 'test', confirm: null }, fields: [['target', 'test of production'], ['confirm', 'bij production verplicht: de naam van de back-up, overgetypt']], status: 202, res: { id: 'rst_4', status: 'running', target: 'test' },
+      d: 'Terugzetten op productie kan alleen als dezelfde back-up eerst op test is teruggezet.', codes: [C.accepted, [409, 'voor productie: nog niet op test geprobeerd'], C.invalid, C.unauth, C.forbidden, C.notfound] }
+  ] },
+  { title: 'Test vullen', intro: 'Bestaat alleen in de testomgeving. Op productie geven deze adressen 404.', eps: [
+    { m: 'POST', p: '/environment/refreshes', t: 'Test vullen met een kopie van productie', body: { content: true, archive: true, registrations: 'anonymised', accounts: false },
+      fields: [['registrations', 'anonymised (met verzonnen namen en adressen) of none'], ['accounts', 'false: test houdt zijn eigen accounts']], status: 202, res: { id: 'rfr_3', status: 'running', startedAt: '2027-03-12T20:50:00+01:00' }, d: 'Overschrijft de gegevens van test. Productie verandert niet.', codes: [C.accepted, [404, 'dit is productie'], [409, 'er loopt al een keer'], C.unauth, C.forbidden] },
+    { m: 'GET', p: '/environment/refreshes', t: 'De keren dat test is gevuld', res: list({ id: 'rfr_2', status: 'done', startedAt: '2027-03-02T20:00:00+01:00', seconds: 180, by: 'M. Jansen' }), d: 'Nieuwste eerst.', codes: [C.ok, [404, 'dit is productie'], C.unauth, C.forbidden] }
+  ] }] },
+
+// =====================================================================================================
+{ id: 'workflow', name: 'Workflow', base: '/v1/workflow', color: 'n',
+  who: 'Het programma hkh-workflow, op de bestaande server van de HKH.',
+  access: 'De eigen sleutel van het programma, als Authorization: Bearer. Geen inlog van een persoon. Vanuit een browser niet aan te roepen.',
+  does: 'Melden wat er gebeurt, en ophalen wat er voor hem klaarstaat.',
+  doesnt: 'Iets teruglezen van wat het heeft gemeld. Dat kan alleen de technisch beheerder, via Techniek.',
+  sections: [{ title: 'Melden', intro: 'hkh-workflow belt altijd zelf. Is de server niet bereikbaar, dan bewaart het de meldingen en stuurt ze later; het werk op de werkplek gaat gewoon door.', eps: [
+    { m: 'PUT', p: '/installation', t: 'Zeggen wie ik ben', body: { computer: 'server-1', version: '214', startedAt: '2027-03-12T00:00:30+01:00', settings: { workFolder: '\\\\server-1\\werkmap', collections: ['archief'] } },
+      fields: [['settings', 'de instellingen, zonder wachtwoorden']], status: 204, d: 'Bij het starten en na elke wijziging van de instellingen.', codes: [C.none, C.unauth, C.invalid] },
+    { m: 'PUT', p: '/runs/{id}', t: 'De hele stand van een doorloop',
+      body: { startedAt: run.startedAt, user: 'gebruiker A', computer: 'werkplek-2', collection: 'archief', fileNames: ['scan-0412.pdf'], phase: 'records aanmaken', status: 'running', settings: { firstNumber: 1711 }, steps: [{ name: 'pdf\'s verwerken', status: 'succeeded', startedAt: '2027-03-12T11:03:00+01:00', output: 'pdf2zcbs: 24 bestanden verwerkt' }] },
+      fields: [['{id}', 'een nummer dat hkh-workflow zelf maakt bij het begin van de doorloop']], status: 204, d: 'Bij elke stap wordt de volledige stand opnieuw gestuurd. Daardoor maakt het niet uit als een melding een keer verloren gaat.', codes: [C.none, C.unauth, C.invalid] },
+    { m: 'POST', p: '/logins', t: 'Een inlogpoging melden', body: { at: '2027-03-12T11:00:00+01:00', user: 'gebruiker A', computer: 'werkplek-2', success: true }, status: 204, d: 'Zonder wachtwoord.', codes: [C.none, C.unauth, C.invalid] },
+    { m: 'POST', p: '/log-lines', t: 'Logregels melden, een aantal tegelijk', body: { lines: [{ at: '2027-03-12T11:18:04+01:00', level: 'info', message: 'images.exe gestart voor 24 bestanden' }] }, status: 204, d: 'Ongeveer elke minuut, wat er sinds de vorige keer bij is gekomen.', codes: [C.none, C.unauth, C.invalid, [413, 'te veel regels in één keer']] }
+  ] }, { title: 'Ophalen', eps: [
+    { m: 'GET', p: '/commands', t: 'De opdrachten die klaarstaan', q: [{ name: 'status', desc: 'pending' }], res: { items: [{ id: 'cmd_19', command: 'UPDATE', arguments: { build: '216' } }] }, d: 'Ongeveer elke minuut. Wat wordt opgehaald, krijgt de status fetched.', codes: [C.ok, C.unauth] },
+    { m: 'PUT', p: '/commands/{id}/result', t: 'De afloop van een opdracht', body: { success: true, message: 'bijgewerkt naar build 216' }, status: 204, d: 'Na het uitvoeren.', codes: [C.none, C.unauth, C.notfound] },
+    { m: 'GET', p: '/file-requests', t: 'Welke bestanden zijn opgevraagd', q: [{ name: 'status', desc: 'pending' }], res: { items: [{ id: 'frq_8', paths: ['werkmap/gebruiker-a/archief/sessie.json'], listing: null }] }, d: 'Ongeveer elke minuut.', codes: [C.ok, C.unauth] },
+    { m: 'PUT', p: '/file-requests/{id}/files/{name}', t: 'Een opgevraagd bestand insturen', bodyText: '(het bestand zelf, als application/octet-stream)', status: 204, d: 'Eén aanroep per bestand. Een maplijst komt als tekstbestand.', codes: [C.none, C.unauth, C.notfound, [413, 'het bestand is te groot']] }
+  ] }] },
+
+// =====================================================================================================
+{ id: 'internal', name: 'Intern', base: '/v1/internal', color: 'n',
+  who: 'De container van de AI, tijdens het beantwoorden van een vraag.',
+  access: 'Alleen binnen de server, met een sleutel die alleen de twee containers kennen. De tunnel geeft deze groep niet door.',
+  does: 'De AI in het archief laten zoeken en lezen, en de voortgang en het antwoord aannemen.',
+  doesnt: 'Van buiten bereikbaar zijn. Iets anders dan het archief tonen: geen inschrijvingen, geen accounts.',
+  sections: [{ title: 'Het archief, voor de AI', intro: 'Hier wordt de regel voor niet-gepubliceerde stukken toegepast. Een nummer van Heemskring dat nog niet vrij is, mag de AI lezen; het krijgt dan public: false mee. Elk ander niet-gepubliceerd stuk bestaat hier niet.', eps: [
+    { m: 'GET', p: '/archive/items', t: 'Zoeken in het archief', q: [{ name: 'q', desc: 'de zoekwoorden' }, { name: 'collection', desc: 'beperken tot één collectie' }, { name: 'limit', desc: 'het aantal uitkomsten, ten hoogste 50' }],
+      res: { items: [{ collection: 'artikelen', number: 318, title: 'Honderd jaar veiling', date: '2011', snippet: '… werd in 1911 opgericht …', public: true, parts: 4 }] }, resFields: [['public', 'false bij een nummer van Heemskring dat nog niet vrij is'], ['parts', 'in hoeveel delen de tekst is op te vragen']], d: 'Dezelfde zoekmachine als voor bezoekers, met de ruimere regel.', codes: [C.ok, C.unauth, C.bad] },
+    { m: 'GET', p: '/archive/items/{collection}/{number}', t: 'Eén stuk', res: Object.assign({}, itemFull, { public: true, parts: 1 }), d: 'De gegevens van het stuk, zonder de tekst.', codes: [C.ok, C.unauth, [404, 'bestaat niet, of bestaat voor de AI niet']] },
+    { m: 'GET', p: '/archive/items/{collection}/{number}/text', t: 'De tekst van een stuk, in delen', q: [{ name: 'part', desc: 'het deel, vanaf 1' }], res: { part: 1, parts: 4, text: 'De veiling van Heemskerk werd in 1911 opgericht door …' }, d: 'Lange stukken zijn in delen geknipt, zodat de AI alleen leest wat nodig is.', codes: [C.ok, C.unauth, C.notfound] }
+  ] }, { title: 'Voortgang en antwoord', eps: [
+    { m: 'PUT', p: '/assistant/questions/{id}/progress', t: 'Wat de AI nu doet', body: { text: 'Zoekt in de beeldbank…' }, status: 204, d: 'De bezoeker die wacht, ziet deze tekst.', codes: [C.none, C.unauth, [409, 'de vraag is afgebroken; de AI moet stoppen'], C.notfound] },
+    { m: 'PUT', p: '/assistant/questions/{id}/answer', t: 'Het antwoord, met de bronnen', body: { text: 'De veiling werd opgericht in **1911** …', sources: [{ collection: 'artikelen', number: 318, quote: '… werd in 1911 opgericht door …' }] },
+      fields: [['text', 'het antwoord, als Markdown'], ['sources', 'de stukken waarop het antwoord steunt']], status: 204, d: 'De server controleert elke bron: een bron die niet openbaar is, wordt voor de bezoeker weggelaten en alleen geteld.', codes: [C.none, C.unauth, [409, 'de vraag is afgebroken of al beantwoord'], C.invalid, C.notfound] }
+  ] }] }
+];
+
+const CONVENTIONS = [
+  ['Adres', BASE + '/v1/…; een volgende, niet-passende versie wordt /v2'],
+  ['Taal', 'de adressen en de namen van velden zijn Engels, zoals de code; teksten voor mensen zijn Nederlands'],
+  ['Vorm', 'JSON; namen van velden in camelCase; tijden als ISO 8601 met tijdzone; een datum zonder tijd als 2027-01-14'],
+  ['Nummers', 'elk ding heeft een id met een voorvoegsel dat zegt wat het is: act_ (activiteit), nws_ (nieuws), reg_ (inschrijving), med_ (foto of document)'],
+  ['Lezen en wijzigen', 'GET leest en verandert nooit iets; POST maakt; PUT vervangt; PATCH wijzigt alleen de meegestuurde velden; DELETE haalt weg'],
+  ['Lijsten', '{ "items": […], "next": "…" }; next is de aanwijzer voor de volgende bladzijde (meesturen als cursor), of null als er niets meer is'],
+  ['Iets dat even duurt', 'POST geeft meteen 202 met een ding dat een status heeft; dat ding opvragen tot de status klaar is'],
+  ['Tegelijk wijzigen', 'elk te bewerken ding heeft een version; die gaat mee bij het opslaan; is hij verouderd, dan volgt 409 en wordt er niets opgeslagen'],
+  ['Dubbel insturen', 'bij formulieren van de site gaat een eenmalige sleutel mee (Idempotency-Key); twee keer dezelfde telt één keer'],
+  ['Inlog', 'Authorization: Bearer …; geen cookies voor de inlog'],
+  ['Vanuit welke pagina', 'Publiek en Account alleen vanaf de site; Redactie en Techniek alleen vanaf het beheer; Workflow en Intern vanuit geen enkele browser'],
+  ['Grens', 'op Inloggen en Publiek geldt een grens aan het aantal aanroepen per bezoeker; te veel geeft 429']
+];
+const ERROR_EXAMPLE = { code: 'activity_full', message: 'Deze activiteit is vol. U kunt zich op de wachtlijst zetten.', fields: { persons: 'Er zijn nog 2 plaatsen vrij.' } };
+</script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const eps = g => g.sections.flatMap(s => s.eps);
+const total = GROUPS.reduce((n, g) => n + eps(g).length, 0);
+GROUPS.forEach(g => g.sections.forEach((s, si) => s.eps.forEach((e, ei) => { e.g = g; e.s = s; e.id = g.id + '-' + si + '-' + ei; })));
+const ALL = GROUPS.flatMap(eps);
+
+// ---- wat een endpoint nodig heeft aan toegang
+function auth(e) {
+  const g = e.g;
+  if (g.id === 'auth') return e.auth === 'geen' ? { c: 'open', short: 'geen inlog', long: 'Geen inlog nodig.' } : { c: 'login', short: 'elke inlog', long: 'Inlog nodig; elke rol (bezoeker, redacteur of technisch beheerder).' };
+  if (g.id === 'public') return { c: 'open', short: 'geen inlog', long: 'Geen inlog nodig. Wel een grens aan het aantal aanroepen per bezoeker.' };
+  if (g.id === 'account') return { c: 'login', short: 'inlog · eigen gegevens', long: 'Inlog nodig, elke rol. Werkt alleen op wat van de ingelogde persoon zelf is.' };
+  if (g.id === 'editorial') {
+    const r = (g.rights.find(x => x[0] === e.right) || [])[1];
+    if (r) return { c: 'login', short: 'redacteur · ' + r, long: 'Inlog als redacteur, met het recht "' + r + '" (' + e.right + '). Een technisch beheerder heeft alle rechten.' };
+    if (e.right === 'elk') return { c: 'login', short: 'redacteur', long: 'Inlog als redacteur; elk recht is genoeg.' };
+    return { c: 'login', short: 'redacteur · inhoud', long: 'Inlog als redacteur, met ten minste één van de rechten Pagina\'s, Nieuws of Agenda.' };
+  }
+  if (g.id === 'technical') return { c: 'login', short: 'technisch beheerder', long: 'Inlog met de rol technisch beheerder. Elke wijziging komt in het logboek.' };
+  if (g.id === 'workflow') return { c: 'key', short: 'sleutel hkh-workflow', long: 'De eigen sleutel van het programma hkh-workflow. Geen inlog van een persoon.' };
+  return { c: 'key', short: 'alleen binnen de server', long: 'Een sleutel die alleen hkh-server en de container van de AI kennen. Van buiten niet bereikbaar.' };
+}
+
+// ---- JSON met kleur
+function json(v, ind) {
+  ind = ind || '';
+  const nx = ind + '  ';
+  if (v === null) return '<span class="b">null</span>';
+  if (typeof v === 'string') return '<span class="s">"' + esc(v).replace(/\\/g, '\\\\') + '"</span>';
+  if (typeof v === 'number') return '<span class="n">' + v + '</span>';
+  if (typeof v === 'boolean') return '<span class="b">' + v + '</span>';
+  if (Array.isArray(v)) {
+    if (!v.length) return '[]';
+    if (v.every(x => typeof x !== 'object' || x === null) && JSON.stringify(v).length < 70) return '[' + v.map(x => json(x)).join(', ') + ']';
+    return '[\n' + v.map(x => nx + json(x, nx)).join(',\n') + '\n' + ind + ']';
+  }
+  const ks = Object.keys(v);
+  if (!ks.length) return '{}';
+  const flat = ks.every(k => typeof v[k] !== 'object' || v[k] === null) && JSON.stringify(v).length < 64;
+  if (flat) return '{ ' + ks.map(k => '<span class="k">"' + esc(k) + '"</span>: ' + json(v[k])).join(', ') + ' }';
+  return '{\n' + ks.map(k => nx + '<span class="k">"' + esc(k) + '"</span>: ' + json(v[k], nx)).join(',\n') + '\n' + ind + '}';
+}
+const pathHtml = (e, full) => (full ? '<span class="pre">' + esc(e.g.base) + '</span>' : '') + e.p.split('/').map(x => /^\{.*\}$/.test(x) ? '<span class="var">' + esc(x) + '</span>' : esc(x)).join('<wbr>/');
+const kv = (rows, cls) => '<table class="kv ' + (cls || '') + '">' + rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join('') + '</table>';
+const okStatus = e => e.status || 200;
+
+function epHtml(e, open) {
+  const a = auth(e);
+  const bodyNeeded = e.body !== undefined || e.bodyText;
+  let left = '';
+  if (e.headers) left += '<div class="box"><h4>Extra kopregels</h4>' + kv(e.headers) + '</div>';
+  if (e.q) left += '<div class="box"><h4>Parameters in het adres (na het ?)</h4>' + kv(e.q.map(x => [x.name, x.desc])) + '</div>';
+  left += '<div class="box"><h4>Wat je meestuurt (payload)</h4>' + (bodyNeeded ? '<pre>' + (e.bodyText ? esc(e.bodyText) : json(e.body)) + '</pre>' : '<div class="none">Niets. Deze aanroep heeft geen inhoud.</div>') + '</div>';
+  if (e.fields) left += '<div class="box"><h4>Toelichting bij de velden</h4>' + kv(e.fields) + '</div>';
+  let right = '<div class="box"><h4>Wat je terugkrijgt als het lukt<span class="st">' + okStatus(e) + '</span></h4>' +
+    (e.res !== undefined ? '<pre>' + json(e.res) + '</pre>' : e.resText ? '<pre>' + esc(e.resText) + '</pre>' : '<div class="none">Geen inhoud. Alleen de code ' + okStatus(e) + '.</div>') + '</div>';
+  if (e.resFields) right += '<div class="box"><h4>Toelichting bij de velden</h4>' + kv(e.resFields) + '</div>';
+  right += '<div class="box"><h4>Antwoordcodes</h4><table class="kv codes">' + e.codes.map(c => '<tr><td class="code' + String(c[0])[0] + '">' + c[0] + '</td><td>' + esc(c[1]) + '</td></tr>').join('') + '</table></div>';
+  return '<details class="ep' + (open ? ' open' : '') + '" id="' + e.id + '"' + (open ? ' open' : '') + '>' +
+    '<summary><span class="m ' + e.m + '">' + e.m + '</span><span class="path">' + pathHtml(e, true) + '</span><span class="ttl">' + esc(e.t) + '</span><span class="chip ' + a.c + '">' + esc(a.short) + '</span></summary>' +
+    '<div class="body"><p class="desc">' + esc(e.d || '') + '</p><p class="url">' + e.m + ' ' + esc(BASE + e.g.base + e.p) + '</p><div class="access ' + a.c + '"><b>Toegang</b>' + esc(a.long) + '</div><div class="grid"><div class="col">' + left + '</div><div class="col">' + right + '</div></div></div></details>';
+}
+
+// ---- schermen
+function overview() {
+  let h = '<h2>Overzicht</h2><p class="lead">De API van <code>hkh-server</code> is verdeeld in zeven groepen. Elke groep heeft een eigen begin van het adres, precies één soort aanroeper en één regel voor toegang. Wie een adres ziet, weet daardoor meteen wie het mag gebruiken.</p>';
+  h += '<p class="lead">In totaal ' + total + ' adressen. Klik op een groep voor de adressen, en op een adres voor de payload, het antwoord, de toegang en de antwoordcodes.</p>';
+  h += '<table><tr><th>Groep</th><th>Adres begint met</th><th>Wie roept aan</th><th>Toegang</th><th>Adressen</th></tr>' + GROUPS.map(g =>
+    '<tr class="link" onclick="location.hash=\'' + g.id + '\'"><td><span style="display:flex;gap:8px;align-items:center"><span class="dot c-' + g.color + '"></span><a href="#' + g.id + '"><b>' + g.name + '</b></a></span></td><td class="mono">' + g.base + '</td><td>' + esc(g.who) + '</td><td>' + esc(g.access.split('. ')[0].replace(/\.$/, '')) + '</td><td>' + eps(g).length + '</td></tr>').join('') + '</table>';
+  h += '<div class="legend"><span><span class="dot c-g"></span>voor bezoekers</span><span><span class="dot c-a"></span>voor het beheer, na inloggen</span><span><span class="dot c-n"></span>voor programma\'s</span></div>';
+  h += '<h3>Wat elke groep doet, en wat niet</h3><table><tr><th>Groep</th><th>Doet</th><th>Doet niet</th></tr>' + GROUPS.map(g => '<tr><td><a href="#' + g.id + '"><b>' + g.name + '</b></a></td><td>' + esc(g.does) + '</td><td>' + esc(g.doesnt) + '</td></tr>').join('') + '</table>';
+  h += '<h3>Wat de afbakening oplevert</h3><table>' + [
+    ['De toegang is aan het adres te zien', 'De beveiliging is één regel per groep, niet een regel per adres. Een vergeten controle op één adres kan daardoor niet voorkomen.'],
+    ['Een groep kan niet buiten zijn gebied', 'Wat Publiek teruggeeft, bevat nooit persoonsgegevens en nooit iets dat niet gepubliceerd is, wat er ook wordt gevraagd.'],
+    ['De tunnel kan een groep afsluiten', 'Intern wordt door de tunnel niet doorgegeven en is van buiten niet bereikbaar.'],
+    ['Elk scherm gebruikt één groep', 'De site gebruikt Publiek en Account, het functionele beheer Redactie, het technische beheer Techniek. Alleen Inloggen delen ze.'],
+    ['Dezelfde gegevens, twee groepen', 'Een activiteit is in Publiek alleen de vrije plaatsen, en in Redactie het hele ding met de deelnemerslijst. Elke groep toont wat zijn aanroeper mag zien.']
+  ].map(r => '<tr><td style="width:30%"><b>' + r[0] + '</b></td><td>' + r[1] + '</td></tr>').join('') + '</table>';
+  return h;
+}
+function conventions() {
+  let h = '<h2>Afspraken voor alle adressen</h2><p class="lead">Deze afspraken gelden overal. Ze staan daarom niet bij elk adres herhaald.</p>';
+  h += '<table>' + CONVENTIONS.map(r => '<tr><td style="width:22%"><b>' + r[0] + '</b></td><td>' + esc(r[1]) + '</td></tr>').join('') + '</table>';
+  h += '<h3>Een fout heeft altijd dezelfde vorm</h3><div class="grid"><div><pre>' + json(ERROR_EXAMPLE) + '</pre></div><div>' + kv([['code', 'vast, voor het programma'], ['message', 'voor de mens, in het Nederlands'], ['fields', 'staat erbij als een invoerveld niet klopt']]) + '</div></div>';
+  h += '<h3>Antwoordcodes</h3>' + '<table class="kv codes">' + Object.values(C).concat([[413, 'het bestand of de inhoud is te groot']]).sort((a, b) => a[0] - b[0]).map(c => '<tr><td class="code' + String(c[0])[0] + '">' + c[0] + '</td><td>' + esc(c[1]) + '</td></tr>').join('') + '</table>';
+  h += '<h3>Iets dat even duurt</h3><p class="lead">Publiceren, bijwerken, inlezen en een vraag aan de AI duren langer dan één aanroep. Het patroon is steeds hetzelfde: <code>POST</code> geeft meteen <b>202</b> met een ding dat een <code>status</code> heeft. De pagina vraagt dat ding daarna op tot de status klaar is.</p>';
+  h += '<h3>Tegelijk wijzigen</h3><p class="lead">Wie een pagina, bericht of activiteit ophaalt, krijgt een <code>version</code>. Die gaat mee bij het opslaan. Heeft een ander intussen opgeslagen, dan volgt <b>409</b> en wordt er niets overschreven.</p>';
+  return h;
+}
+function allPage() {
+  let h = '<h2>Alle adressen</h2><p class="lead">Alle ' + total + ' adressen op één bladzijde. Klik op een regel voor de details.</p><table class="all">';
+  GROUPS.forEach(g => {
+    h += '<tr class="g"><td colspan="4">' + g.name + ' &nbsp;<span class="mono" style="font-weight:400">' + g.base + '</span></td></tr>';
+    eps(g).forEach(e => { h += '<tr class="link" onclick="location.hash=\'' + g.id + '/' + e.id + '\'"><td style="width:1%"><span class="m ' + e.m + '">' + e.m + '</span></td><td class="path">' + pathHtml(e, true) + '</td><td>' + esc(e.t) + '</td><td style="white-space:nowrap;color:var(--sub);font-size:13px">' + esc(auth(e).short) + '</td></tr>'; });
+  });
+  return h + '</table>';
+}
+function groupPage(g, openId) {
+  let h = '<h2>' + g.name + '</h2><div class="base mono">' + BASE + '<b>' + g.base + '</b></div>';
+  h += '<div class="facts"><div class="fact who"><b>Wie roept aan</b>' + esc(g.who) + '</div><div class="fact key"><b>Toegang</b>' + esc(g.access) + '</div><div class="fact yes"><b>Doet</b>' + esc(g.does) + '</div><div class="fact no"><b>Doet niet</b>' + esc(g.doesnt) + '</div></div>';
+  if (g.rights) h += '<h3>De rechten in deze groep</h3><p class="sec-intro">Een redacteur krijgt een of meer van deze rechten. Bij elk adres hieronder staat welk recht nodig is.</p>' + kv(g.rights.map(r => [r[0], r[1]]));
+  h += '<div class="tools"><button onclick="toggleAll(true)">Alles uitklappen</button><button onclick="toggleAll(false)">Alles inklappen</button><span style="color:var(--sub);font-size:14px">' + eps(g).length + ' adressen · klik op een adres voor de details</span></div>';
+  g.sections.forEach((s, i) => {
+    h += '<h3 id="' + g.id + '-s' + i + '">' + esc(s.title) + '</h3>' + (s.intro ? '<p class="sec-intro">' + esc(s.intro) + '</p>' : '') + s.eps.map(e => epHtml(e, e.id === openId)).join('');
+  });
+  return h;
+}
+function searchPage(q) {
+  const w = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = e => (e.m + ' ' + e.g.base + e.p + ' ' + e.t + ' ' + (e.d || '') + ' ' + e.g.name + ' ' + e.s.title + ' ' + JSON.stringify([e.body, e.res, e.fields, e.resFields, e.q])).toLowerCase();
+  const hits = ALL.filter(e => w.every(x => hay(e).includes(x)));
+  let h = '<h2>Zoeken: "' + esc(q) + '"</h2><p class="lead">' + hits.length + ' van de ' + total + ' adressen. Er wordt gezocht in adres, omschrijving, payload en antwoord.</p>';
+  let last = null;
+  hits.forEach(e => { if (e.g !== last) { h += '<h3>' + e.g.name + '</h3>'; last = e.g; } h += epHtml(e, hits.length === 1); });
+  return h;
+}
+function toggleAll(open) { document.querySelectorAll('details.ep').forEach(d => { d.open = open; d.classList.toggle('open', open); }); }
+
+function navHtml(cur) {
+  let h = '<a href="#overzicht" class="' + (cur === 'overzicht' ? 'on' : '') + '">Overzicht</a><a href="#afspraken" class="' + (cur === 'afspraken' ? 'on' : '') + '">Afspraken</a><a href="#alles" class="' + (cur === 'alles' ? 'on' : '') + '">Alle adressen<span class="n">' + total + '</span></a><div class="lbl">De zeven groepen</div>';
+  GROUPS.forEach(g => {
+    h += '<a href="#' + g.id + '" class="' + (cur === g.id ? 'on' : '') + '"><span class="dot c-' + g.color + '"></span><span>' + g.name + '<small class="mono">' + g.base + '</small></span><span class="n">' + eps(g).length + '</span></a>';
+    if (cur === g.id && g.sections.length > 1) h += '<div class="sub">' + g.sections.map((s, i) => '<a href="#' + g.id + '" onclick="event.preventDefault();document.getElementById(\'' + g.id + '-s' + i + '\').scrollIntoView()">' + esc(s.title) + '<span class="n">' + s.eps.length + '</span></a>').join('') + '</div>';
+  });
+  return h;
+}
+function show() {
+  const q = $('#q').value.trim();
+  const [id, ep] = (location.hash.slice(1) || 'overzicht').split('/');
+  const g = GROUPS.find(x => x.id === id);
+  $('#main').innerHTML = q ? searchPage(q) : g ? groupPage(g, ep) : id === 'afspraken' ? conventions() : id === 'alles' ? allPage() : overview();
+  $('#nav').innerHTML = navHtml(q ? '' : g ? g.id : id);
+  document.querySelectorAll('details.ep').forEach(d => d.addEventListener('toggle', () => d.classList.toggle('open', d.open)));
+  const el = ep && document.getElementById(ep);
+  if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => { $('#q').value = ''; show(); });
+$('#q').addEventListener('input', show);
+show();
+</script>
+</body>
+</html>
