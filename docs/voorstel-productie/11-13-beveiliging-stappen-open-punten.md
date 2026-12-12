@@ -66,6 +66,7 @@ dan bij de HKH en niet meer thuis.
 | Afbeeldingen van het archief | rechtstreeks van de hosting in plaats van via de server ([hoofdstuk 5](05-hkh-server.md)); waar komen de miniaturen van pdf-scans te staan, en hoeveel ruimte kost dat | ontwikkelaar en de beheerder van de hosting |
 | Back-up buiten het gebouw | de versleutelde kopie op de hosting ([hoofdstuk 4](04-windows-server.md)) of een andere plek | HKH |
 | E-mail | het proefmodel verstuurt geen e-mail; moet een inschrijving een bevestiging per mail krijgen, en via welke server (test mag dan nooit naar echte adressen sturen) | HKH en de beheerder van de hosting |
+| Het ontwerp van de API | de keuzes die bij het uitschrijven zijn gemaakt en nog bevestigd moeten worden: [api/besluiten-bij-de-api.md](api/besluiten-bij-de-api.md) | ontwikkelaar en HKH |
 
 ---
 
