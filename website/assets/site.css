@@ -752,3 +752,38 @@ body:has(.source-preview[open]) { overflow: hidden; }
 .archive-followup input { flex: 1 1 17rem; min-width: 0; font: inherit; padding: .8rem; }
 .archive-followup button { cursor: pointer; font: inherit; padding: .65rem 1rem; border: 1px solid currentColor; border-radius: .3rem; }
 .archive-followup hr { margin-top: 1.5rem; border: 0; border-top: 1px solid #abc4bc; }
+
+/* Laat de onderzoeksfase ook tijdens het lezen van het artikel in beeld. */
+.router-progress {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #fffdf8;
+  gap: .55rem;
+  box-shadow: 0 4px 10px #173a2910;
+}
+.router-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .45rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: clamp(.8rem, 2vw, 1rem);
+}
+.router-track li { border-top: 5px solid var(--line); padding-top: .4rem; }
+.router-track .done { border-color: var(--green); }
+.router-track [aria-current] { border-color: #df982c; font-weight: 700; color: var(--green); }
+.router-progress .activity-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  white-space: normal;
+  background: #f3f2e9;
+  border-left: 4px solid #df982c;
+  padding: .6rem .8rem;
+  gap: .25rem;
+}
+.router-progress .live-activity { grid-column: 1 / -1; font: 1.15rem/1.35 Georgia, serif; }
+.router-progress .activity-line button { grid-area: 1 / 2; }
+.router-progress progress { width: 100%; accent-color: var(--green); }

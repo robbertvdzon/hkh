@@ -317,6 +317,45 @@ async function techSettings(box, ids) {
   const d = await aiApi("model?role=" + role),
     models = techBox("Model per taak"),
     options = d.options;
+  const apply = async (path, body, method) => {
+    await aiApi(path, body, method);
+    await showTechnical();
+    statusLine.textContent = "De instelling is opgeslagen.";
+  };
+  const method = techBox("Onderzoeksmethode");
+  const selector = techSelect(
+    method,
+    "Methode voor nieuwe archiefvragen",
+    [
+      ["AGENT", "AI bepaalt de zoekstappen"],
+      ["PIPELINE", "Vaste zoekstappen"],
+      ...(d.routerPolicy ? [["OPENROUTER", "OpenRouter"]] : []),
+    ],
+    d.method,
+  );
+  method.append(
+    action("Methode opslaan", () =>
+      apply("method", { method: selector.value }, "PUT"),
+    ),
+  );
+  if (d.routerPolicy && !d.routerReady) {
+    selector.querySelector('[value="OPENROUTER"]').disabled = true;
+    method.append(el("p", "OpenRouter is niet beschikbaar. Controleer de sleutel en de AI-instellingen op de server."));
+  }
+  if (d.method === "OPENROUTER") {
+    const policy = d.routerPolicy;
+    const profiles = techBox("OpenRouter voor archiefvragen");
+    profiles.append(el("p", "Het korte antwoord verschijnt automatisch. Daarna volgen het artikel en de broncontrole."));
+    profiles.append(el("p", "Verbruikslimieten van de website in USD • $" + policy.weeklyUsd + " per week en $" + policy.monthlyUsd + " per maand."));
+    const tasks = {quick:"Kort antwoord", plan:"Zoekplan", researcher:"Archiefonderzoek", writer:"Artikel", audit:"Broncontrole", verify:"Correcties"};
+    const sets = Object.values(policy.models);
+    profiles.append(techTable(
+      ["Taak", ...sets.map(set => set.label)],
+      Object.entries(tasks).map(([key, title]) => [title, ...sets.map(set => set[key])]),
+    ));
+    box.replaceChildren(method, profiles);
+    return;
+  }
   const roles = techSelect(
     models,
     "Taak",
@@ -337,11 +376,6 @@ async function techSettings(box, ids) {
     ]),
     options.findIndex((o) => same(o.execution)),
   );
-  const apply = async (path, body, method) => {
-    await aiApi(path, body, method);
-    await showTechnical();
-    statusLine.textContent = "De instelling is opgeslagen.";
-  };
   models.append(
     el(
       "p",
@@ -368,21 +402,6 @@ async function techSettings(box, ids) {
         "secondary",
       ),
     );
-  const method = techBox("Onderzoeksmethode");
-  const selector = techSelect(
-    method,
-    "Methode voor nieuwe archiefvragen",
-    [
-      ["AGENT", "AI bepaalt de zoekstappen"],
-      ["PIPELINE", "Vaste zoekstappen"],
-    ],
-    d.method,
-  );
-  method.append(
-    action("Methode opslaan", () =>
-      apply("method", { method: selector.value }, "PUT"),
-    ),
-  );
   const writing = techBox("Antwoorden schrijven");
   const budget = techField(
     writing,

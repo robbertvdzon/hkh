@@ -162,6 +162,11 @@ class OpenRouterSearch(
         val gateway = gateway(turn)
         var last = 0L
         var first = true
+        var lastPhase = -1
+        var showedFact = false
+        var showedQuick = false
+        var showedArticle = false
+        val started = java.time.Instant.now()
         val label =
             when (profile) {
                 "budget" -> "Vanwege drukte of de vraaglimiet gebruiken we een goedkoper model."
@@ -173,19 +178,33 @@ class OpenRouterSearch(
                 gateway,
                 run,
                 {
-                    if (it.elapsed - last >= 400 || last == 0L || it.status != "running") {
-                        last = it.elapsed.coerceAtLeast(1)
-                        val (progress, message) =
-                            when {
-                                it.proposalsToVerify > 0 -> 96 to "Correcties controleren"
-                                it.articleReady != null ->
-                                    90 to "Bronnen controleren · ${it.reviewSources} stukken"
-                                it.steps.any { s -> s.name == "Artikel" } ->
-                                    65 to "Artikel schrijven"
-                                it.workers > 0 ->
-                                    20 + 40 * it.workersDone / it.workers to
-                                        "Archief doorzoeken · ${it.workersDone} van ${it.workers} onderzoekers klaar"
-                                else -> 8 to "Vraag onderzoeken"
+                    val (progress, message) =
+                        when {
+                            it.proposalsToVerify > 0 -> 96 to "Correcties controleren"
+                            it.articleReady != null ->
+                                90 to "Bronnen controleren · ${it.reviewSources} stukken"
+                            it.steps.any { s -> s.name == "Artikel" } ->
+                                65 to "Artikel schrijven"
+                            it.workers > 0 ->
+                                20 + 40 * it.workersDone / it.workers to
+                                    "Archief doorzoeken · ${it.workersDone} van ${it.workers} onderzoekers klaar"
+                            else -> 8 to "Vraag onderzoeken"
+                        }
+                    // Never throttle the first visible result or a phase transition.
+                    val hasArticle = it.article.any(Char::isLetter)
+                    val hasQuick = it.quick.isNotBlank()
+                    val hasFact = it.facts.isNotEmpty()
+                    if (progress != lastPhase || hasFact != showedFact || hasQuick != showedQuick ||
+                        hasArticle != showedArticle || it.elapsed - last >= 300 || it.status != "running") {
+                        last = it.elapsed
+                        lastPhase = progress
+                        showedFact = hasFact
+                        showedQuick = hasQuick
+                        showedArticle = hasArticle
+                        // A single provider chunk can contain many facts between two browser polls.
+                        val recent = if (hasArticle || it.status != "running") emptyList() else
+                            it.facts.takeLast(40).map { fact ->
+                                mapOf("at" to started.plusMillis(fact.at).toString(), "text" to fact.text)
                             }
                         val html = markup(it, false)
                         val notice =
@@ -198,10 +217,11 @@ class OpenRouterSearch(
                         }
                         jdbc.update(
                             """UPDATE ai_search_turn SET status='RUNNING', progress_message=?, progress_percent=?,
-                    live_activity=?, answer_html=?, updated_at=now() WHERE id=?::uuid AND status IN ('RUNNING','QUEUED')""",
+                    live_activity=?, steps=?::jsonb, answer_html=?, updated_at=now() WHERE id=?::uuid AND status IN ('RUNNING','QUEUED')""",
                             "$notice $message".trim(),
                             progress,
-                            it.facts.lastOrNull()?.text?.takeIf { _ -> it.article.isBlank() },
+                            it.facts.lastOrNull()?.text?.takeUnless { hasArticle },
+                            mapper.writeValueAsString(recent),
                             html.ifEmpty { null },
                             turn.id,
                         )

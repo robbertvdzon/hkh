@@ -816,6 +816,61 @@ function followArchiveArticle(session, sequence, path) {
   history.append(element("summary", "Eerdere antwoorden in dit gesprek"));
   const progress = document.querySelector("#investigation").content.firstElementChild.cloneNode(true);
   const stop = progress.querySelector(".stop");
+  progress.classList.add("router-progress");
+  const track = element("ol");
+  track.className = "router-track";
+  track.setAttribute("aria-label", "Onderzoeksfasen");
+  for (const name of ["Archief doorzoeken", "Artikel schrijven", "Bronnen controleren"])
+    track.append(element("li", name));
+  progress.prepend(track);
+  const facts = progress.querySelector(".activity-line");
+  const activity = facts.querySelector(".live-activity");
+  const pause = element("button", "Pauzeren");
+  pause.className = "secondary";
+  facts.firstElementChild.textContent = "Uit het archief";
+  facts.append(pause);
+  let paused = false, nextFact = 0, factTimer, phase = -1, phaseStart;
+  const found = new Set();
+  pause.onclick = () => {
+    paused = !paused;
+    pause.textContent = paused ? "Doorgaan" : "Pauzeren";
+  };
+  function rotate() {
+    if (sequence !== following || facts.hidden) return;
+    if (!paused) {
+      const entries = Array.from(found);
+      if (nextFact >= entries.length) nextFact = 0;
+      activity.textContent = entries[nextFact++];
+    }
+    factTimer = setTimeout(rotate, 500);
+  }
+  function showProgress(t) {
+    const current = t.progressPercent >= 90 ? 2 : t.progressPercent >= 65 ? 1 : 0;
+    if (phase !== current) {
+      phase = current;
+      phaseStart = performance.now();
+      Array.from(track.children).forEach((item, index) => {
+        item.classList.toggle("done", index < phase);
+        if (index === phase) item.setAttribute("aria-current", "step");
+        else item.removeAttribute("aria-current");
+      });
+    }
+    const reviewing = phase === 2;
+    const bar = progress.querySelector("progress");
+    if (reviewing) bar.removeAttribute("value");
+    else bar.value = t.progressPercent || 0;
+    progress.querySelector(".phase").textContent = t.progressMessage || "Het archief wordt doorzocht…";
+    progress.querySelector(".elapsed").textContent = reviewing
+      ? "Controle · " + formatDuration(Math.floor((performance.now() - phaseStart) / 1000))
+      : formatDuration(t.durationSeconds || 0);
+    for (const step of t.steps || []) if (step.text) found.add(step.text);
+    if (t.liveActivity) found.add(t.liveActivity);
+    facts.hidden = !found.size || reviewing || (phase === 1 && !t.liveActivity && !t.steps?.length);
+    if (facts.hidden) {
+      clearTimeout(factTimer);
+      factTimer = null;
+    } else if (!factTimer) rotate();
+  }
   const article = element("section");
   const message = element("p");
   message.setAttribute("role", "status");
@@ -838,6 +893,21 @@ function followArchiveArticle(session, sequence, path) {
   results.replaceChildren(title, history, progress, message, article, actions, sources.panel);
   showDetail();
   let pending = false, previousHtml = "", timer;
+  // Live HTML contains only headings and paragraphs. Keep already-read paragraphs
+  // in place as the next fragment arrives, then use the full renderer on completion.
+  function showDraft(html) {
+    if (!html || previousHtml === html) return;
+    const draft = document.createElement("template");
+    draft.innerHTML = html;
+    const parts = Array.from(draft.content.children);
+    for (const [index, part] of parts.entries()) {
+      const current = article.children[index];
+      if (!current) article.append(part);
+      else if (!current.isEqualNode(part)) current.replaceWith(part);
+    }
+    while (article.childElementCount > parts.length) article.lastElementChild.remove();
+    previousHtml = html;
+  }
   async function submitAnswer(url, body, feedback) {
     if (pending) return;
     pending = true;
@@ -897,20 +967,20 @@ function followArchiveArticle(session, sequence, path) {
     const running=active(t);
     progress.hidden=!running;
     if(running) {
-      progress.querySelector(".phase").textContent=t.progressMessage || "Het archief wordt doorzocht…";
-      progress.querySelector(".elapsed").textContent=formatDuration(t.durationSeconds || 0);
-      progress.querySelector("progress").value=t.progressPercent || 0;
-      const activity=progress.querySelector(".live-activity");
-      activity.parentElement.hidden=!t.liveActivity;
-      activity.textContent=t.liveActivity || "";
-      if(t.answerHtml && t.answerHtml!==previousHtml){
-        article.innerHTML=t.answerHtml;
-        previousHtml=t.answerHtml;
+      showProgress(t);
+      showDraft(t.answerHtml);
+      if (phase === 1) {
+        const words = article.innerText.split("Uitgebreid artikel").pop().trim();
+        const writing = article.innerText.includes("Uitgebreid artikel") && words;
+        progress.querySelector(".phase").textContent += writing
+          ? " · " + words.split(/\s+/).length + " woorden"
+          : " · De eerste alinea wordt voorbereid.";
       }
-      timer=setTimeout(poll,550);
+      timer=setTimeout(poll,350);
       return;
     }
     clearTimeout(timer);
+    clearTimeout(factTimer);
     if(t.status!=="SUCCEEDED"){
       message.textContent=t.errorMessage || "Het onderzoek is gestopt.";
       return;
