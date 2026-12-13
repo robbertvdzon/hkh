@@ -64,13 +64,13 @@ patches:
 images:
 - name: admin-image
   newName: ghcr.io/robbertvdzon/hkh-admin
-  newTag: sha-dec8510
+  newTag: sha-cd29413
 - name: backend-image
   newName: ghcr.io/robbertvdzon/hkh-backend
-  newTag: sha-9d1c334
+  newTag: sha-cd29413
 - name: frontend-image
   newName: ghcr.io/robbertvdzon/hkh-frontend
-  newTag: sha-65eeb1a
+  newTag: sha-cd29413
 
 # Public web configuration, separate from the immutable frontend image. The
 # generated hash rolls both deployments when configuration changes.

@@ -10,19 +10,19 @@ resources:
 images:
 - name: admin-image
   newName: ghcr.io/robbertvdzon/hkh-admin
-  newTag: sha-dec8510
+  newTag: sha-cd29413
 - name: backend-image
   newName: ghcr.io/robbertvdzon/hkh-backend
-  newTag: sha-9d1c334
+  newTag: sha-cd29413
 - name: frontend-image
   newName: ghcr.io/robbertvdzon/hkh-frontend
-  newTag: sha-65eeb1a
+  newTag: sha-cd29413
 - name: hkh-html-cms
   newName: ghcr.io/robbertvdzon/hkh-backend
-  newTag: redactie-sha-9d1c334
+  newTag: redactie-sha-cd29413
 - name: hkh-html-web
   newName: ghcr.io/robbertvdzon/hkh-frontend
-  newTag: website-sha-9d1c334
+  newTag: website-sha-cd29413
 patches:
 - patch: '- {op: replace, path: /spec/to/name, value: website}'
   target:
