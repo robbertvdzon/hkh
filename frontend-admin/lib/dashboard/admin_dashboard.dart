@@ -503,7 +503,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     }
 
     return [
-      'Methode: ${ai.method == 'PIPELINE' ? 'pijplijn' : 'agent'}',
+      'Methode: ${ai.method == 'OPENROUTER'
+          ? 'OpenRouter'
+          : ai.method == 'PIPELINE'
+          ? 'pijplijn'
+          : 'agent'}',
       if (ai.method == 'PIPELINE')
         'Richten: ${role('Richten')} · Schrijven: ${role('Schrijven')}'
       else

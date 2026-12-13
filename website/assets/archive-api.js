@@ -11,6 +11,8 @@ async function request(path, options) {
       "Het archief is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
     );
   });
+  if (r.status === 429) throw Error("Het maximum voor deze aanvraag is bereikt. U kunt eerdere antwoorden blijven lezen.");
+  if (r.status === 409) throw Error("Dit onderzoek is al gestart of de gekozen optie is niet meer beschikbaar.");
   if (!r.ok)
     throw Error(
       "Het archief is tijdelijk niet bereikbaar. Probeer het later opnieuw.",

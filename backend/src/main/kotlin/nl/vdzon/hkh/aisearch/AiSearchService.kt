@@ -43,6 +43,7 @@ class AiSearchService(
     private val capacityPhases: AiCapacityPhases,
     @param:org.springframework.beans.factory.annotation.Value("\${hkh.public-origin:https://hkh.vdzonsoftware.nl}")
     private val publicOrigin: String = "https://hkh.vdzonsoftware.nl",
+    private val router: nl.vdzon.hkh.aisearch.router.OpenRouterSearch,
     private val searchTool: ArchiveSearchTool? = null,
 ) {
     private val executor = Executors.newVirtualThreadPerTaskExecutor()
@@ -54,7 +55,7 @@ class AiSearchService(
 
     @PostConstruct
     fun resumeIncompleteTurns() {
-        repository.activeTurns().filter { it.mockRequest || (runtime.isConfigured() && !capacity.isCapacity(it.id)) }.forEach(::schedule)
+        repository.activeTurns().filter { it.mockRequest || it.method==AiResearchMethod.OPENROUTER || (runtime.isConfigured() && !capacity.isCapacity(it.id)) }.forEach(::schedule)
     }
 
     @PreDestroy
@@ -63,18 +64,25 @@ class AiSearchService(
     fun isAvailable(): Boolean = runtime.isConfigured()
 
     /** Wat de site moet weten voordat een vraag gesteld wordt: alleen de agent kent een onderzoeksdiepte. */
-    fun options(): AiSearchOptionsView = AiSearchOptionsView(method = modelSettings.method(), depthSelectable = modelSettings.method() == AiResearchMethod.AGENT)
+    fun options(): AiSearchOptionsView = modelSettings.archiveMethod().let { AiSearchOptionsView(it, it == AiResearchMethod.AGENT) }
 
     // ---- Persoonlijke zoekopdrachten (account of bezoekerscookie) ----
 
     fun start(identity: AiSearchIdentity, question: String, depth: AiResearchDepth = AiResearchDepth.DEFAULT, quickFirst: Boolean = false, includeArticle: Boolean = false): AiSearchSessionView {
         val cleaned = validateQuestion(question)
+        val selected = modelSettings.archiveMethod()
+        if (selected == AiResearchMethod.OPENROUTER) {
+            ensureCapacity()
+            val turn = router.create(identity, cleaned)
+            schedule(logged(turn, identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
+            return get(identity, turn.sessionId)
+        }
         val demo = presentation.matches(cleaned)
         if (!demo) ensureAvailable()
         ensureCapacity(demo)
         val sessionId = repository.createSession(AiSearchOwner(visitorId = identity.visitorId, userId = identity.userId, userEmail = identity.userEmail))
         val turn = repository.createTurn(sessionId, cleaned, depth = depth,
-            method = if (quickFirst || demo) AiResearchMethod.PIPELINE else modelSettings.method(),
+            method = if (quickFirst || demo) AiResearchMethod.PIPELINE else selected,
             quickFirst = quickFirst || demo, articleRequested = (quickFirst && includeArticle) || demo, mockRequest = demo)
         schedule(logged(turn, identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
         return get(identity, sessionId)
@@ -82,8 +90,17 @@ class AiSearchService(
 
     fun list(identity: AiSearchIdentity): List<AiSearchSummaryView> = summaries(repository.sessionIds(identity))
 
-    fun followUp(identity: AiSearchIdentity, sessionId: String, question: String, depth: AiResearchDepth = AiResearchDepth.DEFAULT): AiSearchSessionView {
+    fun followUp(identity: AiSearchIdentity, sessionId: String, question: String, depth: AiResearchDepth = AiResearchDepth.DEFAULT, followUpTo: String? = null): AiSearchSessionView {
         requireSession(identity, sessionId)
+        if (modelSettings.archiveMethod() == AiResearchMethod.OPENROUTER) {
+            val turns = repository.turns(sessionId)
+            val previous = turns.lastOrNull { it.status == AiTurnStatus.SUCCEEDED && (followUpTo == null || it.id == followUpTo) }
+                ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Antwoord niet gevonden")
+            ensureCapacity()
+            val turn = router.create(identity, validateQuestion(question), sessionId, previous.id)
+            schedule(logged(turn, identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
+            return get(identity, sessionId)
+        }
         addFollowUp(sessionId, question, null, depth, identity.userEmail, visitorKey(identity.visitorId, identity.userId))
         return get(identity, sessionId)
     }
@@ -102,6 +119,14 @@ class AiSearchService(
         requireSession(identity, sessionId)
         val turns = repository.turns(sessionId)
         val source = turns.firstOrNull { it.id == turnId } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Vraag niet gevonden")
+        if (source.method == AiResearchMethod.OPENROUTER) {
+            if (modelSettings.archiveMethod()!=source.method || !source.moreAvailable || source.expandsTurnId!=null)
+                throw ResponseStatusException(HttpStatus.CONFLICT, "Verdieping is niet beschikbaar.")
+            ensureCapacity()
+            val turn = router.create(identity, source.question, sessionId, turnId, depth=true)
+            schedule(logged(turn, identity.userEmail, visitor = visitorKey(identity.visitorId, identity.userId)))
+            return get(identity, sessionId)
+        }
         if (!source.mockRequest) ensureAvailable()
         if (source.status != AiTurnStatus.SUCCEEDED || source.method != AiResearchMethod.PIPELINE || !source.moreAvailable) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Dit antwoord is niet verder uit te werken")
@@ -276,7 +301,7 @@ class AiSearchService(
         val turn = repository.findTurn(turnId)?.takeIf { it.sessionId == sessionId }
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Vraag niet gevonden")
         if (turn.status !in ACTIVE_STATUSES) throw ResponseStatusException(HttpStatus.CONFLICT, "Dit onderzoek is al afgerond")
-        if (turn.method == AiResearchMethod.PIPELINE) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "De pijplijn kent geen rondegrens en is niet bij te sturen; gebruik Stoppen")
+        if (turn.method != AiResearchMethod.AGENT) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "De pijplijn kent geen rondegrens en is niet bij te sturen; gebruik Stoppen")
         if (turn.depth.maxRounds <= 1) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Een snel onderzoek heeft maar één ronde en is niet bij te sturen")
         val cleanedHint = hint?.trim()?.takeIf(String::isNotEmpty)
         if (stop != true && cleanedHint == null) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Geef een aanwijzing of kies stoppen")
@@ -375,6 +400,11 @@ class AiSearchService(
         try {
             var turn = repository.findTurn(turnId) ?: return
             if (turn.status !in ACTIVE_STATUSES) return
+            if (turn.method == AiResearchMethod.OPENROUTER) {
+                router.execute(turn) { requestLog.firstFeedback(turnId) }
+                logFinished(turnId)
+                return
+            }
             if (turn.mockRequest) {
                 presentation.replay(turn)
                 logFinished(turn.id)
@@ -611,7 +641,7 @@ class AiSearchService(
      * jobs zonder kosten. Bewaart het resultaat, zodat de runtime maar één keer wordt bevraagd.
      */
     fun backfillStats(turn: AiSearchTurn): AiSearchTurn {
-        if (!runtime.isConfigured()) return turn
+        if (turn.method == AiResearchMethod.OPENROUTER || !runtime.isConfigured()) return turn
         val jobId = turn.runtimeJobId
         if (turn.researchStats == null) {
             if (turn.status != AiTurnStatus.SUCCEEDED || jobId == null || jobId.startsWith(PIPELINE_JOB_PREFIX)) return turn

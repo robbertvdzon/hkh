@@ -9,7 +9,7 @@ enum class AiTurnStatus { SUBMITTING, QUEUED, RUNNING, SUCCEEDED, FAILED, CANCEL
  * PIPELINE: de code bestuurt de rondes; het model beoordeelt kaarten en schrijft het antwoord.
  */
 enum class AiResearchMethod {
-    AGENT, PIPELINE;
+    AGENT, PIPELINE, OPENROUTER;
 
     companion object {
         fun parse(value: String?): AiResearchMethod = entries.firstOrNull { it.name.equals(value?.trim(), ignoreCase = true) } ?: AGENT

@@ -9,6 +9,7 @@ import nl.vdzon.hkh.aisearch.AdoPresentation
 import nl.vdzon.hkh.aisearch.AiExecution
 import nl.vdzon.hkh.aisearch.AiModelSettings
 import nl.vdzon.hkh.aisearch.AiResearchMethod
+import nl.vdzon.hkh.aisearch.router.*
 import nl.vdzon.hkh.auth.AdminAuthenticator
 import nl.vdzon.hkh.auth.PreviewRuntimeConfig
 import nl.vdzon.hkh.research.AiRole
@@ -43,6 +44,8 @@ data class AiModelView(
     val catalogError: String?,
     /** De onderzoeksmethode voor nieuwe vragen. */
     val method: AiResearchMethod,
+    val routerReady: Boolean,
+    val routerPolicy: RouterPolicy,
     /** Alle rollen met hun huidige model. */
     val roles: List<AiRoleModelView>,
     /** Tekstbudget van de schrijver in tekens, of een beheerder het koos, en de standaard voor het huidige schrijfmodel. */
@@ -79,6 +82,8 @@ data class SelectModelSearchesRequest(val enabled: Boolean)
 @RequestMapping("/api/admin/ai-search")
 class AdminAiModelController(
     private val settings: AiModelSettings,
+    private val router: OpenRouterSearch,
+    private val budget: RouterBudget,
     private val presentation: AdoPresentation,
     private val runtime: AgentRuntimeClient,
     private val authenticator: AdminAuthenticator,
@@ -141,6 +146,17 @@ class AdminAiModelController(
         return view(target)
     }
 
+    @PutMapping("/router")
+    fun configureRouter(
+        @RequestHeader("Authorization", required = false) authorization: String?,
+        @RequestHeader(PreviewRuntimeConfig.ADMIN_HEADER, required = false) previewHeader: String?,
+        @RequestBody request: RouterPolicy,
+    ): AiModelView {
+        val admin = authenticator.authenticate(authorization, previewHeader)
+        budget.configure(request,admin.email)
+        return view(AiRole.AGENT)
+    }
+
     @PutMapping("/method")
     fun selectMethod(
         @RequestHeader("Authorization", required = false) authorization: String?,
@@ -150,6 +166,8 @@ class AdminAiModelController(
         val admin = authenticator.authenticate(authorization, previewHeader)
         val method = AiResearchMethod.entries.firstOrNull { it.name.equals(request.method.trim(), ignoreCase = true) }
             ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Onbekende onderzoeksmethode.")
+        if (method == AiResearchMethod.OPENROUTER && !router.configured())
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Controleer OPENROUTER_TOKEN en HKH_AI_SEARCH_ENABLED.")
         settings.updateMethod(method, admin.email)
         return view(AiRole.AGENT)
     }
@@ -208,7 +226,7 @@ class AdminAiModelController(
 
     private fun view(role: AiRole): AiModelView {
         val choice = settings.current(role)
-        val catalog = runCatching { runtime.executionOptions() }
+        val catalog = runCatching { if(settings.archiveMethod()==AiResearchMethod.OPENROUTER) emptyList() else runtime.executionOptions() }
         val options = catalog.getOrDefault(emptyList()).map { option ->
             AiModelOptionView(option.execution.toView(), option.available, option.onlineWorkers)
         }
@@ -221,7 +239,7 @@ class AdminAiModelController(
             updatedBy = choice.updatedBy,
             options = options,
             catalogError = catalog.exceptionOrNull()?.let { "De catalogus van de runtime kon niet worden opgehaald." },
-            method = settings.method(),
+            method = settings.archiveMethod(), routerReady = router.configured(), routerPolicy = this.budget.policy(),
             roles = AiRole.entries.map { each ->
                 val current = settings.current(each)
                 AiRoleModelView(each, roleLabel(each), current.execution.toView(), current.fromSetting)

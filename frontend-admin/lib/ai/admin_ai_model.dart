@@ -81,6 +81,11 @@ enum AiRole {
 
 /// Onderzoeksmethode voor nieuwe vragen.
 enum AiResearchMethod {
+  openRouter(
+    'OPENROUTER',
+    'OpenRouter',
+    'HKH doorzoekt zelf het archief en vraagt de modellen rechtstreeks om antwoorden. Dossiers en capaciteitstests behouden hun bestaande methode.',
+  ),
   agent(
     'AGENT',
     'Agent',
@@ -136,6 +141,8 @@ class AiModelState {
     required this.catalogError,
     this.role = AiRole.agent,
     this.method = AiResearchMethod.agent,
+    this.routerReady = false,
+    this.routerPolicy,
     this.roles = const [],
     this.writeBudgetChars = 450000,
     this.writeBudgetFromSetting = false,
@@ -156,6 +163,8 @@ class AiModelState {
         .map((item) => AiModelOption.fromJson(item as Map<String, dynamic>))
         .toList(growable: false),
     catalogError: json['catalogError'] as String?,
+    routerReady: json["routerReady"] == true,
+    routerPolicy: json["routerPolicy"] as Map<String, dynamic>?,
     method: AiResearchMethod.fromApiValue(json['method'] as String?),
     roles: (json['roles'] as List<dynamic>? ?? const [])
         .map((item) => AiRoleModel.fromJson(item as Map<String, dynamic>))
@@ -175,6 +184,8 @@ class AiModelState {
   final List<AiModelOption> options;
   final String? catalogError;
   final AiResearchMethod method;
+  final bool routerReady;
+  final Map<String, dynamic>? routerPolicy;
   final List<AiRoleModel> roles;
 
   /// Tekstbudget van de schrijver in tekens, of een beheerder het koos, en de
@@ -222,6 +233,23 @@ class AdminAiModelClient implements AdminAiModelSource {
   Uri _modelUri(AiRole role) => Uri.parse(
     '$apiBaseUrl/api/admin/ai-search/model',
   ).replace(queryParameters: {'role': role.apiValue});
+
+  Future<AiModelState> saveRouter(
+    AdminIdentity identity,
+    Map<String, dynamic> policy,
+  ) async => _parse(
+    await _client
+        .put(
+          Uri.parse('$apiBaseUrl/api/admin/ai-search/router'),
+          headers: {
+            ...identity.requestHeaders,
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(policy),
+        )
+        .timeout(const Duration(seconds: 20)),
+    'OpenRouter-instellingen opslaan mislukt',
+  );
 
   Uri get _methodUri => Uri.parse('$apiBaseUrl/api/admin/ai-search/method');
 

@@ -29,6 +29,7 @@ data class AskAiRequest(
     val depth: String? = null,
     val quickFirst: Boolean = false,
     val includeArticle: Boolean = false,
+    val followUpTo: String? = null,
 )
 
 @RestController
@@ -84,6 +85,7 @@ class AiSearchController(private val service: AiSearchService, private val ident
         sessionId,
         request.question,
         AiResearchDepth.parse(request.depth),
+        request.followUpTo,
     )
 
     @PostMapping("/{sessionId}/turns/{turnId}/steer")

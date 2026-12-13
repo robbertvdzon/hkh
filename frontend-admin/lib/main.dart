@@ -9,6 +9,7 @@ import 'google_signin_button_stub.dart'
     if (dart.library.html) 'google_signin_button_web.dart'
     as google_button;
 import 'ai/admin_ai_model.dart';
+import 'ai/router_settings.dart';
 import 'ai/admin_ai_research.dart';
 import 'ai/admin_ai_capacity.dart';
 import 'ai/admin_ai_capacity_result.dart';
@@ -952,6 +953,9 @@ class _AiModelSectionState extends State<_AiModelSection> {
                 segments: [
                   for (final method in AiResearchMethod.values)
                     ButtonSegment(
+                      enabled:
+                          method != AiResearchMethod.openRouter ||
+                          state.routerReady,
                       value: method,
                       label: Text(method.label),
                       tooltip: method.description,
@@ -974,6 +978,24 @@ class _AiModelSectionState extends State<_AiModelSection> {
                 key: const Key('ai-method-description'),
                 style: const TextStyle(fontSize: 12),
               ),
+              if (!state.routerReady && state.routerPolicy != null)
+                const Text(
+                  'OpenRouter is niet beschikbaar. Controleer OPENROUTER_TOKEN en HKH_AI_SEARCH_ENABLED op de server.',
+                ),
+              if (state.routerPolicy != null &&
+                  widget.source is AdminAiModelClient)
+                RouterSettings(
+                  key: ObjectKey(state),
+                  policy: state.routerPolicy!,
+                  saving: _saving,
+                  save: (value) => _apply(
+                    () => (widget.source as AdminAiModelClient).saveRouter(
+                      widget.identity,
+                      value,
+                    ),
+                    'OpenRouter-instellingen opgeslagen.',
+                  ),
+                ),
               if (state.method == AiResearchMethod.pipeline)
                 SwitchListTile(
                   key: const Key('ai-short-first'),
@@ -1023,7 +1045,8 @@ class _AiModelSectionState extends State<_AiModelSection> {
                               : 'De zoektermen komen weer uit de vraag.',
                         ),
                 ),
-              if (state.roles.isNotEmpty) ...[
+              if (state.method != AiResearchMethod.openRouter &&
+                  state.roles.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
                   'Modellen per rol',
@@ -1057,7 +1080,7 @@ class _AiModelSectionState extends State<_AiModelSection> {
             ],
             if (_loading)
               const Center(child: CircularProgressIndicator())
-            else ...[
+            else if (state?.method != AiResearchMethod.openRouter) ...[
               if (state != null)
                 Text(
                   'Nu actief voor ${state.role.label.toLowerCase()}: ${state.current.label}'

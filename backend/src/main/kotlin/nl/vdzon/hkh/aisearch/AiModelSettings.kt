@@ -117,7 +117,17 @@ class AiModelSettings(
     fun method(): AiResearchMethod = jdbc.queryForList("SELECT value FROM app_setting WHERE key = ?", String::class.java, METHOD_KEY)
         .singleOrNull()?.let(AiResearchMethod::parse) ?: AiResearchMethod.AGENT
 
+    // Dossiers en capaciteitstests behouden hun bestaande methode.
+    fun archiveMethod(): AiResearchMethod =
+        if (jdbc.queryForList("SELECT value FROM app_setting WHERE key='ai-search.router.enabled'", String::class.java).singleOrNull()=="true")
+            AiResearchMethod.OPENROUTER else method()
+
+    @org.springframework.transaction.annotation.Transactional
     fun updateMethod(method: AiResearchMethod, updatedBy: String) {
+        jdbc.update("""INSERT INTO app_setting(key,value,updated_at,updated_by) VALUES ('ai-search.router.enabled',?,now(),?)
+            ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=now(),updated_by=excluded.updated_by""",
+            (method==AiResearchMethod.OPENROUTER).toString(),updatedBy.take(320))
+        if (method==AiResearchMethod.OPENROUTER) return
         jdbc.update(
             """
             INSERT INTO app_setting (key, value, updated_at, updated_by) VALUES (?, ?, CURRENT_TIMESTAMP, ?)

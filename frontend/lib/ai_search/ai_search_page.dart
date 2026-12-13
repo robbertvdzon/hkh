@@ -529,7 +529,9 @@ class _AiSearchPageState extends State<AiSearchPage> {
                         _buildTurnCard(session, turn),
                         if (_canFollowUp(session) &&
                             turn ==
-                                session.turns.lastWhere((t) => !t.isExpansion) &&
+                                session.turns.lastWhere(
+                                  (t) => !t.isExpansion,
+                                ) &&
                             turn.suggestedFollowUps.isNotEmpty) ...[
                           const SizedBox(height: 10),
                           Wrap(
@@ -542,6 +544,10 @@ class _AiSearchPageState extends State<AiSearchPage> {
                                   label: Text(suggestion),
                                   onPressed: _submitting
                                       ? null
+                                      : turn.method == 'OPENROUTER'
+                                      ? () {
+                                          _questionController.text = suggestion;
+                                        }
                                       : () => _askFollowUp(suggestion),
                                 ),
                             ],
@@ -577,7 +583,9 @@ class _AiSearchPageState extends State<AiSearchPage> {
                   key: const Key('follow-up-composer'),
                   controller: _questionController,
                   enabled: !_submitting,
-                  label: 'Stel een vervolgvraag',
+                  label: session?.turns.last.method == 'OPENROUTER'
+                      ? 'Vervolgvraag (telt als gewone vraag)'
+                      : 'Stel een vervolgvraag',
                   onSubmit: () => _askFollowUp(_questionController.text),
                   depth: _depth,
                   onDepthChanged: (depth) => setState(() => _depth = depth),
@@ -1074,7 +1082,9 @@ class _TurnCardState extends State<_TurnCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            turn.isShortAnswer
+            turn.method == 'OPENROUTER'
+                ? 'Een uitgebreider artikel met een krachtiger model telt als één verdieping.'
+                : turn.isShortAnswer
                 ? 'Dit is een kort antwoord. U kunt er een artikel over laten '
                       'schrijven uit de volledige archiefstukken'
                       '${(summary?.isNotEmpty ?? false) ? ': $summary' : '.'}'
@@ -1132,7 +1142,9 @@ class _TurnCardState extends State<_TurnCard> {
                 onPressed: widget.onExpand,
                 icon: const Icon(Icons.unfold_more),
                 label: Text(
-                  turn.isShortAnswer
+                  turn.method == 'OPENROUTER'
+                      ? 'Verdiep dit onderzoek'
+                      : turn.isShortAnswer
                       ? (failed
                             ? 'Opnieuw een artikel schrijven (duurt enkele minuten)'
                             : 'Schrijf hier een artikel over (duurt enkele minuten)')
@@ -1196,6 +1208,10 @@ class _TurnCardState extends State<_TurnCard> {
                   ),
               ],
             ),
+            if (turn.method == 'OPENROUTER') ...[
+              if (turn.liveActivity != null) Text(turn.liveActivity!),
+              if (turn.answerHtml != null) AnswerHtml(turn.answerHtml!),
+            ],
             if (turn.steps.isNotEmpty) ...[
               const SizedBox(height: 12),
               _ResearchSteps(steps: turn.steps),

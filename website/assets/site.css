@@ -745,3 +745,10 @@ body:has(.source-preview[open]) { overflow: hidden; }
   }
   .progress-controls .elapsed, .progress-controls .stop { justify-self: end; }
 }
+
+.archive-followup { margin-block: 2rem; padding: 1.4rem; border-top: 3px solid #d89430; background: var(--sage); }
+.archive-followup > button.secondary { display: block; text-align: left; margin: .55rem 0; background: white; }
+.archive-followup > div { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 .4rem; }
+.archive-followup input { flex: 1 1 17rem; min-width: 0; font: inherit; padding: .8rem; }
+.archive-followup button { cursor: pointer; font: inherit; padding: .65rem 1rem; border: 1px solid currentColor; border-radius: .3rem; }
+.archive-followup hr { margin-top: 1.5rem; border: 0; border-top: 1px solid #abc4bc; }

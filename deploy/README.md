@@ -80,3 +80,36 @@ toe op de al bestaande acceptatieoverlay, **zonder** nieuwe opslag, externe kopp
 gewijzigde toegangsgrens. Omdat `prune` en `selfHeal` aanstaan, trekt ArgoCD bij de eerste sync de
 live toestand van `hkh-acceptance` gelijk met de overlay: handmatig aangebrachte, niet in Git
 vastgelegde resources in die namespace kunnen daarbij worden opgeruimd of teruggezet.
+
+## Archiefvragen met OpenRouter
+
+De keuze staat in de database per omgeving. Zonder wijziging blijven bestaande
+zoekopdrachten en de huidige methode werken. Dossiers, kaartenextractie, testsets en
+capaciteitstests behouden hun bestaande configuratie voor Agent Runtime.
+
+1. Gebruik een aparte OpenRouter-sleutel voor HKH. Geef de backend in de juiste
+   namespace de variabele `OPENROUTER_TOKEN` via het Secret `hkh-runtime`. De
+   deployment leest dit al met `envFrom`. Voor productie kun je vanuit de repositoryroot
+   alleen deze sleutel toevoegen of vervangen met `./deploy/seal-openrouter.sh`.
+   Plak de HKH-sleutel bij de verborgen invoer en druk op Enter. Het script gebruikt
+   het publieke clustercertificaat uit de naastgelegen infrastructuurrepository.
+   Controleer met `git diff --stat -- deploy/base/sealed-secret-runtime.yaml` dat
+   alleen de bedoelde regel is veranderd. Commit en push dat versleutelde bestand.
+   Bij een latere volledige regeneratie met `seal-secrets.sh` moet de sleutel ook
+   in de lokale, genegeerde `deploy/secrets-cluster.env` staan, anders verdwijnt hij.
+   Acceptatie heeft een eigen Secret.
+   Neem geen echte sleutel op in `acceptance-secret.yaml`, de website of de app.
+2. Laat `HKH_AI_SEARCH_ENABLED=true` staan. De backend moet via HTTPS verbinding
+   kunnen maken met `openrouter.ai`. Vernieuw de backendpods nadat het Secret
+   is bijgewerkt. Een wijziging van een omgevingsvariabele bereikt een lopend proces
+   pas na een herstart.
+3. Rol de backend met Flyway-migratie V45 uit vóór de nieuwe beheerinterface
+   en website. Controleer eerst op acceptatie bij **AI-onderzoeker** de modellen en
+   limieten. De schakelaar controleert alleen of een sleutel is ingesteld. De eerste
+   echte vraag controleert ook de provider, het tegoed en de modelrechten.
+4. Kies **OpenRouter** bij **Onderzoeksmethode**. Stel een vraag, bekijk het korte
+   antwoord, de tussentijdse vondsten, de artikeltekst en de broncontrole. Controleer
+   vervolgens een vervolgvraag en een verdieping. Iedere echte aanvraag kan tegoed
+   kosten. Kies **Agent** of **Pijplijn** om voor nieuwe vragen terug te schakelen.
+
+Zie [de werking en de lokale test](../docs/openrouter-archief.md).

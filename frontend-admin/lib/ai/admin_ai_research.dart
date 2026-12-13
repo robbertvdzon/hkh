@@ -529,7 +529,11 @@ class _AdminAiResearchSectionState extends State<AdminAiResearchSection> {
             ),
             DataCell(
               Text(
-                '${turn.method == 'PIPELINE' ? 'pijplijn' : 'agent'}'
+                '${turn.method == 'OPENROUTER'
+                    ? 'OpenRouter'
+                    : turn.method == 'PIPELINE'
+                    ? 'pijplijn'
+                    : 'agent'}'
                 '${turn.benchmarkQuestionId != null ? ' (testset)' : ''}',
               ),
             ),

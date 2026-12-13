@@ -81,7 +81,7 @@ class AdminDashboardController(
     private fun ai(): DashboardAi {
         val catalog = runCatching { runtime.executionOptions() }
         return DashboardAi(
-            method = settings.method(),
+            method = settings.archiveMethod(),
             roles = listOf(
                 DashboardRole(AiRole.AGENT, "Agent", settings.execution(AiRole.AGENT).model),
                 DashboardRole(AiRole.RESEARCH, "Richten", settings.execution(AiRole.RESEARCH).model),

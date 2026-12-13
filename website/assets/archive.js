@@ -267,6 +267,7 @@ function follow(session, sequence) {
   if (sequence !== following) return;
   const path = "/api/ai-search/sessions/" + encodeURIComponent(session.id);
   const last = session.turns.at(-1);
+  if (last.method === "OPENROUTER") return followArchiveArticle(session, sequence, path);
   const original = session.turns.find(t => t.id === last.expandsTurnId) || last;
   const title = element("h1", original.question);
   title.className = "investigation-title";
@@ -805,3 +806,133 @@ window.addEventListener("popstate", async () => {
   if (location.href === href && Number.isFinite(history.state?.scrollY)) window.scrollTo(0, history.state.scrollY);
 });
 routeArchive();
+
+// Eén OpenRouter-beurt bevat zowel de korte reactie als het groeiende artikel.
+function followArchiveArticle(session, sequence, path) {
+  const turn = session.turns.at(-1);
+  const title = element("h1", turn.question);
+  title.className = "investigation-title";
+  const history = element("details");
+  history.append(element("summary", "Eerdere antwoorden in dit gesprek"));
+  const progress = document.querySelector("#investigation").content.firstElementChild.cloneNode(true);
+  const stop = progress.querySelector(".stop");
+  const article = element("section");
+  const message = element("p");
+  message.setAttribute("role", "status");
+  const actions = element("section");
+  const sources = createSourceList();
+  const active = t => ["SUBMITTING", "QUEUED", "RUNNING"].includes(t.status);
+  const prior = session.turns.slice(0,-1).filter(t=>t.status==="SUCCEEDED");
+  history.hidden = !prior.length;
+  for (const t of prior) {
+    const details = element("details");
+    const text = element("section");
+    details.append(element("summary", (t.expandsTurnId ? "Verdieping · " : "") + t.question),text);
+    details.ontoggle = () => {
+      if (!details.open || text.childElementCount) return;
+      renderAnswer(text,t,"Antwoord");
+      if (!active(turn) && t.method==="OPENROUTER") text.append(formFor(t));
+    };
+    history.append(details);
+  }
+  results.replaceChildren(title, history, progress, message, article, actions, sources.panel);
+  showDetail();
+  let pending = false, previousHtml = "", timer;
+  async function submitAnswer(url, body, feedback) {
+    if (pending) return;
+    pending = true;
+    feedback.textContent = "Uw onderzoek wordt gestart…";
+    try {
+      const updated = await request(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+      if (sequence === following) follow(updated, ++following);
+    } catch (error) {
+      feedback.textContent = error.message;
+      pending = false;
+    }
+  }
+  function formFor(t) {
+    const form = element("form");
+    form.className = "archive-followup";
+    const field = element("input");
+    field.required = true;
+    field.minLength = 3;
+    field.maxLength = 1000;
+    field.placeholder = "Waar wilt u meer over weten?";
+    field.setAttribute("aria-label","Uw vervolgvraag");
+    form.append(element("h3","Stel een vervolgvraag"));
+    for (const suggestion of t.suggestedFollowUps || []) {
+      const button = element("button", suggestion);
+      button.type = "button";
+      button.className = "secondary";
+      button.onclick = () => {field.value = suggestion; field.focus();};
+      form.append(button);
+    }
+    const row = element("div");
+    row.append(field,element("button","Vraag verder →"));
+    const feedback = element("p");
+    feedback.setAttribute("role","status");
+    form.append(row, element("small","Elke verzonden vervolgvraag telt als één gewone vraag."),feedback);
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (field.value.trim().length<3) { feedback.textContent="Vul een vervolgvraag in."; return; }
+      submitAnswer(path+"/questions",{question:field.value.trim(),followUpTo:t.id},feedback);
+    };
+    if (t.moreAvailable && !t.expandsTurnId && !session.turns.some(x=>x.expandsTurnId===t.id && x.status==="SUCCEEDED")) {
+      const deepen = element("button","Verdiep dit onderzoek");
+      deepen.type="button";
+      deepen.onclick=()=>submitAnswer(path+"/turns/"+encodeURIComponent(t.id)+"/expand",{},feedback);
+      form.append(element("hr"),element("p","Een uitgebreider artikel met een krachtiger model telt als één verdieping."),deepen);
+    }
+    return form;
+  }
+  stop.onclick = async () => {
+    stop.disabled = true;
+    try {
+      const updated=await request(path+"/cancel",{method:"POST"});
+      if(sequence===following) follow(updated,++following);
+    } catch(error) { message.textContent=error.message; stop.disabled=false; }
+  };
+  function draw(t) {
+    if (sequence!==following) return;
+    const running=active(t);
+    progress.hidden=!running;
+    if(running) {
+      progress.querySelector(".phase").textContent=t.progressMessage || "Het archief wordt doorzocht…";
+      progress.querySelector(".elapsed").textContent=formatDuration(t.durationSeconds || 0);
+      progress.querySelector("progress").value=t.progressPercent || 0;
+      const activity=progress.querySelector(".live-activity");
+      activity.parentElement.hidden=!t.liveActivity;
+      activity.textContent=t.liveActivity || "";
+      if(t.answerHtml && t.answerHtml!==previousHtml){
+        article.innerHTML=t.answerHtml;
+        previousHtml=t.answerHtml;
+      }
+      timer=setTimeout(poll,550);
+      return;
+    }
+    clearTimeout(timer);
+    if(t.status!=="SUCCEEDED"){
+      message.textContent=t.errorMessage || "Het onderzoek is gestopt.";
+      return;
+    }
+    renderAnswer(article,t,"Antwoord");
+    sources.update(t,"Geraadpleegde bronnen",t.id);
+    actions.append(formFor(t));
+    message.textContent=t.expandsTurnId?"Verdiepend artikel":"";
+  }
+  async function poll(){
+    if(sequence!==following)return;
+    try{
+      const updated=await request(path);
+      if(sequence!==following)return;
+      session=updated;
+      message.textContent="";
+      if(updated.turns.at(-1).id!==turn.id) follow(updated,++following);
+      else draw(updated.turns.at(-1));
+    } catch {
+      message.textContent="De verbinding is onderbroken. We proberen het opnieuw.";
+      timer=setTimeout(poll,3000);
+    }
+  }
+  draw(turn);
+}

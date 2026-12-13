@@ -141,6 +141,7 @@ class AiSearchTurn {
     this.steering = const AiSteering(),
     this.steerable = false,
     this.method = 'AGENT',
+    this.liveActivity,
     this.moreAvailable = false,
     this.moreSummary,
     this.expandsTurnId,
@@ -180,6 +181,7 @@ class AiSearchTurn {
     steering: AiSteering.fromJson(json['steering'] as Map<String, dynamic>?),
     steerable: json['steerable'] as bool? ?? false,
     method: json['method'] as String? ?? 'AGENT',
+    liveActivity: json['liveActivity'] as String?,
     moreAvailable: json['moreAvailable'] as bool? ?? false,
     moreSummary: json['moreSummary'] as String?,
     expandsTurnId: json['expandsTurnId'] as String?,
@@ -221,10 +223,12 @@ class AiSearchTurn {
   /// Of bijsturen nu kan: het onderzoek loopt en heeft meer dan één ronde.
   final bool steerable;
 
-  /// AGENT of PIPELINE; alleen bij de agent zegt de diepte iets over het onderzoek.
+  final String? liveActivity;
+
+  /// AGENT, PIPELINE of OPENROUTER; alleen bij de agent zegt de diepte iets over het onderzoek.
   final String method;
 
-  bool get showsDepth => method != 'PIPELINE';
+  bool get showsDepth => method == 'AGENT';
 
   /// De schrijver meldde dat er meer te vertellen is dan dit begrensde antwoord.
   final bool moreAvailable;
